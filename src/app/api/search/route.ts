@@ -1,0 +1,249 @@
+import { NextRequest, NextResponse } from 'next/server'
+import { createClient, isSupabaseConfigured } from '@/lib/supabase/server'
+import { getAuthContext } from '@/lib/auth'
+import {
+  isUuid,
+  sanitizePostgrestSearch,
+  parsePagination,
+  parseSafeIsoDate,
+  mapSupabaseError,
+  getClientIp,
+  checkRateLimit,
+} from '@/lib/security'
+
+export const dynamic = 'force-dynamic'
+
+function emptySearchResponse(page: number, limit: number, q: string) {
+  return NextResponse.json({
+    success: true,
+    data: [],
+    total: 0,
+    page,
+    pageSize: limit,
+    totalPages: 0,
+    query: q,
+  })
+}
+
+export async function GET(request: NextRequest) {
+  try {
+    const ip = getClientIp(request)
+    const rate = checkRateLimit(`search:${ip}`, 120, 60_000)
+    if (!rate.allowed) {
+      return NextResponse.json(
+        { success: false, error: 'Too many search requests. Please try again shortly.' },
+        { status: 429, headers: { 'Retry-After': String(rate.retryAfterSeconds) } }
+      )
+    }
+
+    const { searchParams } = new URL(request.url)
+    const rawQ = (searchParams.get('q') || searchParams.get('query') || '').trim()
+    const safeQ = sanitizePostgrestSearch(rawQ)
+    const category = searchParams.get('category')?.trim() || null
+    const program = searchParams.get('program')?.trim() || null
+    const semester = searchParams.get('semester')?.trim() || null
+    const format = searchParams.get('format')?.trim() || null
+    const dateFromRaw = searchParams.get('date_from') || searchParams.get('dateFrom')
+    const dateToRaw = searchParams.get('date_to') || searchParams.get('dateTo')
+    const sort = searchParams.get('sort') || 'recent'
+
+    const { page, limit, offset } = parsePagination(searchParams, { page: 1, limit: 12, maxLimit: 100 })
+
+    const parsedDateFrom = parseSafeIsoDate(dateFromRaw)
+    if (!parsedDateFrom.valid) {
+      return NextResponse.json({ success: false, error: 'Invalid date_from parameter' }, { status: 400 })
+    }
+    const parsedDateTo = parseSafeIsoDate(dateToRaw)
+    if (!parsedDateTo.valid) {
+      return NextResponse.json({ success: false, error: 'Invalid date_to parameter' }, { status: 400 })
+    }
+
+    if (!isSupabaseConfigured()) {
+      return emptySearchResponse(page, limit, rawQ)
+    }
+
+    const supabase = await createClient()
+    const ctx = await getAuthContext()
+
+    // Resolve optional category filter
+    let resolvedCategoryId: string | null = null
+    if (category) {
+      if (isUuid(category)) {
+        resolvedCategoryId = category
+      } else {
+        const { data: cat } = await supabase
+          .from('categories')
+          .select('id')
+          .eq('slug', category)
+          .maybeSingle()
+
+        if (!cat) {
+          return emptySearchResponse(page, limit, rawQ)
+        }
+        resolvedCategoryId = cat.id
+      }
+    }
+
+    // Resolve optional program & semester filters -> list of allowed module IDs
+    let allowedModuleIds: string[] | null = null
+    if (program || semester) {
+      let semesterIds: string[] = []
+
+      if (program) {
+        let programId: string | null = null
+        if (isUuid(program)) {
+          programId = program
+        } else {
+          const { data: prog } = await supabase
+            .from('programs')
+            .select('id')
+            .eq('slug', program)
+            .maybeSingle()
+          if (!prog) {
+            return emptySearchResponse(page, limit, rawQ)
+          }
+          programId = prog.id
+        }
+
+        let semQuery = supabase.from('semesters').select('id').eq('program_id', programId)
+        if (semester) {
+          if (isUuid(semester)) {
+            semQuery = semQuery.eq('id', semester)
+          } else {
+            semQuery = semQuery.eq('slug', semester)
+          }
+        }
+        const { data: sems } = await semQuery
+        semesterIds = (sems || []).map((s) => s.id)
+      } else if (semester) {
+        if (isUuid(semester)) {
+          semesterIds = [semester]
+        } else {
+          const { data: sems } = await supabase
+            .from('semesters')
+            .select('id')
+            .eq('slug', semester)
+          semesterIds = (sems || []).map((s) => s.id)
+        }
+      }
+
+      if (semesterIds.length === 0) {
+        return emptySearchResponse(page, limit, rawQ)
+      }
+
+      const { data: mods } = await supabase
+        .from('modules')
+        .select('id')
+        .in('semester_id', semesterIds)
+
+      allowedModuleIds = (mods || []).map((m) => m.id)
+      if (allowedModuleIds.length === 0) {
+        return emptySearchResponse(page, limit, rawQ)
+      }
+    }
+
+    let query = supabase
+      .from('documents')
+      .select(
+        '*, category:categories(id, name_fr, name_ar, slug, icon), module:modules(id, name_fr, name_ar, code)',
+        { count: 'exact' }
+      )
+      .eq('is_deleted', false)
+      .eq('status', 'published')
+
+    if (safeQ) {
+      query = query.or(
+        `title.ilike.%${safeQ}%,title_ar.ilike.%${safeQ}%,description.ilike.%${safeQ}%,description_ar.ilike.%${safeQ}%`
+      )
+    }
+
+    if (resolvedCategoryId) {
+      query = query.eq('category_id', resolvedCategoryId)
+    }
+
+    if (allowedModuleIds) {
+      query = query.in('module_id', allowedModuleIds)
+    }
+
+    if (format) {
+      const cleanFormat = sanitizePostgrestSearch(format.toLowerCase().replace(/^\./, ''), 30)
+      if (cleanFormat) {
+        query = query.or(`file_type.ilike.%${cleanFormat}%,file_name.ilike.%.${cleanFormat}%`)
+      }
+    }
+
+    if (parsedDateFrom.iso) {
+      query = query.gte('created_at', parsedDateFrom.iso)
+    }
+    if (parsedDateTo.iso) {
+      query = query.lte('created_at', parsedDateTo.iso)
+    }
+
+    switch (sort) {
+      case 'downloads':
+      case 'popular':
+        query = query.order('download_count', { ascending: false })
+        break
+      case 'views':
+        query = query.order('view_count', { ascending: false })
+        break
+      case 'title':
+        query = query.order('title', { ascending: true })
+        break
+      case 'oldest':
+        query = query.order('created_at', { ascending: true })
+        break
+      case 'recent':
+      default:
+        query = query.order('created_at', { ascending: false })
+        break
+    }
+
+    query = query.range(offset, offset + limit - 1)
+
+    const { data, count, error } = await query
+
+    if (error) {
+      console.error('Search error:', error)
+      const mapped = mapSupabaseError(error)
+      return NextResponse.json({ success: false, error: mapped.message }, { status: mapped.status })
+    }
+
+    const total = count || 0
+    const totalPages = Math.ceil(total / limit)
+
+    const maskedData = (data || []).map((doc) =>
+      ctx.isAuthenticated
+        ? doc
+        : {
+            ...doc,
+            file_url: null,
+            gdrive_download_url: null,
+          }
+    )
+
+    if (safeQ) {
+      try {
+        await supabase.from('search_queries').insert({
+          query: safeQ,
+          results_count: total,
+          user_id: ctx.user?.id || null,
+          ip_address: ip,
+        })
+      } catch {}
+    }
+
+    return NextResponse.json({
+      success: true,
+      data: maskedData,
+      total,
+      page,
+      pageSize: limit,
+      totalPages,
+      query: rawQ,
+    })
+  } catch (err) {
+    console.error('Search route error:', err)
+    return NextResponse.json({ success: false, error: 'Internal server error' }, { status: 500 })
+  }
+}

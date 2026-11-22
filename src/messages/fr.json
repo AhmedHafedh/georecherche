@@ -1,0 +1,394 @@
+{
+  "common": {
+    "loading": "Chargement...",
+    "error": "Une erreur s'est produite",
+    "retry": "Réessayer",
+    "cancel": "Annuler",
+    "confirm": "Confirmer",
+    "save": "Enregistrer",
+    "delete": "Supprimer",
+    "edit": "Modifier",
+    "close": "Fermer",
+    "back": "Retour",
+    "next": "Suivant",
+    "previous": "Précédent",
+    "search": "Rechercher",
+    "filter": "Filtrer",
+    "sort": "Trier",
+    "view": "Voir",
+    "download": "Télécharger",
+    "share": "Partager",
+    "copy": "Copier",
+    "yes": "Oui",
+    "no": "Non",
+    "or": "ou",
+    "and": "et",
+    "all": "Tout",
+    "none": "Aucun",
+    "submit": "Soumettre",
+    "reset": "Réinitialiser",
+    "clear": "Effacer",
+    "apply": "Appliquer",
+    "optional": "Optionnel",
+    "required": "Requis",
+    "new": "Nouveau",
+    "add": "Ajouter",
+    "create": "Créer",
+    "update": "Mettre à jour",
+    "upload": "Téléverser",
+    "preview": "Aperçu",
+    "published": "Publié",
+    "draft": "Brouillon",
+    "archived": "Archivé",
+    "active": "Actif",
+    "inactive": "Inactif",
+    "featured": "En vedette",
+    "free": "Gratuit",
+    "total": "Total",
+    "results": "résultats",
+    "noResults": "Aucun résultat trouvé",
+    "pageOf": "Page {current} sur {total}",
+    "showMore": "Afficher plus",
+    "showLess": "Afficher moins"
+  },
+  "nav": {
+    "home": "Accueil",
+    "documents": "Documents",
+    "categories": "Catégories",
+    "search": "Recherche",
+    "favorites": "Favoris",
+    "profile": "Profil",
+    "admin": "Administration",
+    "login": "Connexion",
+    "logout": "Déconnexion",
+    "register": "Inscription",
+    "menu": "Menu",
+    "library": "Bibliothèque",
+    "programs": "Programmes",
+    "about": "À propos",
+    "contact": "Contact"
+  },
+  "home": {
+    "hero": {
+      "title": "Votre bibliothèque géoscientifique",
+      "subtitle": "Accédez à des milliers de ressources académiques en géologie, géosciences et mines",
+      "cta": "Explorer la bibliothèque",
+      "ctaSecondary": "Se connecter"
+    },
+    "stats": {
+      "documents": "Documents disponibles",
+      "users": "Étudiants inscrits",
+      "categories": "Catégories",
+      "downloads": "Téléchargements"
+    },
+    "featured": "Documents en vedette",
+    "recent": "Ajouts récents",
+    "categories": "Parcourir par catégorie",
+    "announcement": "Annonce"
+  },
+  "auth": {
+    "login": {
+      "title": "Connexion",
+      "subtitle": "Accédez à votre espace GeoRecherche",
+      "email": "Adresse e-mail",
+      "password": "Mot de passe",
+      "rememberMe": "Se souvenir de moi",
+      "forgotPassword": "Mot de passe oublié ?",
+      "submit": "Se connecter",
+      "withGoogle": "Continuer avec Google",
+      "noAccount": "Pas de compte ?",
+      "createAccount": "Créer un compte"
+    },
+    "register": {
+      "title": "Inscription",
+      "subtitle": "Rejoignez la communauté GeoRecherche",
+      "fullName": "Nom complet",
+      "email": "Adresse e-mail",
+      "password": "Mot de passe",
+      "confirmPassword": "Confirmer le mot de passe",
+      "university": "Université",
+      "fieldOfStudy": "Filière",
+      "yearOfStudy": "Année d'études",
+      "submit": "S'inscrire",
+      "withGoogle": "S'inscrire avec Google",
+      "hasAccount": "Déjà un compte ?",
+      "loginLink": "Se connecter",
+      "termsText": "En vous inscrivant, vous acceptez nos",
+      "terms": "Conditions d'utilisation",
+      "privacy": "Politique de confidentialité"
+    },
+    "forgotPassword": {
+      "title": "Mot de passe oublié",
+      "subtitle": "Entrez votre e-mail pour recevoir un lien de réinitialisation",
+      "email": "Adresse e-mail",
+      "submit": "Envoyer le lien",
+      "backToLogin": "Retour à la connexion",
+      "emailSent": "E-mail envoyé ! Vérifiez votre boîte de réception."
+    },
+    "resetPassword": {
+      "title": "Réinitialiser le mot de passe",
+      "newPassword": "Nouveau mot de passe",
+      "confirmPassword": "Confirmer le mot de passe",
+      "submit": "Réinitialiser",
+      "success": "Mot de passe réinitialisé avec succès"
+    },
+    "logout": {
+      "confirm": "Êtes-vous sûr de vouloir vous déconnecter ?",
+      "success": "Vous avez été déconnecté"
+    },
+    "errors": {
+      "invalidCredentials": "E-mail ou mot de passe incorrect",
+      "emailNotFound": "Aucun compte associé à cet e-mail",
+      "emailTaken": "Cet e-mail est déjà utilisé",
+      "weakPassword": "Le mot de passe doit contenir au moins 8 caractères",
+      "passwordMismatch": "Les mots de passe ne correspondent pas",
+      "invalidEmail": "Adresse e-mail invalide"
+    }
+  },
+  "documents": {
+    "title": "Documents",
+    "subtitle": "Explorez notre bibliothèque de ressources géoscientifiques",
+    "searchPlaceholder": "Rechercher des documents...",
+    "filterBy": "Filtrer par",
+    "sortBy": "Trier par",
+    "category": "Catégorie",
+    "module": "Module",
+    "language": "Langue",
+    "year": "Année",
+    "type": "Type",
+    "source": "Source",
+    "tags": "Tags",
+    "downloadCount": "Téléchargements",
+    "viewCount": "Vues",
+    "uploadedOn": "Ajouté le",
+    "by": "par",
+    "pages": "pages",
+    "size": "Taille",
+    "preview": "Aperçu",
+    "download": "Télécharger",
+    "addToFavorites": "Ajouter aux favoris",
+    "removeFromFavorites": "Retirer des favoris",
+    "report": "Signaler",
+    "share": "Partager",
+    "relatedDocuments": "Documents similaires",
+    "noDocuments": "Aucun document trouvé",
+    "loadingDocuments": "Chargement des documents...",
+    "details": {
+      "title": "Détails du document",
+      "description": "Description",
+      "category": "Catégorie",
+      "module": "Module",
+      "language": "Langue",
+      "year": "Année de publication",
+      "pages": "Nombre de pages",
+      "fileSize": "Taille du fichier",
+      "fileType": "Type de fichier",
+      "tags": "Mots-clés",
+      "author": "Auteur",
+      "uploadedBy": "Ajouté par",
+      "uploadedOn": "Date d'ajout",
+      "downloads": "Téléchargements",
+      "views": "Vues"
+    },
+    "upload": {
+      "title": "Ajouter un document",
+      "dragDrop": "Glissez-déposez votre fichier ici",
+      "orClick": "ou cliquez pour sélectionner",
+      "maxSize": "Taille maximale : 100 MB",
+      "allowedTypes": "PDF, Word, Excel, PowerPoint, Images",
+      "uploading": "Téléversement en cours...",
+      "success": "Document ajouté avec succès",
+      "error": "Erreur lors du téléversement"
+    },
+    "report": {
+      "title": "Signaler ce document",
+      "reason": "Motif du signalement",
+      "description": "Description (optionnel)",
+      "submit": "Envoyer le signalement",
+      "success": "Signalement envoyé, merci !",
+      "reasons": {
+        "inappropriate": "Contenu inapproprié",
+        "copyright": "Violation de droits d'auteur",
+        "spam": "Spam ou contenu trompeur",
+        "broken": "Lien cassé ou fichier corrompu",
+        "other": "Autre"
+      }
+    }
+  },
+  "categories": {
+    "livres": "Livres & Manuels",
+    "manara-al-muqawama": "Manara Al-Muqawama",
+    "bg-s1-s2": "BG (S1–S2)",
+    "geologie-s3-s4": "Géologie (S3–S4)",
+    "geosciences-s5-s6": "Géosciences (S5–S6)",
+    "geomine": "GéoMine",
+    "master1": "Master 1",
+    "master2": "Master 2",
+    "cartes": "Cartes Géologiques",
+    "fichiers-ppt": "Présentations PPT",
+    "recherches": "Travaux de Recherche",
+    "ecole-terrain": "École de Terrain",
+    "geoformation": "GéoFormation"
+  },
+  "search": {
+    "title": "Recherche avancée",
+    "placeholder": "Rechercher des documents, modules, auteurs...",
+    "results": "Résultats pour",
+    "noResults": "Aucun résultat pour",
+    "suggestions": "Suggestions",
+    "recentSearches": "Recherches récentes",
+    "popularSearches": "Recherches populaires",
+    "filters": {
+      "title": "Filtres",
+      "clear": "Effacer les filtres",
+      "category": "Catégorie",
+      "language": "Langue",
+      "year": "Année",
+      "fileType": "Type de fichier",
+      "featured": "En vedette uniquement"
+    },
+    "sort": {
+      "relevance": "Pertinence",
+      "newest": "Plus récent",
+      "oldest": "Plus ancien",
+      "mostDownloaded": "Plus téléchargé",
+      "mostViewed": "Plus consulté",
+      "title": "Titre A-Z"
+    }
+  },
+  "profile": {
+    "title": "Mon profil",
+    "edit": "Modifier le profil",
+    "personalInfo": "Informations personnelles",
+    "fullName": "Nom complet",
+    "email": "Adresse e-mail",
+    "university": "Université",
+    "fieldOfStudy": "Filière d'études",
+    "yearOfStudy": "Année d'études",
+    "preferredLanguage": "Langue préférée",
+    "avatar": "Photo de profil",
+    "changeAvatar": "Changer la photo",
+    "saveChanges": "Enregistrer les modifications",
+    "changePassword": "Changer le mot de passe",
+    "myFavorites": "Mes favoris",
+    "myDownloads": "Mes téléchargements",
+    "stats": {
+      "favorites": "Favoris",
+      "downloads": "Téléchargements",
+      "memberSince": "Membre depuis"
+    }
+  },
+  "admin": {
+    "title": "Administration",
+    "dashboard": "Tableau de bord",
+    "overview": "Vue d'ensemble",
+    "documents": {
+      "title": "Gestion des documents",
+      "add": "Ajouter un document",
+      "edit": "Modifier le document",
+      "delete": "Supprimer le document",
+      "publish": "Publier",
+      "unpublish": "Dépublier",
+      "archive": "Archiver",
+      "confirmDelete": "Êtes-vous sûr de vouloir supprimer ce document ?"
+    },
+    "users": {
+      "title": "Gestion des utilisateurs",
+      "total": "Total utilisateurs",
+      "students": "Étudiants",
+      "admins": "Administrateurs",
+      "active": "Actifs",
+      "banned": "Bannis",
+      "ban": "Bannir",
+      "unban": "Débannir",
+      "makeAdmin": "Rendre administrateur",
+      "removeAdmin": "Retirer les droits admin"
+    },
+    "categories": {
+      "title": "Gestion des catégories",
+      "add": "Ajouter une catégorie",
+      "edit": "Modifier la catégorie",
+      "delete": "Supprimer la catégorie"
+    },
+    "programs": {
+      "title": "Gestion des programmes",
+      "add": "Ajouter un programme",
+      "edit": "Modifier le programme"
+    },
+    "announcements": {
+      "title": "Annonces",
+      "add": "Nouvelle annonce",
+      "edit": "Modifier l'annonce",
+      "delete": "Supprimer l'annonce",
+      "publish": "Publier l'annonce"
+    },
+    "reports": {
+      "title": "Signalements",
+      "pending": "En attente",
+      "reviewed": "Examinés",
+      "resolved": "Résolus",
+      "dismissed": "Rejetés",
+      "review": "Examiner",
+      "resolve": "Résoudre",
+      "dismiss": "Rejeter"
+    },
+    "analytics": {
+      "title": "Analytiques",
+      "downloads": "Téléchargements",
+      "views": "Vues",
+      "users": "Utilisateurs",
+      "topDocuments": "Documents les plus populaires",
+      "recentActivity": "Activité récente",
+      "period": {
+        "week": "Cette semaine",
+        "month": "Ce mois",
+        "year": "Cette année",
+        "all": "Tout le temps"
+      }
+    },
+    "settings": {
+      "title": "Paramètres",
+      "general": "Général",
+      "appearance": "Apparence",
+      "notifications": "Notifications",
+      "security": "Sécurité"
+    }
+  },
+  "errors": {
+    "generic": "Une erreur inattendue s'est produite",
+    "notFound": "Page introuvable",
+    "notFoundDescription": "La page que vous cherchez n'existe pas ou a été déplacée",
+    "forbidden": "Accès refusé",
+    "forbiddenDescription": "Vous n'avez pas les droits nécessaires pour accéder à cette page",
+    "unauthorized": "Non autorisé",
+    "unauthorizedDescription": "Veuillez vous connecter pour accéder à cette page",
+    "serverError": "Erreur serveur",
+    "serverErrorDescription": "Nos serveurs rencontrent un problème. Veuillez réessayer plus tard.",
+    "networkError": "Erreur réseau",
+    "networkErrorDescription": "Vérifiez votre connexion internet et réessayez",
+    "goHome": "Retour à l'accueil",
+    "tryAgain": "Réessayer"
+  },
+  "footer": {
+    "description": "Plateforme universitaire de ressources géoscientifiques pour les étudiants mauritaniens",
+    "links": {
+      "title": "Liens rapides",
+      "home": "Accueil",
+      "library": "Bibliothèque",
+      "categories": "Catégories",
+      "about": "À propos"
+    },
+    "legal": {
+      "title": "Légal",
+      "terms": "Conditions d'utilisation",
+      "privacy": "Politique de confidentialité",
+      "cookies": "Politique de cookies"
+    },
+    "contact": {
+      "title": "Contact",
+      "email": "contact@georecherche.mr",
+      "university": "Université de Nouakchott"
+    },
+    "copyright": "© {year} GeoRecherche. Tous droits réservés."
+  }
+}

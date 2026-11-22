@@ -1,0 +1,394 @@
+{
+  "common": {
+    "loading": "جاري التحميل...",
+    "error": "حدث خطأ ما",
+    "retry": "إعادة المحاولة",
+    "cancel": "إلغاء",
+    "confirm": "تأكيد",
+    "save": "حفظ",
+    "delete": "حذف",
+    "edit": "تعديل",
+    "close": "إغلاق",
+    "back": "رجوع",
+    "next": "التالي",
+    "previous": "السابق",
+    "search": "بحث",
+    "filter": "تصفية",
+    "sort": "ترتيب",
+    "view": "عرض",
+    "download": "تحميل",
+    "share": "مشاركة",
+    "copy": "نسخ",
+    "yes": "نعم",
+    "no": "لا",
+    "or": "أو",
+    "and": "و",
+    "all": "الكل",
+    "none": "لا شيء",
+    "submit": "إرسال",
+    "reset": "إعادة تعيين",
+    "clear": "مسح",
+    "apply": "تطبيق",
+    "optional": "اختياري",
+    "required": "مطلوب",
+    "new": "جديد",
+    "add": "إضافة",
+    "create": "إنشاء",
+    "update": "تحديث",
+    "upload": "رفع",
+    "preview": "معاينة",
+    "published": "منشور",
+    "draft": "مسودة",
+    "archived": "مؤرشف",
+    "active": "نشط",
+    "inactive": "غير نشط",
+    "featured": "مميز",
+    "free": "مجاني",
+    "total": "المجموع",
+    "results": "نتائج",
+    "noResults": "لم يتم العثور على نتائج",
+    "pageOf": "صفحة {current} من {total}",
+    "showMore": "عرض المزيد",
+    "showLess": "عرض أقل"
+  },
+  "nav": {
+    "home": "الرئيسية",
+    "documents": "المستندات",
+    "categories": "التصنيفات",
+    "search": "البحث",
+    "favorites": "المفضلة",
+    "profile": "الملف الشخصي",
+    "admin": "الإدارة",
+    "login": "تسجيل الدخول",
+    "logout": "تسجيل الخروج",
+    "register": "إنشاء حساب",
+    "menu": "القائمة",
+    "library": "المكتبة",
+    "programs": "البرامج الأكاديمية",
+    "about": "حول المنصة",
+    "contact": "اتصل بنا"
+  },
+  "home": {
+    "hero": {
+      "title": "مكتبتكم لعلوم الأرض",
+      "subtitle": "الوصول إلى آلاف الموارد الأكاديمية في الجيولوجيا، علوم الأرض، والمناجم للطلاب الموريتانيين",
+      "cta": "استكشف المكتبة",
+      "ctaSecondary": "تسجيل الدخول"
+    },
+    "stats": {
+      "documents": "مستندات متاحة",
+      "users": "طلاب مسجلون",
+      "categories": "تصنيفات علمية",
+      "downloads": "عمليات تحميل"
+    },
+    "featured": "مستندات مميزة",
+    "recent": "أحدث الإضافات",
+    "categories": "تصفح حسب التصنيف",
+    "announcement": "إعلان هام"
+  },
+  "auth": {
+    "login": {
+      "title": "تسجيل الدخول",
+      "subtitle": "الوصول إلى حسابك في GeoRecherche",
+      "email": "البريد الإلكتروني",
+      "password": "كلمة المرور",
+      "rememberMe": "تذكرني",
+      "forgotPassword": "نسيت كلمة المرور؟",
+      "submit": "تسجيل الدخول",
+      "withGoogle": "المتابعة عبر Google",
+      "noAccount": "ليس لديك حساب؟",
+      "createAccount": "إنشاء حساب جديد"
+    },
+    "register": {
+      "title": "إنشاء حساب",
+      "subtitle": "انضم إلى مجتمع طلاب علوم الأرض GeoRecherche",
+      "fullName": "الاسم الكامل",
+      "email": "البريد الإلكتروني",
+      "password": "كلمة المرور",
+      "confirmPassword": "تأكيد كلمة المرور",
+      "university": "الجامعة أو المعهد",
+      "fieldOfStudy": "التخصص الأكاديمي",
+      "yearOfStudy": "السنة الدراسية",
+      "submit": "إنشاء الحساب",
+      "withGoogle": "التسجيل عبر Google",
+      "hasAccount": "لديك حساب بالفعل؟",
+      "loginLink": "تسجيل الدخول",
+      "termsText": "بالتسجيل، أنت توافق على",
+      "terms": "شروط الاستخدام",
+      "privacy": "سياسة الخصوصية"
+    },
+    "forgotPassword": {
+      "title": "استعادة كلمة المرور",
+      "subtitle": "أدخل بريدك الإلكتروني لاستلام رابط إعادة التعيين",
+      "email": "البريد الإلكتروني",
+      "submit": "إرسال الرابط",
+      "backToLogin": "العودة لتسجيل الدخول",
+      "emailSent": "تم إرسال البريد! يرجى التحقق من صندوق الوارد الخاص بك."
+    },
+    "resetPassword": {
+      "title": "تعيين كلمة مرور جديدة",
+      "newPassword": "كلمة المرور الجديدة",
+      "confirmPassword": "تأكيد كلمة المرور",
+      "submit": "حفظ كلمة المرور",
+      "success": "تم تغيير كلمة المرور بنجاح"
+    },
+    "logout": {
+      "confirm": "هل أنت متأكد من رغبتك في تسجيل الخروج؟",
+      "success": "تم تسجيل الخروج بنجاح"
+    },
+    "errors": {
+      "invalidCredentials": "البريد الإلكتروني أو كلمة المرور غير صحيحة",
+      "emailNotFound": "لا يوجد حساب مرتبط بهذا البريد الإلكتروني",
+      "emailTaken": "هذا البريد الإلكتروني مستخدم بالفعل",
+      "weakPassword": "يجب أن تحتوي كلمة المرور على 8 أحرف على الأقل",
+      "passwordMismatch": "كلمتا المرور غير متطابقتين",
+      "invalidEmail": "عنوان البريد الإلكتروني غير صالح"
+    }
+  },
+  "documents": {
+    "title": "المستندات والمراجع",
+    "subtitle": "استكشف مكتبتنا الشاملة لموارد علوم الأرض",
+    "searchPlaceholder": "ابحث عن مراجع، كورسات، ملخصات...",
+    "filterBy": "تصفية حسب",
+    "sortBy": "ترتيب حسب",
+    "category": "التصنيف",
+    "module": "المادة / الوحدة",
+    "language": "اللغة",
+    "year": "السنة",
+    "type": "النوع",
+    "source": "المصدر",
+    "tags": "الكلمات المفتاحية",
+    "downloadCount": "التحميلات",
+    "viewCount": "المشاهدات",
+    "uploadedOn": "تاريخ الإضافة",
+    "by": "بواسطة",
+    "pages": "صفحات",
+    "size": "الحجم",
+    "preview": "معاينة",
+    "download": "تحميل",
+    "addToFavorites": "إضافة إلى المفضلة",
+    "removeFromFavorites": "إزالة من المفضلة",
+    "report": "إبلاغ عن محتوى",
+    "share": "مشاركة",
+    "relatedDocuments": "مستندات ذات صلة",
+    "noDocuments": "لم يتم العثور على أي مستندات",
+    "loadingDocuments": "جاري تحميل المستندات...",
+    "details": {
+      "title": "تفاصيل المستند",
+      "description": "الوصف",
+      "category": "التصنيف",
+      "module": "الوحدة التعليمية",
+      "language": "اللغة",
+      "year": "سنة النشر",
+      "pages": "عدد الصفحات",
+      "fileSize": "حجم الملف",
+      "fileType": "نوع الملف",
+      "tags": "الكلمات الدلالية",
+      "author": "المؤلف",
+      "uploadedBy": "تم الرفع بواسطة",
+      "uploadedOn": "تاريخ الرفع",
+      "downloads": "مرات التحميل",
+      "views": "مرات المشاهدة"
+    },
+    "upload": {
+      "title": "إضافة مستند جديد",
+      "dragDrop": "اسحب الملف وأفلته هنا",
+      "orClick": "أو اضغط لاختيار ملف من جهازك",
+      "maxSize": "الحد الأقصى للحجم: 100 ميجابايت",
+      "allowedTypes": "PDF, Word, Excel, PowerPoint, صور",
+      "uploading": "جاري رفع الملف...",
+      "success": "تمت إضافة المستند بنجاح",
+      "error": "حدث خطأ أثناء الرفع"
+    },
+    "report": {
+      "title": "إبلاغ عن مشكلة في المستند",
+      "reason": "سبب الإبلاغ",
+      "description": "تفاصيل إضافية (اختياري)",
+      "submit": "إرسال البلاغ",
+      "success": "تم استلام البلاغ، شكراً لك!",
+      "reasons": {
+        "inappropriate": "محتوى غير لائق",
+        "copyright": "انتهاك حقوق الملكية الفكرية",
+        "spam": "محتوى مضلل أو سبام",
+        "broken": "رابط تالف أو ملف معطوب",
+        "other": "أسباب أخرى"
+      }
+    }
+  },
+  "categories": {
+    "livres": "كتب ومراجع علمية",
+    "manara-al-muqawama": "منارة المقاومة",
+    "bg-s1-s2": "بيولوجيا وجيولوجيا (S1–S2)",
+    "geologie-s3-s4": "جيولوجيا (S3–S4)",
+    "geosciences-s5-s6": "علوم الأرض (S5–S6)",
+    "geomine": "جيومناجم (GéoMine)",
+    "master1": "ماستر 1",
+    "master2": "ماستر 2",
+    "cartes": "خرائط جيولوجية وطبوغرافية",
+    "fichiers-ppt": "عروض تقديمية PPT",
+    "recherches": "أبحاث وأطروحات تخرج",
+    "ecole-terrain": "المدرسة الميدانية والخرجات",
+    "geoformation": "تدريبات وتكوينات مهنية"
+  },
+  "search": {
+    "title": "البحث المتقدم",
+    "placeholder": "ابحث عن وثيقة، وحدة تعليمية، أو مؤلف...",
+    "results": "نتائج البحث عن",
+    "noResults": "لم نجد أي نتائج لـ",
+    "suggestions": "اقتراحات",
+    "recentSearches": "عمليات البحث الأخيرة",
+    "popularSearches": "عمليات البحث الشائعة",
+    "filters": {
+      "title": "خيارات التصفية",
+      "clear": "إلغاء التصفية",
+      "category": "التصنيف",
+      "language": "اللغة",
+      "year": "السنة",
+      "fileType": "صيغة الملف",
+      "featured": "المستندات المميزة فقط"
+    },
+    "sort": {
+      "relevance": "الأكثر ملاءمة",
+      "newest": "الأحدث إيداعاً",
+      "oldest": "الأقدم",
+      "mostDownloaded": "الأكثر تحميلاً",
+      "mostViewed": "الأكثر قراءة",
+      "title": "أبجدياً (أ-ي)"
+    }
+  },
+  "profile": {
+    "title": "الملف الشخصي",
+    "edit": "تعديل الحساب",
+    "personalInfo": "المعلومات الشخصية",
+    "fullName": "الاسم الكامل",
+    "email": "البريد الإلكتروني",
+    "university": "المؤسسة الجامعية",
+    "fieldOfStudy": "الشعبة / التخصص",
+    "yearOfStudy": "السنة الجامعية",
+    "preferredLanguage": "اللغة المفضلة",
+    "avatar": "الصورة الرمزية",
+    "changeAvatar": "تغيير الصورة",
+    "saveChanges": "حفظ التغييرات",
+    "changePassword": "تغيير كلمة المرور",
+    "myFavorites": "مستنداتي المفضلة",
+    "myDownloads": "سجل التحميلات",
+    "stats": {
+      "favorites": "المفضلة",
+      "downloads": "التحميلات",
+      "memberSince": "عضو منذ"
+    }
+  },
+  "admin": {
+    "title": "لوحة الإدارة",
+    "dashboard": "لوحة التحكم",
+    "overview": "نظرة عامة",
+    "documents": {
+      "title": "إدارة المستندات",
+      "add": "إضافة مستند",
+      "edit": "تعديل المستند",
+      "delete": "حذف المستند",
+      "publish": "نشر",
+      "unpublish": "إلغاء النشر",
+      "archive": "أرشفة",
+      "confirmDelete": "هل أنت متأكد من حذف هذا المستند؟"
+    },
+    "users": {
+      "title": "إدارة المستخدمين",
+      "total": "إجمالي المستخدمين",
+      "students": "الطلاب",
+      "admins": "المسؤولون",
+      "active": "النشطون",
+      "banned": "المحظورون",
+      "ban": "حظر الحساب",
+      "unban": "فك الحظر",
+      "makeAdmin": "تعيين كمسؤول",
+      "removeAdmin": "إلغاء صلاحية المسؤول"
+    },
+    "categories": {
+      "title": "إدارة التصنيفات",
+      "add": "إضافة تصنيف",
+      "edit": "تعديل التصنيف",
+      "delete": "حذف التصنيف"
+    },
+    "programs": {
+      "title": "إدارة البرامج",
+      "add": "إضافة برنامج",
+      "edit": "تعديل البرنامج"
+    },
+    "announcements": {
+      "title": "الإعلانات والتنبيهات",
+      "add": "إعلان جديد",
+      "edit": "تعديل الإعلان",
+      "delete": "حذف الإعلان",
+      "publish": "نشر الإعلان"
+    },
+    "reports": {
+      "title": "البلاغات والشكاوى",
+      "pending": "قيد المراجعة",
+      "reviewed": "تم الاطلاع",
+      "resolved": "تمت المعالجة",
+      "dismissed": "تم الرفض",
+      "review": "مراجعة",
+      "resolve": "معالجة",
+      "dismiss": "تجاهل"
+    },
+    "analytics": {
+      "title": "الإحصائيات والتحليلات",
+      "downloads": "التحميلات",
+      "views": "المشاهدات",
+      "users": "المستخدمون",
+      "topDocuments": "المستندات الأكثر شعبية",
+      "recentActivity": "النشاط الأخير",
+      "period": {
+        "week": "هذا الأسبوع",
+        "month": "هذا الشهر",
+        "year": "هذه السنة",
+        "all": "جميع الأوقات"
+      }
+    },
+    "settings": {
+      "title": "الإعدادات العامة",
+      "general": "عام",
+      "appearance": "المظهر والعرض",
+      "notifications": "الإشعارات",
+      "security": "الأمان والحماية"
+    }
+  },
+  "errors": {
+    "generic": "حدث خطأ غير متوقع",
+    "notFound": "الصفحة غير موجودة",
+    "notFoundDescription": "الصفحة التي طلبتها غير متوفرة أو قد تم نقلها",
+    "forbidden": "غير مصرح بالدخول",
+    "forbiddenDescription": "ليس لديك الصلاحيات الكافية للوصول إلى هذه الصفحة",
+    "unauthorized": "جلسة غير مسجلة",
+    "unauthorizedDescription": "يرجى تسجيل الدخول أولاً للمتابعة",
+    "serverError": "خطأ في الخادم",
+    "serverErrorDescription": "نواجه مشكلة مؤقتة في الخوادم، يرجى المحاولة لاحقاً",
+    "networkError": "خطأ في الشبكة",
+    "networkErrorDescription": "يرجى التحقق من اتصالك بالإنترنت والمحاولة مجدداً",
+    "goHome": "العودة للرئيسية",
+    "tryAgain": "إعادة المحاولة"
+  },
+  "footer": {
+    "description": "منصة جامعية موريتانية متخصصة في مصادر ومراجع علوم الأرض والجيولوجيا",
+    "links": {
+      "title": "روابط سريعة",
+      "home": "الرئيسية",
+      "library": "المكتبة",
+      "categories": "التصنيفات",
+      "about": "حول المنصة"
+    },
+    "legal": {
+      "title": "شروط وقوانين",
+      "terms": "شروط الاستخدام",
+      "privacy": "سياسة الخصوصية",
+      "cookies": "سياسة ملفات تعريف الارتباط"
+    },
+    "contact": {
+      "title": "التواصل",
+      "email": "contact@georecherche.mr",
+      "university": "جامعة نواكشوط"
+    },
+    "copyright": "© {year} GeoRecherche. جميع الحقوق محفوظة."
+  }
+}

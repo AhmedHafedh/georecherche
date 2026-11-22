@@ -1,0 +1,256 @@
+'use client'
+
+import React, { useState, useEffect } from 'react'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
+import { Button } from '@/components/ui/button'
+import { Edit3, CheckCircle2, Tag, Sparkles } from 'lucide-react'
+import { toast } from 'sonner'
+import { adminStore } from '@/lib/admin-data'
+import { Document, DocumentStatus, Category } from '@/types/database'
+
+interface QuickEditModalProps {
+  document: Document | null
+  isOpen: boolean
+  onClose: () => void
+  onSuccess: (updated: Document) => void
+  categories?: Category[]
+}
+
+export function QuickEditModal({
+  document,
+  isOpen,
+  onClose,
+  onSuccess,
+  categories: propCategories,
+}: QuickEditModalProps) {
+  const categories =
+    propCategories && propCategories.length > 0 ? propCategories : adminStore.getCategories()
+
+  const [title, setTitle] = useState('')
+  const [titleAr, setTitleAr] = useState('')
+  const [categoryId, setCategoryId] = useState('')
+  const [status, setStatus] = useState<DocumentStatus>('published')
+  const [tags, setTags] = useState('')
+  const [isFeatured, setIsFeatured] = useState(false)
+  const [isSubmitting, setIsSubmitting] = useState(false)
+
+  useEffect(() => {
+    if (document) {
+      setTitle(document.title)
+      setTitleAr(document.title_ar || '')
+      setCategoryId(document.category_id || categories[0]?.id || '')
+      setStatus(document.status)
+      setTags(document.tags ? document.tags.join(', ') : '')
+      setIsFeatured(document.is_featured || false)
+    }
+  }, [document, categories])
+
+  if (!document) return null
+
+  const handleSave = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setIsSubmitting(true)
+
+    try {
+      const tagsArray = tags
+        .split(',')
+        .map((t) => t.trim())
+        .filter((t) => t.length > 0)
+
+      const payload = {
+        title,
+        title_ar: titleAr || null,
+        category_id: categoryId,
+        status,
+        tags: tagsArray,
+        is_featured: isFeatured,
+      }
+
+      let updated: Document | null = null
+
+      // Attempt real API persistence first
+      try {
+        const res = await fetch(`/api/documents/${encodeURIComponent(document.id)}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        })
+        if (res.ok) {
+          const json = await res.json()
+          if (json?.success && json.data) {
+            updated = json.data as Document
+          }
+        }
+      } catch {
+        // Fallback to local adminStore below when Supabase is not configured
+      }
+
+      if (!updated) {
+        updated = adminStore.updateDocument(document.id, payload)
+      }
+
+      if (updated) {
+        toast.success('Modifications enregistrées !', {
+          description: `"${updated.title}" a été mis à jour.`,
+        })
+        onSuccess(updated)
+        onClose()
+      } else {
+        toast.error('Erreur lors de la mise à jour.')
+      }
+    } catch {
+      toast.error('Une erreur est survenue.')
+    } finally {
+      setIsSubmitting(false)
+    }
+  }
+
+  return (
+    <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
+      <DialogContent className="max-w-lg bg-slate-950 border-slate-800 text-slate-100">
+        <DialogHeader>
+          <div className="flex items-center gap-2">
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-sky-950 border border-sky-800 text-sky-400 shrink-0">
+              <Edit3 className="h-4 w-4" aria-hidden="true" />
+            </div>
+            <div>
+              <DialogTitle className="text-base font-bold text-white">
+                Édition Rapide de Ressource
+              </DialogTitle>
+              <DialogDescription className="text-xs text-slate-400">
+                Ajustez rapidement les informations clés sans recharger la page.
+              </DialogDescription>
+            </div>
+          </div>
+        </DialogHeader>
+
+        <form onSubmit={handleSave} className="space-y-4 py-2">
+          <div className="space-y-1">
+            <label htmlFor="qe-title-fr" className="text-xs font-medium text-slate-300">
+              Titre du document (Français) <span className="text-red-400">*</span>
+            </label>
+            <input
+              id="qe-title-fr"
+              type="text"
+              required
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              className="w-full rounded-md border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-sky-500"
+            />
+          </div>
+
+          <div className="space-y-1">
+            <label htmlFor="qe-title-ar" className="text-xs font-medium text-slate-300">
+              العنوان بالعربية (Optionnel)
+            </label>
+            <input
+              id="qe-title-ar"
+              type="text"
+              dir="rtl"
+              value={titleAr}
+              onChange={(e) => setTitleAr(e.target.value)}
+              className="w-full rounded-md border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-sky-500"
+            />
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="space-y-1">
+              <label htmlFor="qe-category" className="text-xs font-medium text-slate-300">
+                Catégorie <span className="text-red-400">*</span>
+              </label>
+              <select
+                id="qe-category"
+                value={categoryId}
+                onChange={(e) => setCategoryId(e.target.value)}
+                className="w-full rounded-md border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-slate-100 focus:outline-none focus:ring-2 focus:ring-sky-500"
+              >
+                {categories.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name_fr}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="space-y-1">
+              <label htmlFor="qe-status" className="text-xs font-medium text-slate-300">
+                Statut de publication
+              </label>
+              <select
+                id="qe-status"
+                value={status}
+                onChange={(e) => setStatus(e.target.value as DocumentStatus)}
+                className="w-full rounded-md border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-slate-100 focus:outline-none focus:ring-2 focus:ring-sky-500"
+              >
+                <option value="published">Publié (visible)</option>
+                <option value="draft">Brouillon (masqué)</option>
+                <option value="archived">Archivé</option>
+              </select>
+            </div>
+          </div>
+
+          <div className="space-y-1">
+            <div className="flex items-center gap-1.5">
+              <Tag className="h-3 w-3 text-slate-400" aria-hidden="true" />
+              <label htmlFor="qe-tags" className="text-xs font-medium text-slate-300">
+                Mots-clés (séparés par des virgules)
+              </label>
+            </div>
+            <input
+              id="qe-tags"
+              type="text"
+              value={tags}
+              onChange={(e) => setTags(e.target.value)}
+              placeholder="Ex: Tectonique, Mauritanides, Sédimentologie"
+              className="w-full rounded-md border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-slate-100 focus:outline-none focus:ring-2 focus:ring-sky-500"
+            />
+          </div>
+
+          <label
+            htmlFor="qe-featured"
+            className="flex items-center gap-2 cursor-pointer text-xs text-slate-300 pt-1"
+          >
+            <input
+              id="qe-featured"
+              type="checkbox"
+              checked={isFeatured}
+              onChange={(e) => setIsFeatured(e.target.checked)}
+              className="rounded border-slate-700 text-sky-600 focus:ring-sky-500"
+            />
+            <span className="flex items-center gap-1">
+              <Sparkles className="h-3.5 w-3.5 text-amber-400" aria-hidden="true" /> Mettre en
+              vedette sur l&apos;accueil
+            </span>
+          </label>
+
+          <DialogFooter className="gap-2 pt-3 border-t border-slate-800">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={onClose}
+              disabled={isSubmitting}
+            >
+              Annuler
+            </Button>
+            <Button
+              type="submit"
+              size="sm"
+              disabled={isSubmitting}
+              className="bg-sky-600 hover:bg-sky-500 text-white"
+            >
+              <CheckCircle2 className="me-1.5 h-4 w-4" aria-hidden="true" /> Enregistrer
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  )
+}
