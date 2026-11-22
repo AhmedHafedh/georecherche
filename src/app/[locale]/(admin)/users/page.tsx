@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useState } from 'react'
+import React, { useCallback, useEffect, useState } from 'react'
 import { useParams } from 'next/navigation'
 import {
   Search,
@@ -13,6 +13,9 @@ import {
   MoreVertical,
   Download,
   Eye,
+  RefreshCw,
+  Loader2,
+  AlertCircle,
 } from 'lucide-react'
 import { toast } from 'sonner'
 import {
@@ -33,13 +36,27 @@ import {
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { adminStore } from '@/lib/admin-data'
+import { isSupabaseConfiguredClient } from '@/lib/supabase/client'
 import { formatDate } from '@/lib/utils'
 import { Profile } from '@/types/database'
+
+interface UserSummary {
+  totalStudents: number
+  totalAdmins: number
+  totalActive: number
+}
 
 export default function AdminUsersPage() {
   const params = useParams()
   const locale = (params?.locale as string) || 'fr'
-  const [users, setUsers] = useState<Profile[]>(() => adminStore.getUsers())
+  const useSupabase = isSupabaseConfiguredClient()
+
+  const [users, setUsers] = useState<Profile[]>(() => (useSupabase ? [] : adminStore.getUsers()))
+  const [summary, setSummary] = useState<UserSummary | null>(null)
+  const [isLoading, setIsLoading] = useState<boolean>(useSupabase)
+  const [isRefreshing, setIsRefreshing] = useState<boolean>(false)
+  const [errorMessage, setErrorMessage] = useState<string | null>(null)
+  const [updatingUserId, setUpdatingUserId] = useState<string | null>(null)
 
   const [search, setSearch] = useState('')
   const [roleFilter, setRoleFilter] = useState('all')
@@ -47,50 +64,200 @@ export default function AdminUsersPage() {
 
   const [selectedUser, setSelectedUser] = useState<Profile | null>(null)
 
-  const refreshUsers = () => {
-    setUsers(adminStore.getUsers())
-  }
+  const fetchUsers = useCallback(
+    async (options?: { silent?: boolean }) => {
+      if (!useSupabase) {
+        setUsers(adminStore.getUsers())
+        setIsLoading(false)
+        setIsRefreshing(false)
+        return
+      }
 
-  const handleToggleStatus = (user: Profile) => {
-    const updated = adminStore.toggleUserStatus(user.id)
-    refreshUsers()
-    if (updated?.is_active) {
-      toast.success(`Compte réactivé pour ${user.full_name || user.email}`)
-    } else {
-      toast.warning(`Compte suspendu pour ${user.full_name || user.email}`)
+      if (options?.silent) {
+        setIsRefreshing(true)
+      } else {
+        setIsLoading(true)
+      }
+      setErrorMessage(null)
+
+      try {
+        const query = new URLSearchParams({ limit: '100' })
+        if (roleFilter !== 'all') query.set('role', roleFilter)
+        if (statusFilter !== 'all') query.set('status', statusFilter)
+        if (search.trim()) query.set('search', search.trim())
+
+        const res = await fetch(`/api/admin/users?${query.toString()}`, {
+          cache: 'no-store',
+        })
+        const json = await res.json().catch(() => ({}))
+
+        if (!res.ok || !json.success) {
+          const msg = json.error || 'Impossible de charger les utilisateurs'
+          setErrorMessage(msg)
+          toast.error(msg)
+          return
+        }
+
+        const list = Array.isArray(json.data) ? (json.data as Profile[]) : []
+        setUsers(list)
+        if (json.summary) {
+          setSummary({
+            totalStudents: Number(json.summary.totalStudents || 0),
+            totalAdmins: Number(json.summary.totalAdmins || 0),
+            totalActive: Number(json.summary.totalActive || 0),
+          })
+        } else {
+          setSummary({
+            totalStudents: list.filter((u) => u.role === 'student').length,
+            totalAdmins: list.filter((u) => u.role === 'admin').length,
+            totalActive: list.filter((u) => u.is_active).length,
+          })
+        }
+      } catch {
+        const msg = 'Erreur réseau lors du chargement des utilisateurs'
+        setErrorMessage(msg)
+        toast.error(msg)
+      } finally {
+        setIsLoading(false)
+        setIsRefreshing(false)
+      }
+    },
+    [useSupabase, roleFilter, statusFilter, search]
+  )
+
+  useEffect(() => {
+    if (!useSupabase) return
+    const timer = setTimeout(() => {
+      fetchUsers()
+    }, search ? 250 : 0)
+    return () => clearTimeout(timer)
+  }, [fetchUsers, useSupabase, search])
+
+  const handleToggleStatus = async (user: Profile) => {
+    if (!useSupabase) {
+      const updated = adminStore.toggleUserStatus(user.id)
+      setUsers(adminStore.getUsers())
+      if (updated?.is_active) {
+        toast.success(`Compte réactivé pour ${user.full_name || user.email}`)
+      } else {
+        toast.warning(`Compte suspendu pour ${user.full_name || user.email}`)
+      }
+      return
+    }
+
+    setUpdatingUserId(user.id)
+    try {
+      const nextActive = !user.is_active
+      const res = await fetch('/api/admin/users', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: user.id, is_active: nextActive }),
+      })
+      const json = await res.json().catch(() => ({}))
+
+      if (!res.ok || !json.success) {
+        toast.error(json.error || 'Impossible de modifier le statut du compte')
+        return
+      }
+
+      const updated = json.data as Profile
+      setUsers((prev) => prev.map((u) => (u.id === user.id ? { ...u, ...updated } : u)))
+      setSelectedUser((prev) => (prev && prev.id === user.id ? { ...prev, ...updated } : prev))
+      setSummary((prev) =>
+        prev
+          ? {
+              ...prev,
+              totalActive: prev.totalActive + (updated.is_active ? 1 : -1),
+            }
+          : prev
+      )
+
+      if (updated.is_active) {
+        toast.success(`Compte réactivé pour ${user.full_name || user.email}`)
+      } else {
+        toast.warning(`Compte suspendu pour ${user.full_name || user.email}`)
+      }
+    } catch {
+      toast.error('Erreur réseau lors de la mise à jour du statut')
+    } finally {
+      setUpdatingUserId(null)
     }
   }
 
-  const handleToggleRole = (user: Profile) => {
-    const updated = adminStore.toggleUserRole(user.id)
-    refreshUsers()
-    toast.success(
-      updated?.role === 'admin'
-        ? `${user.full_name || user.email} est désormais Administrateur`
-        : `Droits administrateur retirés pour ${user.full_name || user.email}`
-    )
+  const handleToggleRole = async (user: Profile) => {
+    if (!useSupabase) {
+      const updated = adminStore.toggleUserRole(user.id)
+      setUsers(adminStore.getUsers())
+      toast.success(
+        updated?.role === 'admin'
+          ? `${user.full_name || user.email} est désormais Administrateur`
+          : `Droits administrateur retirés pour ${user.full_name || user.email}`
+      )
+      return
+    }
+
+    setUpdatingUserId(user.id)
+    try {
+      const nextRole = user.role === 'admin' ? 'student' : 'admin'
+      const res = await fetch('/api/admin/users', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: user.id, role: nextRole }),
+      })
+      const json = await res.json().catch(() => ({}))
+
+      if (!res.ok || !json.success) {
+        toast.error(json.error || 'Impossible de modifier le rôle utilisateur')
+        return
+      }
+
+      const updated = json.data as Profile
+      setUsers((prev) => prev.map((u) => (u.id === user.id ? { ...u, ...updated } : u)))
+      setSelectedUser((prev) => (prev && prev.id === user.id ? { ...prev, ...updated } : prev))
+      setSummary((prev) =>
+        prev
+          ? {
+              ...prev,
+              totalAdmins: prev.totalAdmins + (updated.role === 'admin' ? 1 : -1),
+              totalStudents: prev.totalStudents + (updated.role === 'student' ? 1 : -1),
+            }
+          : prev
+      )
+
+      toast.success(
+        updated.role === 'admin'
+          ? `${user.full_name || user.email} est désormais Administrateur`
+          : `Droits administrateur retirés pour ${user.full_name || user.email}`
+      )
+    } catch {
+      toast.error('Erreur réseau lors de la mise à jour du rôle')
+    } finally {
+      setUpdatingUserId(null)
+    }
   }
 
-  const filteredUsers = users.filter((user) => {
-    const q = search.toLowerCase()
-    const matchesSearch =
-      search === '' ||
-      (user.full_name && user.full_name.toLowerCase().includes(q)) ||
-      user.email.toLowerCase().includes(q) ||
-      (user.university && user.university.toLowerCase().includes(q))
+  const filteredUsers = useSupabase
+    ? users
+    : users.filter((user) => {
+        const q = search.toLowerCase()
+        const matchesSearch =
+          search === '' ||
+          (user.full_name && user.full_name.toLowerCase().includes(q)) ||
+          user.email.toLowerCase().includes(q) ||
+          (user.university && user.university.toLowerCase().includes(q))
 
-    if (!matchesSearch) return false
-    if (roleFilter !== 'all' && user.role !== roleFilter) return false
-    if (statusFilter !== 'all') {
-      const isActive = statusFilter === 'active'
-      if (user.is_active !== isActive) return false
-    }
-    return true
-  })
+        if (!matchesSearch) return false
+        if (roleFilter !== 'all' && user.role !== roleFilter) return false
+        if (statusFilter !== 'all') {
+          const isActive = statusFilter === 'active'
+          if (user.is_active !== isActive) return false
+        }
+        return true
+      })
 
-  const totalStudents = users.filter((u) => u.role === 'student').length
-  const totalAdmins = users.filter((u) => u.role === 'admin').length
-  const totalActive = users.filter((u) => u.is_active).length
+  const totalStudents = summary ? summary.totalStudents : users.filter((u) => u.role === 'student').length
+  const totalAdmins = summary ? summary.totalAdmins : users.filter((u) => u.role === 'admin').length
+  const totalActive = summary ? summary.totalActive : users.filter((u) => u.is_active).length
 
   return (
     <div className="space-y-6">
@@ -118,8 +285,40 @@ export default function AdminUsersPage() {
           >
             {totalActive} Actifs
           </Badge>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => fetchUsers({ silent: true })}
+            disabled={isRefreshing || isLoading}
+            className="h-8 border-slate-700 bg-slate-800 text-xs font-medium text-slate-100 hover:bg-slate-700 hover:text-white"
+          >
+            <RefreshCw
+              className={`me-1.5 h-3.5 w-3.5 ${isRefreshing || isLoading ? 'animate-spin' : ''}`}
+              aria-hidden="true"
+            />
+            Actualiser
+          </Button>
         </div>
       </div>
+
+      {errorMessage && (
+        <div className="flex items-center justify-between gap-3 rounded-xl border border-red-800/70 bg-red-950/40 px-4 py-3 text-xs text-red-200">
+          <div className="flex items-center gap-2">
+            <AlertCircle className="h-4 w-4 text-red-400 shrink-0" aria-hidden="true" />
+            <span>{errorMessage}</span>
+          </div>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            onClick={() => fetchUsers()}
+            className="h-7 border-red-700 bg-red-900/60 text-xs text-red-100 hover:bg-red-800 hover:text-white"
+          >
+            Réessayer
+          </Button>
+        </div>
+      )}
 
       <div className="rounded-xl border border-slate-800 bg-slate-900/40 p-3 space-y-3">
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -181,7 +380,16 @@ export default function AdminUsersPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-800/60">
-              {filteredUsers.length === 0 ? (
+              {isLoading ? (
+                <tr>
+                  <td colSpan={7} className="py-12 text-center text-slate-400">
+                    <div className="inline-flex items-center gap-2">
+                      <Loader2 className="h-4 w-4 animate-spin text-sky-400" aria-hidden="true" />
+                      <span>Chargement des utilisateurs depuis la base de données...</span>
+                    </div>
+                  </td>
+                </tr>
+              ) : filteredUsers.length === 0 ? (
                 <tr>
                   <td colSpan={7} className="py-12 text-center text-slate-400">
                     Aucun utilisateur ne correspond à vos critères de recherche.
@@ -197,6 +405,7 @@ export default function AdminUsersPage() {
                         .substring(0, 2)
                         .toUpperCase()
                     : user.email.substring(0, 2).toUpperCase()
+                  const isBusy = updatingUserId === user.id
 
                   return (
                     <tr key={user.id} className="hover:bg-slate-800/30 transition-colors">
@@ -242,9 +451,10 @@ export default function AdminUsersPage() {
                       <td className="py-3 px-3">
                         <button
                           type="button"
+                          disabled={isBusy}
                           onClick={() => handleToggleStatus(user)}
                           title="Cliquer pour basculer le statut"
-                          className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[10px] font-semibold transition-colors ${
+                          className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[10px] font-semibold transition-colors disabled:opacity-50 ${
                             user.is_active
                               ? 'border-emerald-800 bg-emerald-950/40 text-emerald-400 hover:bg-emerald-950/70'
                               : 'border-red-800 bg-red-950/40 text-red-400 hover:bg-red-950/70'
@@ -265,15 +475,20 @@ export default function AdminUsersPage() {
                               type="button"
                               variant="ghost"
                               size="icon"
+                              disabled={isBusy}
                               aria-label={`Actions pour ${user.full_name || user.email}`}
-                              className="h-9 w-9 text-slate-400 hover:text-white"
+                              className="h-9 w-9 text-slate-300 hover:bg-slate-800 hover:text-white"
                             >
-                              <MoreVertical className="h-4 w-4" aria-hidden="true" />
+                              {isBusy ? (
+                                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                              ) : (
+                                <MoreVertical className="h-4 w-4" aria-hidden="true" />
+                              )}
                             </Button>
                           </DropdownMenuTrigger>
                           <DropdownMenuContent
                             align="end"
-                            className="w-52 bg-slate-900 border-slate-800 text-slate-200"
+                            className="w-52 bg-slate-900 border-slate-800 text-slate-100"
                           >
                             <DropdownMenuLabel className="text-xs text-slate-400">
                               Gestion utilisateur
@@ -281,14 +496,14 @@ export default function AdminUsersPage() {
                             <DropdownMenuSeparator className="bg-slate-800" />
                             <DropdownMenuItem
                               onClick={() => setSelectedUser(user)}
-                              className="cursor-pointer text-xs flex items-center gap-2 hover:bg-slate-800"
+                              className="cursor-pointer text-xs flex items-center gap-2 text-slate-100 focus:bg-slate-800 focus:text-white"
                             >
                               <Eye className="h-3.5 w-3.5 text-sky-400" aria-hidden="true" /> Voir
                               fiche complète
                             </DropdownMenuItem>
                             <DropdownMenuItem
                               onClick={() => handleToggleStatus(user)}
-                              className="cursor-pointer text-xs flex items-center gap-2 hover:bg-slate-800"
+                              className="cursor-pointer text-xs flex items-center gap-2 text-slate-100 focus:bg-slate-800 focus:text-white"
                             >
                               {user.is_active ? (
                                 <>
@@ -307,12 +522,12 @@ export default function AdminUsersPage() {
                             </DropdownMenuItem>
                             <DropdownMenuItem
                               onClick={() => handleToggleRole(user)}
-                              className="cursor-pointer text-xs flex items-center gap-2 hover:bg-slate-800"
+                              className="cursor-pointer text-xs flex items-center gap-2 text-slate-100 focus:bg-slate-800 focus:text-white"
                             >
                               {user.role === 'admin' ? (
                                 <>
                                   <GraduationCap
-                                    className="h-3.5 w-3.5 text-slate-400"
+                                    className="h-3.5 w-3.5 text-slate-300"
                                     aria-hidden="true"
                                   />{' '}
                                   Rétrograder Étudiant
@@ -354,15 +569,16 @@ export default function AdminUsersPage() {
             <div className="space-y-4 py-2">
               <div className="flex items-center gap-3 p-3 rounded-xl border border-slate-800 bg-slate-900/60">
                 <div className="flex h-12 w-12 items-center justify-center rounded-full bg-sky-900/50 border border-sky-700 text-base font-bold text-sky-300 shrink-0">
-                  {selectedUser.full_name?.substring(0, 2).toUpperCase() || 'ET'}
+                  {selectedUser.full_name?.substring(0, 2).toUpperCase() ||
+                    selectedUser.email.substring(0, 2).toUpperCase()}
                 </div>
                 <div className="min-w-0">
                   <h4 className="font-semibold text-slate-100 text-sm truncate">
-                    {selectedUser.full_name}
+                    {selectedUser.full_name || 'Utilisateur sans nom'}
                   </h4>
                   <p className="text-xs text-slate-400 truncate">{selectedUser.email}</p>
                   <div className="flex items-center gap-2 mt-1 flex-wrap">
-                    <Badge variant="outline" className="text-[10px] border-slate-700">
+                    <Badge variant="outline" className="text-[10px] border-slate-700 text-slate-200">
                       {selectedUser.role.toUpperCase()}
                     </Badge>
                     <Badge
@@ -420,18 +636,28 @@ export default function AdminUsersPage() {
             <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-800">
               <Button
                 type="button"
-                variant={selectedUser.is_active ? 'destructive' : 'default'}
                 size="sm"
-                onClick={() => {
-                  handleToggleStatus(selectedUser)
+                disabled={updatingUserId === selectedUser.id}
+                onClick={async () => {
+                  await handleToggleStatus(selectedUser)
                   setSelectedUser(null)
                 }}
-                className="text-xs"
+                className={`text-xs font-medium text-white hover:text-white ${
+                  selectedUser.is_active
+                    ? 'bg-red-600 hover:bg-red-500'
+                    : 'bg-emerald-600 hover:bg-emerald-500'
+                }`}
               >
                 {selectedUser.is_active ? "Suspendre l'accès" : "Réactiver l'accès"}
               </Button>
 
-              <Button type="button" variant="outline" size="sm" onClick={() => setSelectedUser(null)}>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setSelectedUser(null)}
+                className="border-slate-700 bg-slate-800 text-xs font-medium text-slate-100 hover:bg-slate-700 hover:text-white"
+              >
                 Fermer
               </Button>
             </div>

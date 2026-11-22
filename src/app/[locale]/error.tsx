@@ -23,7 +23,7 @@ export default function ErrorBoundary({
   }, [error])
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col items-center justify-center p-6 relative overflow-hidden">
+    <div className="dark min-h-screen bg-slate-950 text-slate-100 flex flex-col items-center justify-center p-6 relative overflow-hidden">
       <div className="absolute -top-40 -end-40 h-96 w-96 rounded-full bg-red-950/20 blur-3xl pointer-events-none" />
       <div className="absolute -bottom-40 -start-40 h-96 w-96 rounded-full bg-amber-950/20 blur-3xl pointer-events-none" />
 

@@ -1,12 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
 import {
+  GOOGLE_FOLDER_MIME_TYPE,
   getValidAccessToken,
   downloadOrExportDriveFile,
+  isSupabaseServiceRoleConfigured,
   isValidDriveFileId,
   getGoogleWorkspaceExternalUrls,
 } from '@/lib/gdrive'
-import { createClient, createAdminClient } from '@/lib/supabase/server'
+import { createClient, createAdminClient, isSupabaseConfigured } from '@/lib/supabase/server'
 import { getAuthContext } from '@/lib/auth'
 import { MAX_FILE_SIZE } from '@/lib/constants'
 import {
@@ -38,6 +40,7 @@ const driveFileImportSchema = z.object({
     .refine((v) => isSafeHttpUrl(v), 'Invalid webContentLink')
     .optional(),
   category_id: z.string().refine(isUuid, 'Invalid category_id UUID').nullable().optional(),
+  category_slug: z.string().trim().max(120).nullable().optional(),
   module_id: z.string().refine(isUuid, 'Invalid module_id UUID').nullable().optional(),
   status: z.enum(['draft', 'published', 'archived']).default('published'),
   tags: z.array(z.string().trim().min(1).max(60)).max(30).default([]),
@@ -64,7 +67,20 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 })
     }
     if (!ctx.isAdmin) {
-      return NextResponse.json({ success: false, error: 'Forbidden: Admin access required' }, { status: 403 })
+      return NextResponse.json(
+        { success: false, error: 'Forbidden: Admin access required' },
+        { status: 403 }
+      )
+    }
+
+    if (!isSupabaseConfigured()) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: 'Supabase n’est pas configuré sur le serveur. Impossible d’enregistrer les documents importés.',
+        },
+        { status: 503 }
+      )
     }
 
     const parsedBody = await safeJsonBody(request)
@@ -86,10 +102,25 @@ export async function POST(request: NextRequest) {
     let adminStorage: ReturnType<typeof createAdminClient> | null = null
 
     if (mode === 'copy') {
+      if (!isSupabaseServiceRoleConfigured()) {
+        return NextResponse.json(
+          {
+            success: false,
+            error:
+              'Le mode « Copie vers Supabase Storage » nécessite la variable serveur SUPABASE_SERVICE_ROLE_KEY. Configurez-la ou utilisez le mode « Lien externe Google Drive ».',
+          },
+          { status: 400 }
+        )
+      }
+
       try {
         accessToken = await getValidAccessToken(ctx.user.id)
       } catch (tokenErr) {
-        const msg = tokenErr instanceof Error ? tokenErr.message : 'Google Drive not connected'
+        const code = tokenErr instanceof Error ? tokenErr.message : ''
+        const msg =
+          code === 'GOOGLE_DRIVE_REAUTH_REQUIRED'
+            ? 'Votre session Google Drive a expiré ou a été révoquée. Veuillez reconnecter votre compte.'
+            : code || 'Google Drive non connecté'
         return NextResponse.json({ success: false, error: msg }, { status: 400 })
       }
 
@@ -99,39 +130,78 @@ export async function POST(request: NextRequest) {
       const { data: buckets, error: listError } = await adminStorage.storage.listBuckets()
       if (listError) {
         console.error('Storage listBuckets error:', listError)
-        return NextResponse.json({ success: false, error: 'Storage service unavailable' }, { status: 500 })
+        return NextResponse.json(
+          { success: false, error: 'Service de stockage Supabase indisponible' },
+          { status: 500 }
+        )
       }
       if (!buckets?.some((b) => b.name === 'documents')) {
         const { error: createBucketError } = await adminStorage.storage.createBucket('documents', {
           public: false,
           fileSizeLimit: MAX_FILE_SIZE,
         })
-        if (createBucketError && !createBucketError.message?.toLowerCase().includes('already exists')) {
+        if (
+          createBucketError &&
+          !createBucketError.message?.toLowerCase().includes('already exists')
+        ) {
           console.error('Storage createBucket error:', createBucketError)
-          return NextResponse.json({ success: false, error: 'Failed to initialize storage bucket' }, { status: 500 })
+          return NextResponse.json(
+            { success: false, error: 'Impossible d’initialiser le bucket de stockage documents' },
+            { status: 500 }
+          )
         }
       }
     }
 
     const supabase = await createClient()
+
+    // Resolve any category_slug values to real Supabase category UUIDs once
+    const slugsToResolve = Array.from(
+      new Set(
+        files
+          .filter((f) => !f.category_id && f.category_slug)
+          .map((f) => f.category_slug as string)
+      )
+    )
+    const slugToCategoryId = new Map<string, string>()
+    if (slugsToResolve.length > 0) {
+      const { data: matchedCategories } = await supabase
+        .from('categories')
+        .select('id, slug')
+        .in('slug', slugsToResolve)
+      for (const cat of matchedCategories || []) {
+        slugToCategoryId.set(cat.slug, cat.id)
+      }
+    }
+
     const results: Array<{ id: string; success: boolean; document?: unknown; error?: string }> = []
+    const createdDocuments: unknown[] = []
 
     for (const file of files) {
       let uploadedStoragePath: string | null = null
 
       try {
+        if (file.mimeType === GOOGLE_FOLDER_MIME_TYPE) {
+          throw new Error('Les dossiers ne peuvent pas être importés directement.')
+        }
+
         const declaredSize = parseOptionalSize(file.size)
         if (mode === 'copy' && declaredSize !== null && declaredSize > MAX_FILE_SIZE) {
-          throw new Error(`Le fichier dépasse la limite de ${Math.round(MAX_FILE_SIZE / (1024 * 1024))} Mo`)
+          throw new Error(
+            `Le fichier dépasse la limite de ${Math.round(MAX_FILE_SIZE / (1024 * 1024))} Mo`
+          )
         }
 
         const title = (file.title || file.name.replace(/\.[^/.]+$/, '')).trim() || file.name
         const slug = generateSafeSlug(title, 'gdrive')
+        const resolvedCategoryId =
+          file.category_id ??
+          (file.category_slug ? slugToCategoryId.get(file.category_slug) ?? null : null)
 
         let documentPayload: Record<string, unknown> = {
           title,
           slug,
-          category_id: file.category_id ?? null,
+          category_id: resolvedCategoryId,
           module_id: file.module_id ?? null,
           author_id: ctx.user.id,
           status: file.status,
@@ -236,6 +306,7 @@ export async function POST(request: NextRequest) {
           }
         }
 
+        createdDocuments.push(newDoc)
         results.push({ id: file.id, success: true, document: newDoc })
       } catch (fileErr) {
         const errorMessage = fileErr instanceof Error ? fileErr.message : 'Import failed'
@@ -281,8 +352,9 @@ export async function POST(request: NextRequest) {
         total: files.length,
         imported: successCount,
         failed: failCount,
+        documents: createdDocuments,
         results,
-        ...(allFailed ? { error: 'Aucun fichier n’a pu être importé' } : {}),
+        ...(allFailed ? { error: results[0]?.error || 'Aucun fichier n’a pu être importé' } : {}),
       },
       { status: allFailed ? 400 : 200 }
     )

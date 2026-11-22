@@ -151,7 +151,7 @@ export default function AdminLogsPage() {
             variant="outline"
             size="sm"
             onClick={refreshLogs}
-            className="flex-1 sm:flex-none border-slate-700 bg-slate-900 text-xs text-slate-300 hover:text-white min-h-[36px]"
+            className="flex-1 sm:flex-none border-slate-700 bg-slate-900 text-xs text-slate-200 hover:bg-slate-800 hover:text-white min-h-[36px]"
           >
             <RefreshCw className="me-1.5 h-3.5 w-3.5" aria-hidden="true" /> Actualiser
           </Button>
@@ -307,7 +307,7 @@ export default function AdminLogsPage() {
               size="sm"
               onClick={() => setPage((p) => Math.max(p - 1, 1))}
               disabled={page <= 1}
-              className="min-h-[36px] text-xs border-slate-700 bg-slate-900 text-slate-300"
+              className="min-h-[36px] text-xs border-slate-700 bg-slate-900 text-slate-200 hover:bg-slate-800 hover:text-white"
             >
               Précédent
             </Button>
@@ -317,7 +317,7 @@ export default function AdminLogsPage() {
               size="sm"
               onClick={() => setPage((p) => Math.min(p + 1, totalPages))}
               disabled={page >= totalPages}
-              className="min-h-[36px] text-xs border-slate-700 bg-slate-900 text-slate-300"
+              className="min-h-[36px] text-xs border-slate-700 bg-slate-900 text-slate-200 hover:bg-slate-800 hover:text-white"
             >
               Suivant
             </Button>

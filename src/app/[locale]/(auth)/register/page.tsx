@@ -22,7 +22,7 @@ import {
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { toast } from 'sonner'
-import { createClient } from '@/lib/supabase/client'
+import { createClient, isSupabaseConfiguredClient } from '@/lib/supabase/client'
 
 type RegisterFormValues = {
   fullName: string
@@ -116,32 +116,93 @@ export default function RegisterPage() {
   })
 
   const onSubmit = async (data: RegisterFormValues) => {
+    if (!isSupabaseConfiguredClient()) {
+      toast.error(
+        isAr
+          ? 'خدمة التسجيل غير مهيأة حالياً. يرجى المحاولة لاحقاً.'
+          : 'Le service d’inscription n’est pas configuré. Veuillez réessayer plus tard.'
+      )
+      return
+    }
+
     setIsLoading(true)
     try {
       const supabase = createClient()
+      const normalizedEmail = data.email.trim().toLowerCase()
+      const trimmedName = data.fullName.trim()
+
       const { error, data: authData } = await supabase.auth.signUp({
-        email: data.email,
+        email: normalizedEmail,
         password: data.password,
         options: {
-          emailRedirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(defaultHome)}`,
+          emailRedirectTo: `${window.location.origin}/${locale}/auth/callback?next=${encodeURIComponent(defaultHome)}`,
           data: {
-            full_name: data.fullName,
+            full_name: trimmedName,
             preferred_locale: locale,
           },
         },
       })
 
       if (error) {
+        const msg = error.message?.toLowerCase() || ''
+        if (
+          msg.includes('already registered') ||
+          msg.includes('already exists') ||
+          msg.includes('user_already_exists')
+        ) {
+          toast.error(
+            isAr
+              ? 'هذا البريد الإلكتروني مستخدم بالفعل. يرجى تسجيل الدخول.'
+              : 'Cet email est déjà utilisé. Veuillez vous connecter.'
+          )
+        } else if (msg.includes('rate limit') || msg.includes('too many')) {
+          toast.error(
+            isAr
+              ? 'عدد المحاولات كبير جداً. يرجى الانتظار بضع دقائق ثم المحاولة مجدداً.'
+              : 'Trop de tentatives. Veuillez patienter quelques minutes avant de réessayer.'
+          )
+        } else if (msg.includes('password')) {
+          toast.error(
+            isAr
+              ? 'كلمة المرور لا تستوفي شروط الأمان المطلوبة.'
+              : 'Le mot de passe ne respecte pas les exigences de sécurité.'
+          )
+        } else {
+          toast.error(
+            isAr
+              ? 'فشل إنشاء الحساب. يرجى التحقق من البيانات والمحاولة مجدداً.'
+              : 'Échec de l’inscription. Vérifiez vos informations et réessayez.'
+          )
+        }
+        return
+      }
+
+      // Supabase returns a user with an empty identities array when email confirmation
+      // is enabled and the email is already registered (no error is returned).
+      if (
+        authData.user &&
+        Array.isArray(authData.user.identities) &&
+        authData.user.identities.length === 0
+      ) {
         toast.error(
           isAr
-            ? 'فشل إنشاء الحساب. يرجى التحقق من البيانات والمحاولة مجدداً.'
-            : 'Échec de l’inscription. Vérifiez vos informations et réessayez.'
+            ? 'هذا البريد الإلكتروني مستخدم بالفعل. يرجى تسجيل الدخول أو استعادة كلمة المرور.'
+            : 'Cet email est déjà utilisé. Connectez-vous ou réinitialisez votre mot de passe.'
+        )
+        return
+      }
+
+      if (!authData.user) {
+        toast.error(
+          isAr
+            ? 'تعذر إنشاء الحساب. يرجى المحاولة مجدداً.'
+            : 'Impossible de créer le compte. Veuillez réessayer.'
         )
         return
       }
 
       if (!authData.session) {
-        setEmailConfirmationSent(data.email)
+        setEmailConfirmationSent(normalizedEmail)
         toast.success(
           isAr
             ? 'تم إنشاء حسابك ! يرجى التحقق من بريدك الإلكتروني لتأكيد التسجيل.'
@@ -169,13 +230,22 @@ export default function RegisterPage() {
   }
 
   const handleGoogleSignup = async () => {
+    if (!isSupabaseConfiguredClient()) {
+      toast.error(
+        isAr
+          ? 'خدمة التسجيل عبر Google غير متاحة حالياً.'
+          : 'L’inscription via Google n’est pas disponible actuellement.'
+      )
+      return
+    }
+
     setIsGoogleLoading(true)
     try {
       const supabase = createClient()
       const { error } = await supabase.auth.signInWithOAuth({
         provider: 'google',
         options: {
-          redirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(defaultHome)}`,
+          redirectTo: `${window.location.origin}/${locale}/auth/callback?next=${encodeURIComponent(defaultHome)}`,
         },
       })
       if (error) {
@@ -295,7 +365,7 @@ export default function RegisterPage() {
                   ? `لقد أرسلنا رابط التأكيد إلى ${emailConfirmationSent}. يرجى النقر عليه لتفعيل حسابك قبل تسجيل الدخول.`
                   : `Un lien de confirmation a été envoyé à ${emailConfirmationSent}. Cliquez dessus pour activer votre compte avant de vous connecter.`}
               </p>
-              <Button asChild variant="geo" className="w-full rounded-xl">
+              <Button asChild variant="geo" className="w-full rounded-xl text-white hover:text-white">
                 <Link href={`${isAr ? '/ar' : ''}/login`}>
                   {isAr ? 'الانتقال إلى تسجيل الدخول' : 'Aller à la page de connexion'}
                 </Link>
@@ -319,7 +389,7 @@ export default function RegisterPage() {
                 variant="outline"
                 onClick={handleGoogleSignup}
                 disabled={isGoogleLoading || isLoading}
-                className="w-full h-11 rounded-xl border-border hover:bg-muted font-medium text-sm flex items-center justify-center gap-3 transition-colors shadow-sm"
+                className="w-full h-11 rounded-xl border-border text-foreground hover:bg-muted hover:text-foreground font-medium text-sm flex items-center justify-center gap-3 transition-colors shadow-sm"
               >
                 <svg className="h-5 w-5" viewBox="0 0 24 24" aria-hidden="true">
                   <path
@@ -567,7 +637,7 @@ export default function RegisterPage() {
                   type="submit"
                   variant="geo"
                   disabled={isLoading}
-                  className="w-full h-11 rounded-xl font-semibold shadow-md text-sm mt-3"
+                  className="w-full h-11 rounded-xl font-semibold shadow-md text-sm mt-3 text-white hover:text-white"
                 >
                   {isLoading
                     ? isAr

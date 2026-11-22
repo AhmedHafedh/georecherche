@@ -114,7 +114,7 @@ export function QuickEditModal({
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-w-lg bg-slate-950 border-slate-800 text-slate-100">
+      <DialogContent className="dark max-w-lg bg-slate-950 border-slate-800 text-slate-100">
         <DialogHeader>
           <div className="flex items-center gap-2">
             <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-sky-950 border border-sky-800 text-sky-400 shrink-0">
@@ -237,6 +237,7 @@ export function QuickEditModal({
               size="sm"
               onClick={onClose}
               disabled={isSubmitting}
+              className="border-slate-700 bg-slate-900 text-slate-200 hover:bg-slate-800 hover:text-white"
             >
               Annuler
             </Button>

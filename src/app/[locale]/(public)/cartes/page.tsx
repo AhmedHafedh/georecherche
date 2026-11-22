@@ -308,7 +308,7 @@ export default function CartesPage() {
 
       {/* Fullscreen Dialog Modal */}
       <Dialog open={isFullscreen} onOpenChange={setIsFullscreen}>
-        <DialogContent className="max-w-[95vw] h-[90vh] p-4 bg-slate-950 text-white border-slate-800 rounded-3xl flex flex-col">
+        <DialogContent className="dark max-w-[95vw] h-[90vh] p-4 bg-slate-950 text-white border-slate-800 rounded-3xl flex flex-col">
           <DialogHeader className="flex flex-row items-center justify-between pb-2 border-b border-slate-800">
             <DialogTitle className="text-base font-bold text-white">
               {isAr ? selectedMap.title_ar : selectedMap.title} ({selectedMap.scale})

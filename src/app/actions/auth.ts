@@ -176,13 +176,14 @@ export async function signUpAction(
     const origin = getSafeAppOrigin()
 
     // Note: role is intentionally never sent from client/metadata; DB trigger enforces 'student'
+    const normalizedEmail = parsed.data.email.trim().toLowerCase()
     const { data, error } = await supabase.auth.signUp({
-      email: parsed.data.email,
+      email: normalizedEmail,
       password: parsed.data.password,
       options: {
         emailRedirectTo: `${origin}/${locale}/auth/callback`,
         data: {
-          full_name: parsed.data.fullName || '',
+          full_name: parsed.data.fullName?.trim() || '',
           preferred_locale: locale,
         },
       },
@@ -190,13 +191,38 @@ export async function signUpAction(
 
     if (error) {
       console.error('signUpAction supabase error:', error.message)
+      const msg = error.message?.toLowerCase() || ''
+      if (
+        msg.includes('already registered') ||
+        msg.includes('already exists') ||
+        msg.includes('user_already_exists')
+      ) {
+        return { success: false, error: 'Cet email est déjà utilisé. Veuillez vous connecter.' }
+      }
+      if (msg.includes('rate limit') || msg.includes('too many')) {
+        return {
+          success: false,
+          error: 'Trop de tentatives. Veuillez patienter quelques minutes avant de réessayer.',
+        }
+      }
       return { success: false, error: "Impossible de créer le compte. Vérifiez vos informations." }
+    }
+
+    // Detect Supabase silent duplicate-email response when email confirmation is enabled
+    if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+      return {
+        success: false,
+        error: 'Cet email est déjà utilisé. Connectez-vous ou réinitialisez votre mot de passe.',
+      }
     }
 
     revalidatePath('/', 'layout')
     return {
       success: true,
-      data: { user: data.user ? { id: data.user.id, email: data.user.email } : null },
+      data: {
+        user: data.user ? { id: data.user.id, email: data.user.email } : null,
+        requiresEmailConfirmation: !data.session,
+      },
     }
   } catch (err) {
     console.error('signUpAction error:', err)

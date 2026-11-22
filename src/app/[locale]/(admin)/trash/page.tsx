@@ -210,7 +210,7 @@ export default function AdminTrashPage() {
 
       {docToDelete && (
         <Dialog open={!!docToDelete} onOpenChange={() => setDocToDelete(null)}>
-          <DialogContent className="max-w-md bg-slate-950 border-slate-800 text-slate-100">
+          <DialogContent className="dark max-w-md bg-slate-950 border-slate-800 text-slate-100">
             <DialogHeader>
               <div className="flex items-center gap-3 text-red-400 mb-2">
                 <AlertTriangle className="h-6 w-6" aria-hidden="true" />
@@ -230,7 +230,13 @@ export default function AdminTrashPage() {
             </div>
 
             <DialogFooter className="gap-2">
-              <Button type="button" variant="outline" size="sm" onClick={() => setDocToDelete(null)}>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setDocToDelete(null)}
+                className="border-slate-700 bg-slate-900 text-slate-200 hover:bg-slate-800 hover:text-white"
+              >
                 Annuler
               </Button>
               <Button
@@ -248,7 +254,7 @@ export default function AdminTrashPage() {
       )}
 
       <Dialog open={isEmptyTrashOpen} onOpenChange={setIsEmptyTrashOpen}>
-        <DialogContent className="max-w-md bg-slate-950 border-slate-800 text-slate-100">
+        <DialogContent className="dark max-w-md bg-slate-950 border-slate-800 text-slate-100">
           <DialogHeader>
             <div className="flex items-center gap-3 text-red-400 mb-2">
               <AlertTriangle className="h-6 w-6" aria-hidden="true" />
@@ -268,6 +274,7 @@ export default function AdminTrashPage() {
               variant="outline"
               size="sm"
               onClick={() => setIsEmptyTrashOpen(false)}
+              className="border-slate-700 bg-slate-900 text-slate-200 hover:bg-slate-800 hover:text-white"
             >
               Annuler
             </Button>

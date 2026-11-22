@@ -299,11 +299,11 @@ export default function AdminResourcesPage() {
           return (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="icon" className="h-7 w-7 text-slate-400 hover:text-white">
+                <Button variant="ghost" size="icon" className="h-7 w-7 text-slate-300 hover:bg-slate-800 hover:text-white">
                   <MoreVertical className="h-4 w-4" />
                 </Button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-48 bg-slate-900 border-slate-800 text-slate-200">
+              <DropdownMenuContent align="end" className="dark w-48 bg-slate-900 border-slate-800 text-slate-200">
                 <DropdownMenuLabel className="text-xs text-slate-400">Actions document</DropdownMenuLabel>
                 <DropdownMenuSeparator className="bg-slate-800" />
                 <DropdownMenuItem
@@ -524,7 +524,7 @@ export default function AdminResourcesPage() {
               size="sm"
               onClick={() => table.previousPage()}
               disabled={!table.getCanPreviousPage()}
-              className="h-7 text-xs border-slate-700 bg-slate-900 text-slate-300"
+              className="h-7 text-xs border-slate-700 bg-slate-900 text-slate-200 hover:bg-slate-800 hover:text-white"
             >
               Précédent
             </Button>
@@ -533,7 +533,7 @@ export default function AdminResourcesPage() {
               size="sm"
               onClick={() => table.nextPage()}
               disabled={!table.getCanNextPage()}
-              className="h-7 text-xs border-slate-700 bg-slate-900 text-slate-300"
+              className="h-7 text-xs border-slate-700 bg-slate-900 text-slate-200 hover:bg-slate-800 hover:text-white"
             >
               Suivant
             </Button>
@@ -543,7 +543,7 @@ export default function AdminResourcesPage() {
 
       {/* Local Upload Modal */}
       <Dialog open={isLocalUploadOpen} onOpenChange={setIsLocalUploadOpen}>
-        <DialogContent className="max-w-2xl bg-slate-950 border-slate-800 text-slate-100">
+        <DialogContent className="dark max-w-2xl bg-slate-950 border-slate-800 text-slate-100">
           <DialogHeader>
             <DialogTitle className="text-base font-bold text-white">
               Téléverser des documents depuis l'ordinateur
@@ -564,7 +564,7 @@ export default function AdminResourcesPage() {
 
       {/* Google Drive Import Modal */}
       <Dialog open={isDriveImportOpen} onOpenChange={setIsDriveImportOpen}>
-        <DialogContent className="max-w-3xl bg-slate-950 border-slate-800 text-slate-100">
+        <DialogContent className="dark max-w-3xl bg-slate-950 border-slate-800 text-slate-100">
           <DialogHeader>
             <DialogTitle className="text-base font-bold text-white flex items-center gap-2">
               <Cloud className="h-5 w-5 text-emerald-400" /> Importer depuis Google Drive

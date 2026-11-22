@@ -236,7 +236,7 @@ export default function AdminCategoriesPage() {
                       variant="ghost"
                       size="icon"
                       onClick={() => handleOpenEdit(cat)}
-                      className="h-7 w-7 text-slate-400 hover:text-sky-400"
+                      className="h-7 w-7 text-slate-300 hover:bg-slate-800 hover:text-sky-400"
                     >
                       <Edit className="h-3.5 w-3.5" />
                     </Button>
@@ -244,7 +244,7 @@ export default function AdminCategoriesPage() {
                       variant="ghost"
                       size="icon"
                       onClick={() => setCategoryToDelete(cat)}
-                      className="h-7 w-7 text-slate-400 hover:text-red-400"
+                      className="h-7 w-7 text-slate-300 hover:bg-slate-800 hover:text-red-400"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </Button>
@@ -279,7 +279,7 @@ export default function AdminCategoriesPage() {
 
       {/* Add Category Modal */}
       <Dialog open={isAddOpen} onOpenChange={setIsAddOpen}>
-        <DialogContent className="max-w-lg bg-slate-950 border-slate-800 text-slate-100">
+        <DialogContent className="dark max-w-lg bg-slate-950 border-slate-800 text-slate-100">
           <DialogHeader>
             <DialogTitle className="text-base font-bold text-white">
               Créer une nouvelle catégorie
@@ -359,7 +359,13 @@ export default function AdminCategoriesPage() {
             </div>
 
             <DialogFooter className="gap-2 sm:gap-0 pt-2">
-              <Button type="button" variant="outline" size="sm" onClick={() => setIsAddOpen(false)}>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setIsAddOpen(false)}
+                className="border-slate-700 bg-slate-900 text-slate-200 hover:bg-slate-800 hover:text-white"
+              >
                 Annuler
               </Button>
               <Button type="submit" size="sm" className="bg-sky-600 hover:bg-sky-500 text-white">
@@ -373,7 +379,7 @@ export default function AdminCategoriesPage() {
       {/* Edit Category Modal */}
       {editingCategory && (
         <Dialog open={!!editingCategory} onOpenChange={() => setEditingCategory(null)}>
-          <DialogContent className="max-w-lg bg-slate-950 border-slate-800 text-slate-100">
+          <DialogContent className="dark max-w-lg bg-slate-950 border-slate-800 text-slate-100">
             <DialogHeader>
               <DialogTitle className="text-base font-bold text-white">
                 Modifier la catégorie
@@ -452,6 +458,7 @@ export default function AdminCategoriesPage() {
                   variant="outline"
                   size="sm"
                   onClick={() => setEditingCategory(null)}
+                  className="border-slate-700 bg-slate-900 text-slate-200 hover:bg-slate-800 hover:text-white"
                 >
                   Annuler
                 </Button>
@@ -467,7 +474,7 @@ export default function AdminCategoriesPage() {
       {/* Delete Confirmation Modal */}
       {categoryToDelete && (
         <Dialog open={!!categoryToDelete} onOpenChange={() => setCategoryToDelete(null)}>
-          <DialogContent className="max-w-md bg-slate-950 border-slate-800 text-slate-100">
+          <DialogContent className="dark max-w-md bg-slate-950 border-slate-800 text-slate-100">
             <DialogHeader>
               <div className="flex items-center gap-2 text-red-400 mb-1">
                 <AlertCircle className="h-5 w-5" />
@@ -485,6 +492,7 @@ export default function AdminCategoriesPage() {
                 variant="outline"
                 size="sm"
                 onClick={() => setCategoryToDelete(null)}
+                className="border-slate-700 bg-slate-900 text-slate-200 hover:bg-slate-800 hover:text-white"
               >
                 Annuler
               </Button>

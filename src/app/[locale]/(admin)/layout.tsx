@@ -34,7 +34,7 @@ export default async function AdminLayout({ children, params }: AdminLayoutProps
   const isRtl = safeLocale === 'ar'
 
   return (
-    <div className={`min-h-screen bg-slate-950 text-slate-100 flex flex-col ${isRtl ? 'font-arabic' : ''}`}>
+    <div className={`dark min-h-screen bg-slate-950 text-slate-100 flex flex-col ${isRtl ? 'font-arabic' : ''}`}>
       <div className="flex flex-1">
         {/* Fixed Admin Sidebar */}
         <AdminSidebar locale={safeLocale} />

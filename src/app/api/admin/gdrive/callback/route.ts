@@ -1,7 +1,7 @@
 import crypto from 'crypto'
 import { NextRequest, NextResponse } from 'next/server'
-import { exchangeCodeForTokens } from '@/lib/gdrive'
-import { createClient } from '@/lib/supabase/server'
+import { exchangeCodeForTokens, resolveAppOrigin } from '@/lib/gdrive'
+import { createClient, isSupabaseConfigured } from '@/lib/supabase/server'
 import { getAuthContext } from '@/lib/auth'
 import { sanitizeRedirectPath, getClientIp } from '@/lib/security'
 
@@ -21,6 +21,12 @@ function redirectAndClearState(url: string): NextResponse {
   return res
 }
 
+function appendQueryParam(origin: string, path: string, key: string, value: string): string {
+  const url = new URL(path, origin)
+  url.searchParams.set(key, value)
+  return url.toString()
+}
+
 function safeTimingEqual(a: string, b: string): boolean {
   const bufA = Buffer.from(a, 'utf-8')
   const bufB = Buffer.from(b, 'utf-8')
@@ -29,9 +35,9 @@ function safeTimingEqual(a: string, b: string): boolean {
 }
 
 export async function GET(request: NextRequest) {
-  const origin = process.env.NEXT_PUBLIC_APP_URL || request.nextUrl.origin || 'http://localhost:3000'
+  const origin = resolveAppOrigin(request.nextUrl.origin)
   const redirectUri = `${origin}/api/admin/gdrive/callback`
-  let returnTo = '/resources'
+  let returnTo = '/fr/resources'
 
   try {
     const ctx = await getAuthContext()
@@ -45,33 +51,53 @@ export async function GET(request: NextRequest) {
     const stateParam = searchParams.get('state')
 
     let stateNonce: string | null = null
+    let stateUserId: string | null = null
+
     if (stateParam) {
       try {
         const decodedStr = Buffer.from(stateParam, 'base64url').toString('utf-8')
-        const decoded = JSON.parse(decodedStr) as { nonce?: unknown; returnTo?: unknown }
+        const decoded = JSON.parse(decodedStr) as {
+          nonce?: unknown
+          returnTo?: unknown
+          userId?: unknown
+        }
         if (typeof decoded.returnTo === 'string') {
-          returnTo = sanitizeRedirectPath(decoded.returnTo, '/resources')
+          returnTo = sanitizeRedirectPath(decoded.returnTo, '/fr/resources')
         }
         if (typeof decoded.nonce === 'string') {
           stateNonce = decoded.nonce
         }
+        if (typeof decoded.userId === 'string') {
+          stateUserId = decoded.userId
+        }
       } catch {
-        return redirectAndClearState(`${origin}${returnTo}?gdrive_error=invalid_state`)
+        return redirectAndClearState(appendQueryParam(origin, returnTo, 'gdrive_error', 'invalid_state'))
       }
     }
 
     const cookieNonce = request.cookies.get(OAUTH_STATE_COOKIE)?.value || null
     if (!stateNonce || !cookieNonce || !safeTimingEqual(stateNonce, cookieNonce)) {
-      return redirectAndClearState(`${origin}${returnTo}?gdrive_error=invalid_state`)
+      return redirectAndClearState(appendQueryParam(origin, returnTo, 'gdrive_error', 'invalid_state'))
+    }
+
+    // Prevent cross-user OAuth binding if session changed mid-flow
+    if (stateUserId && stateUserId !== ctx.user.id) {
+      return redirectAndClearState(appendQueryParam(origin, returnTo, 'gdrive_error', 'user_mismatch'))
     }
 
     if (oauthError) {
       console.error('Google OAuth error callback:', oauthError)
-      return redirectAndClearState(`${origin}${returnTo}?gdrive_error=oauth_denied`)
+      return redirectAndClearState(appendQueryParam(origin, returnTo, 'gdrive_error', 'oauth_denied'))
     }
 
     if (!code) {
-      return redirectAndClearState(`${origin}${returnTo}?gdrive_error=no_code_provided`)
+      return redirectAndClearState(appendQueryParam(origin, returnTo, 'gdrive_error', 'no_code_provided'))
+    }
+
+    if (!isSupabaseConfigured()) {
+      return redirectAndClearState(
+        appendQueryParam(origin, returnTo, 'gdrive_error', 'supabase_not_configured')
+      )
     }
 
     const tokens = await exchangeCodeForTokens(code, redirectUri)
@@ -107,7 +133,9 @@ export async function GET(request: NextRequest) {
 
     if (upsertError) {
       console.error('Failed to store Google Drive tokens:', upsertError)
-      return redirectAndClearState(`${origin}${returnTo}?gdrive_error=token_storage_failed`)
+      return redirectAndClearState(
+        appendQueryParam(origin, returnTo, 'gdrive_error', 'token_storage_failed')
+      )
     }
 
     try {
@@ -119,9 +147,9 @@ export async function GET(request: NextRequest) {
       })
     } catch {}
 
-    return redirectAndClearState(`${origin}${returnTo}?gdrive=connected`)
+    return redirectAndClearState(appendQueryParam(origin, returnTo, 'gdrive', 'connected'))
   } catch (err) {
     console.error('Google Drive Callback Exception:', err)
-    return redirectAndClearState(`${origin}${returnTo}?gdrive_error=oauth_failed`)
+    return redirectAndClearState(appendQueryParam(origin, returnTo, 'gdrive_error', 'oauth_failed'))
   }
 }

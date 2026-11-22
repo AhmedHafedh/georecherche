@@ -204,7 +204,7 @@ export default function AdminAnnouncementsPage() {
                     variant="outline"
                     size="sm"
                     onClick={() => handleToggleActive(ann)}
-                    className="min-h-[36px] text-xs border-slate-700 bg-slate-800/60 text-slate-200"
+                    className="min-h-[36px] text-xs border-slate-700 bg-slate-800/60 text-slate-200 hover:bg-slate-800 hover:text-white"
                   >
                     {ann.is_active ? 'Dépublier' : 'Publier'}
                   </Button>
@@ -215,7 +215,7 @@ export default function AdminAnnouncementsPage() {
                     size="icon"
                     onClick={() => handleOpenEdit(ann)}
                     aria-label={`Modifier ${ann.title_fr}`}
-                    className="h-9 w-9 text-slate-400 hover:text-sky-400"
+                    className="h-9 w-9 text-slate-300 hover:bg-slate-800 hover:text-sky-400"
                   >
                     <Edit className="h-3.5 w-3.5" aria-hidden="true" />
                   </Button>
@@ -226,7 +226,7 @@ export default function AdminAnnouncementsPage() {
                     size="icon"
                     onClick={() => setAnnToDelete(ann)}
                     aria-label={`Supprimer ${ann.title_fr}`}
-                    className="h-9 w-9 text-slate-400 hover:text-red-400"
+                    className="h-9 w-9 text-slate-300 hover:bg-slate-800 hover:text-red-400"
                   >
                     <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                   </Button>
@@ -255,7 +255,7 @@ export default function AdminAnnouncementsPage() {
 
       {/* Editor Modal */}
       <Dialog open={isEditorOpen} onOpenChange={setIsEditorOpen}>
-        <DialogContent className="max-w-2xl bg-slate-950 border-slate-800 text-slate-100">
+        <DialogContent className="dark max-w-2xl bg-slate-950 border-slate-800 text-slate-100">
           <DialogHeader>
             <DialogTitle className="text-base font-bold text-white">
               {editingAnn ? "Modifier l'annonce" : 'Créer une nouvelle annonce'}
@@ -373,6 +373,7 @@ export default function AdminAnnouncementsPage() {
                 variant="outline"
                 size="sm"
                 onClick={() => setIsEditorOpen(false)}
+                className="border-slate-700 bg-slate-900 text-slate-200 hover:bg-slate-800 hover:text-white"
               >
                 Annuler
               </Button>
@@ -387,7 +388,7 @@ export default function AdminAnnouncementsPage() {
       {/* Delete Confirmation Modal */}
       {annToDelete && (
         <Dialog open={!!annToDelete} onOpenChange={() => setAnnToDelete(null)}>
-          <DialogContent className="max-w-md bg-slate-950 border-slate-800 text-slate-100">
+          <DialogContent className="dark max-w-md bg-slate-950 border-slate-800 text-slate-100">
             <DialogHeader>
               <div className="flex items-center gap-2 text-red-400 mb-1">
                 <AlertTriangle className="h-5 w-5" aria-hidden="true" />
@@ -401,7 +402,13 @@ export default function AdminAnnouncementsPage() {
             </DialogHeader>
 
             <DialogFooter className="gap-2 mt-4">
-              <Button type="button" variant="outline" size="sm" onClick={() => setAnnToDelete(null)}>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setAnnToDelete(null)}
+                className="border-slate-700 bg-slate-900 text-slate-200 hover:bg-slate-800 hover:text-white"
+              >
                 Annuler
               </Button>
               <Button

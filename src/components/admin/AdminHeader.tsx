@@ -71,7 +71,7 @@ export function AdminHeader({ locale }: AdminHeaderProps) {
           asChild
           variant="outline"
           size="sm"
-          className="h-9 border-slate-700 bg-slate-900/60 text-xs text-slate-200 hover:text-white px-2.5 sm:px-3"
+          className="h-9 border-slate-700 bg-slate-900/60 text-xs text-slate-200 hover:bg-slate-800 hover:text-white px-2.5 sm:px-3"
         >
           <Link
             href={otherPathname}

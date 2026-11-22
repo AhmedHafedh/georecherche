@@ -365,7 +365,7 @@ export function FileUploader({
                 setFiles([])
                 setActiveFileId(null)
               }}
-              className="h-7 text-xs text-slate-400 hover:text-red-400"
+              className="h-7 text-xs text-slate-300 hover:bg-slate-800 hover:text-red-400"
             >
               Tout effacer
             </Button>
@@ -604,7 +604,13 @@ export function FileUploader({
 
             <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
               {onClose && (
-                <Button type="button" variant="outline" size="sm" onClick={onClose}>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={onClose}
+                  className="border-slate-700 bg-slate-900 text-slate-200 hover:bg-slate-800 hover:text-white"
+                >
                   Fermer
                 </Button>
               )}

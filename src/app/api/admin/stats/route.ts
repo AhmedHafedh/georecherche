@@ -1,11 +1,12 @@
 import { NextResponse } from 'next/server'
-import { createClient } from '@/lib/supabase/server'
+import { createClient, isSupabaseConfigured } from '@/lib/supabase/server'
 import { getAuthContext } from '@/lib/auth'
-import { AdminStatsResponse, Json } from '@/types/database'
+import { Json } from '@/types/database'
 
 export const dynamic = 'force-dynamic'
 
 const MONTH_LABELS = ['Jan', 'Fév', 'Mar', 'Avr', 'Mai', 'Juin', 'Juil', 'Août', 'Sep', 'Oct', 'Nov', 'Déc']
+const CATEGORY_COLORS = ['#0284c7', '#10b981', '#f59e0b', '#8b5cf6', '#ec4899', '#06b6d4']
 
 export async function GET() {
   try {
@@ -16,7 +17,11 @@ export async function GET() {
     if (!ctx.isAdmin) {
       return NextResponse.json({ success: false, error: 'Forbidden: Admin access required' }, { status: 403 })
     }
+    if (!isSupabaseConfigured()) {
+      return NextResponse.json({ success: false, error: 'Supabase is not configured' }, { status: 503 })
+    }
 
+    // Uses authenticated admin's Supabase client + RLS admin policies (no service role key needed)
     const supabase = await createClient()
 
     const now = new Date()
@@ -31,6 +36,9 @@ export async function GET() {
       recentUsersRes,
       recentActivityRes,
       recentDownloadsRes,
+      recentUploadsRes,
+      categoriesRes,
+      docsCategoryRes,
     ] = await Promise.all([
       supabase.from('profiles').select('id', { count: 'exact', head: true }).eq('role', 'student'),
       supabase.from('documents').select('id', { count: 'exact', head: true }).eq('is_deleted', false),
@@ -38,13 +46,13 @@ export async function GET() {
       supabase.from('downloads').select('id', { count: 'exact', head: true }),
       supabase
         .from('documents')
-        .select('id, title, download_count, view_count, category:categories(name_fr)')
+        .select('id, title, file_type, source, download_count, view_count, category:categories(name_fr)')
         .eq('is_deleted', false)
         .order('download_count', { ascending: false })
         .limit(10),
       supabase
         .from('profiles')
-        .select('id, email, full_name, avatar_url, role, is_active, created_at')
+        .select('id, email, full_name, avatar_url, role, university, field_of_study, is_active, created_at')
         .order('created_at', { ascending: false })
         .limit(5),
       supabase
@@ -56,6 +64,21 @@ export async function GET() {
         .from('downloads')
         .select('downloaded_at')
         .gte('downloaded_at', sixMonthsStart.toISOString()),
+      supabase
+        .from('documents')
+        .select('created_at')
+        .eq('is_deleted', false)
+        .gte('created_at', sixMonthsStart.toISOString()),
+      supabase
+        .from('categories')
+        .select('id, name_fr, color')
+        .eq('is_active', true)
+        .is('parent_id', null)
+        .order('sort_order', { ascending: true }),
+      supabase
+        .from('documents')
+        .select('category_id')
+        .eq('is_deleted', false),
     ])
 
     const totalStudents = studentsCountRes.count || 0
@@ -69,6 +92,8 @@ export async function GET() {
       return {
         id: String(doc.id),
         title: String(doc.title),
+        file_type: (doc.file_type as string | null) ?? null,
+        source: (doc.source as string | null) ?? 'local',
         download_count: Number(doc.download_count || 0),
         view_count: Number(doc.view_count || 0),
         category_name: categoryName || 'Général',
@@ -80,6 +105,8 @@ export async function GET() {
       email: String(u.email),
       full_name: (u.full_name as string | null) ?? null,
       avatar_url: (u.avatar_url as string | null) ?? null,
+      university: (u.university as string | null) ?? null,
+      field_of_study: (u.field_of_study as string | null) ?? null,
       created_at: String(u.created_at),
       role: String(u.role),
       is_active: Boolean(u.is_active),
@@ -90,6 +117,7 @@ export async function GET() {
       const resolvedUser = Array.isArray(usr) ? usr[0] : usr
       return {
         id: String(log.id),
+        user_id: (log.user_id as string | null) ?? null,
         action: String(log.action),
         resource_type: (log.resource_type as string | null) ?? null,
         resource_id: (log.resource_id as string | null) ?? null,
@@ -101,13 +129,13 @@ export async function GET() {
       }
     })
 
-    // Aggregate real download records over the last 6 calendar months
-    const monthBuckets = new Map<string, { month: string; downloads: number }>()
+    // Aggregate real download and upload records over the last 6 calendar months
+    const monthBuckets = new Map<string, { month: string; downloads: number; uploads: number }>()
     for (let i = 5; i >= 0; i--) {
       const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - i, 1))
       const key = `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`
       const label = `${MONTH_LABELS[d.getUTCMonth()]} ${d.getUTCFullYear().toString().slice(2)}`
-      monthBuckets.set(key, { month: label, downloads: 0 })
+      monthBuckets.set(key, { month: label, downloads: 0, uploads: 0 })
     }
 
     for (const row of recentDownloadsRes.data || []) {
@@ -122,9 +150,37 @@ export async function GET() {
       }
     }
 
+    for (const row of recentUploadsRes.data || []) {
+      const ts = (row as { created_at?: string }).created_at
+      if (!ts) continue
+      const dt = new Date(ts)
+      if (Number.isNaN(dt.getTime())) continue
+      const key = `${dt.getUTCFullYear()}-${String(dt.getUTCMonth() + 1).padStart(2, '0')}`
+      const bucket = monthBuckets.get(key)
+      if (bucket) {
+        bucket.uploads += 1
+      }
+    }
+
     const downloadsByMonth = Array.from(monthBuckets.values())
 
-    const stats: AdminStatsResponse = {
+    // Count documents per top-level category
+    const docCountsByCat = new Map<string, number>()
+    for (const row of docsCategoryRes.data || []) {
+      const cid = (row as { category_id?: string | null }).category_id
+      if (!cid) continue
+      docCountsByCat.set(cid, (docCountsByCat.get(cid) || 0) + 1)
+    }
+
+    const documentsByCategory = (categoriesRes.data || [])
+      .map((cat: Record<string, unknown>, idx: number) => ({
+        name: String(cat.name_fr || 'Catégorie'),
+        count: docCountsByCat.get(String(cat.id)) || 0,
+        color: (cat.color as string | null) || CATEGORY_COLORS[idx % CATEGORY_COLORS.length],
+      }))
+      .sort((a, b) => b.count - a.count)
+
+    const stats = {
       totalStudents,
       totalDocuments,
       totalCategories,
@@ -133,6 +189,7 @@ export async function GET() {
       recentUsers,
       recentActivity,
       downloadsByMonth,
+      documentsByCategory,
     }
 
     return NextResponse.json({ success: true, data: stats })

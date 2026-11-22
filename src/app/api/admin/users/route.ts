@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
-import { createClient } from '@/lib/supabase/server'
+import { createClient, isSupabaseConfigured } from '@/lib/supabase/server'
 import { getAuthContext } from '@/lib/auth'
 import {
   isUuid,
@@ -28,9 +28,12 @@ export async function GET(request: NextRequest) {
     if (!ctx.isAdmin) {
       return NextResponse.json({ success: false, error: 'Forbidden: Admin access required' }, { status: 403 })
     }
+    if (!isSupabaseConfigured()) {
+      return NextResponse.json({ success: false, error: 'Supabase is not configured' }, { status: 503 })
+    }
 
     const { searchParams } = new URL(request.url)
-    const { page, limit, offset } = parsePagination(searchParams, { page: 1, limit: 20, maxLimit: 100 })
+    const { page, limit, offset } = parsePagination(searchParams, { page: 1, limit: 50, maxLimit: 100 })
 
     const role = searchParams.get('role')
     const status = searchParams.get('status')
@@ -43,39 +46,54 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ success: false, error: 'Invalid status filter' }, { status: 400 })
     }
 
+    // Uses authenticated admin's Supabase client + RLS ("Users and admins can view profiles")
     const supabase = await createClient()
-    let query = supabase
-      .from('profiles')
-      .select('*, downloads:downloads(count)', { count: 'exact' })
+    const safeSearch = rawSearch ? sanitizePostgrestSearch(rawSearch) : ''
 
-    if (role) {
-      query = query.eq('role', role)
-    }
-
-    if (status === 'active') {
-      query = query.eq('is_active', true)
-    } else if (status === 'suspended') {
-      query = query.eq('is_active', false)
-    }
-
-    if (rawSearch) {
-      const safeSearch = sanitizePostgrestSearch(rawSearch)
-      if (safeSearch) {
-        query = query.or(`email.ilike.%${safeSearch}%,full_name.ilike.%${safeSearch}%`)
+    const buildProfilesQuery = (selectClause: string) => {
+      let q = supabase.from('profiles').select(selectClause, { count: 'exact' })
+      if (role) {
+        q = q.eq('role', role)
       }
+      if (status === 'active') {
+        q = q.eq('is_active', true)
+      } else if (status === 'suspended') {
+        q = q.eq('is_active', false)
+      }
+      if (safeSearch) {
+        q = q.or(
+          `email.ilike.%${safeSearch}%,full_name.ilike.%${safeSearch}%,university.ilike.%${safeSearch}%`
+        )
+      }
+      return q.order('created_at', { ascending: false }).range(offset, offset + limit - 1)
     }
 
-    query = query.order('created_at', { ascending: false }).range(offset, offset + limit - 1)
+    const [primaryRes, studentsCountRes, adminsCountRes, activeCountRes] = await Promise.all([
+      buildProfilesQuery('*, downloads:downloads(count)'),
+      supabase.from('profiles').select('id', { count: 'exact', head: true }).eq('role', 'student'),
+      supabase.from('profiles').select('id', { count: 'exact', head: true }).eq('role', 'admin'),
+      supabase.from('profiles').select('id', { count: 'exact', head: true }).eq('is_active', true),
+    ])
 
-    const { data: rawProfiles, count, error } = await query
+    let rawProfiles = primaryRes.data as Array<Record<string, unknown>> | null
+    let count = primaryRes.count
+    let queryError = primaryRes.error
 
-    if (error) {
-      console.error('Error fetching admin users:', error)
-      const mapped = mapSupabaseError(error)
+    // Fallback without embedded downloads join if PostgREST relationship is unavailable
+    if (queryError) {
+      const fallbackRes = await buildProfilesQuery('*')
+      rawProfiles = fallbackRes.data as Array<Record<string, unknown>> | null
+      count = fallbackRes.count
+      queryError = fallbackRes.error
+    }
+
+    if (queryError) {
+      console.error('Error fetching admin users:', queryError)
+      const mapped = mapSupabaseError(queryError)
       return NextResponse.json({ success: false, error: mapped.message }, { status: mapped.status })
     }
 
-    const profiles = (rawProfiles || []).map((p: Record<string, unknown>) => {
+    const profiles: Array<Record<string, unknown>> = (rawProfiles || []).map((p) => {
       const dls = p.downloads as Array<{ count?: number }> | { count?: number } | undefined
       return {
         ...p,
@@ -93,6 +111,11 @@ export async function GET(request: NextRequest) {
       page,
       pageSize: limit,
       totalPages,
+      summary: {
+        totalStudents: studentsCountRes.count ?? profiles.filter((p) => p.role === 'student').length,
+        totalAdmins: adminsCountRes.count ?? profiles.filter((p) => p.role === 'admin').length,
+        totalActive: activeCountRes.count ?? profiles.filter((p) => Boolean(p.is_active)).length,
+      },
     })
   } catch (err) {
     console.error('Admin users GET error:', err)
@@ -108,6 +131,9 @@ export async function PATCH(request: NextRequest) {
     }
     if (!ctx.isAdmin) {
       return NextResponse.json({ success: false, error: 'Forbidden: Admin access required' }, { status: 403 })
+    }
+    if (!isSupabaseConfigured()) {
+      return NextResponse.json({ success: false, error: 'Supabase is not configured' }, { status: 503 })
     }
 
     const parsedBody = await safeJsonBody(request)
@@ -149,6 +175,7 @@ export async function PATCH(request: NextRequest) {
       return NextResponse.json({ success: false, error: 'No valid update fields provided' }, { status: 400 })
     }
 
+    // Uses authenticated admin's Supabase client + RLS ("Admins have full control over profiles")
     const supabase = await createClient()
     const { data: updatedProfile, error } = await supabase
       .from('profiles')
@@ -161,6 +188,10 @@ export async function PATCH(request: NextRequest) {
       console.error('Error updating user profile:', error)
       const mapped = mapSupabaseError(error)
       return NextResponse.json({ success: false, error: mapped.message }, { status: mapped.status })
+    }
+
+    if (!updatedProfile) {
+      return NextResponse.json({ success: false, error: 'User profile not found' }, { status: 404 })
     }
 
     try {
