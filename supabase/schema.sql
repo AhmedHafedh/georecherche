@@ -468,6 +468,29 @@ $$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public;
 
 GRANT EXECUTE ON FUNCTION public.increment_document_views(UUID) TO anon, authenticated;
 
+-- RPC lecture seule pour les statistiques agrégées publiques (aucune PII exposée)
+CREATE OR REPLACE FUNCTION public.get_public_platform_stats()
+RETURNS JSONB
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = public
+AS $$
+  SELECT jsonb_build_object(
+    'total_documents', (SELECT count(*) FROM public.documents WHERE status = 'published' AND is_deleted = false),
+    'total_categories', (SELECT count(*) FROM public.categories WHERE is_active = true AND parent_id IS NULL),
+    'total_all_categories', (SELECT count(*) FROM public.categories WHERE is_active = true),
+    'total_programs', (SELECT count(*) FROM public.programs WHERE is_active = true),
+    'total_users', (SELECT count(*) FROM public.profiles WHERE is_active = true),
+    'total_students', (SELECT count(*) FROM public.profiles WHERE role = 'student' AND is_active = true),
+    'total_downloads', (SELECT count(*) FROM public.downloads),
+    'total_views', (SELECT coalesce(sum(view_count), 0) FROM public.documents WHERE status = 'published' AND is_deleted = false),
+    'total_searches', (SELECT count(*) FROM public.search_queries)
+  );
+$$;
+
+GRANT EXECUTE ON FUNCTION public.get_public_platform_stats() TO anon, authenticated;
+
 -- Trigger pour créer automatiquement un profile à l'inscription
 -- SÉCURITÉ : le rôle est TOUJOURS forcé à 'student' (ignore raw_user_meta_data->>'role')
 CREATE OR REPLACE FUNCTION public.handle_new_user()

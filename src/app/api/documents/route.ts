@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
 import { createClient, isSupabaseConfigured } from '@/lib/supabase/server'
 import { getAuthContext } from '@/lib/auth'
@@ -12,6 +13,7 @@ import {
   generateSafeSlug,
   getClientIp,
 } from '@/lib/security'
+import { NO_CACHE_HEADERS, resolveCanonicalCategorySlug } from '@/lib/categories'
 
 export const dynamic = 'force-dynamic'
 
@@ -86,6 +88,8 @@ export async function GET(request: NextRequest) {
     const { page, limit, offset } = parsePagination(normalizedParams, { page: 1, limit: 12, maxLimit: 100 })
 
     const categoryId = searchParams.get('categoryId')
+    const categorySlug = searchParams.get('categorySlug')
+    const includeChildren = searchParams.get('includeChildren') === 'true'
     const moduleId = searchParams.get('moduleId')
     const format = searchParams.get('format')
     const source = searchParams.get('source')
@@ -96,32 +100,85 @@ export async function GET(request: NextRequest) {
     const sortOrder = searchParams.get('sortOrder') === 'asc'
 
     if (categoryId && !isUuid(categoryId)) {
-      return NextResponse.json({ success: false, error: 'Invalid categoryId' }, { status: 400 })
+      return NextResponse.json(
+        { success: false, error: 'Invalid categoryId' },
+        { status: 400, headers: NO_CACHE_HEADERS }
+      )
     }
     if (moduleId && !isUuid(moduleId)) {
-      return NextResponse.json({ success: false, error: 'Invalid moduleId' }, { status: 400 })
+      return NextResponse.json(
+        { success: false, error: 'Invalid moduleId' },
+        { status: 400, headers: NO_CACHE_HEADERS }
+      )
     }
     if (source && !['local', 'gdrive', 'external'].includes(source)) {
-      return NextResponse.json({ success: false, error: 'Invalid source filter' }, { status: 400 })
+      return NextResponse.json(
+        { success: false, error: 'Invalid source filter' },
+        { status: 400, headers: NO_CACHE_HEADERS }
+      )
     }
 
     if (!isSupabaseConfigured()) {
-      return NextResponse.json({
-        success: true,
-        configured: false,
-        data: [],
-        total: 0,
-        page,
-        pageSize: limit,
-        totalPages: 0,
-      })
+      return NextResponse.json(
+        {
+          success: false,
+          configured: false,
+          error: 'Base de données Supabase non configurée',
+          data: [],
+          total: 0,
+          page,
+          pageSize: limit,
+          totalPages: 0,
+        },
+        { status: 503, headers: NO_CACHE_HEADERS }
+      )
     }
     if (status && !['draft', 'published', 'archived'].includes(status)) {
-      return NextResponse.json({ success: false, error: 'Invalid status filter' }, { status: 400 })
+      return NextResponse.json(
+        { success: false, error: 'Invalid status filter' },
+        { status: 400, headers: NO_CACHE_HEADERS }
+      )
     }
 
     const supabase = await createClient()
     const ctx = await getAuthContext()
+
+    let resolvedCategoryIds: string[] | null = null
+    if (categoryId) {
+      resolvedCategoryIds = [categoryId]
+    } else if (categorySlug) {
+      const canonical = resolveCanonicalCategorySlug(categorySlug)
+      const { data: catRow } = await supabase
+        .from('categories')
+        .select('id')
+        .eq('slug', canonical)
+        .maybeSingle()
+
+      if (!catRow) {
+        return NextResponse.json(
+          {
+            success: true,
+            data: [],
+            total: 0,
+            page,
+            pageSize: limit,
+            totalPages: 0,
+          },
+          { headers: NO_CACHE_HEADERS }
+        )
+      }
+
+      resolvedCategoryIds = [catRow.id]
+      if (includeChildren) {
+        const { data: childCats } = await supabase
+          .from('categories')
+          .select('id')
+          .eq('parent_id', catRow.id)
+        for (const child of childCats || []) {
+          resolvedCategoryIds.push(child.id)
+        }
+      }
+    }
 
     let query = supabase
       .from('documents')
@@ -133,8 +190,11 @@ export async function GET(request: NextRequest) {
     if (!ctx.isAdmin) {
       query = query.eq('is_deleted', false).eq('status', 'published')
     } else {
+      const deletedOnly = searchParams.get('deletedOnly') === 'true'
       const includeDeleted = searchParams.get('includeDeleted') === 'true'
-      if (!includeDeleted) {
+      if (deletedOnly) {
+        query = query.eq('is_deleted', true)
+      } else if (!includeDeleted) {
         query = query.eq('is_deleted', false)
       }
       if (status) {
@@ -142,8 +202,10 @@ export async function GET(request: NextRequest) {
       }
     }
 
-    if (categoryId) {
-      query = query.eq('category_id', categoryId)
+    if (resolvedCategoryIds && resolvedCategoryIds.length === 1) {
+      query = query.eq('category_id', resolvedCategoryIds[0])
+    } else if (resolvedCategoryIds && resolvedCategoryIds.length > 1) {
+      query = query.in('category_id', resolvedCategoryIds)
     }
     if (moduleId) {
       query = query.eq('module_id', moduleId)
@@ -187,17 +249,23 @@ export async function GET(request: NextRequest) {
     const total = count || 0
     const totalPages = Math.ceil(total / limit)
 
-    return NextResponse.json({
-      success: true,
-      data: maskedData,
-      total,
-      page,
-      pageSize: limit,
-      totalPages,
-    })
+    return NextResponse.json(
+      {
+        success: true,
+        data: maskedData,
+        total,
+        page,
+        pageSize: limit,
+        totalPages,
+      },
+      { headers: NO_CACHE_HEADERS }
+    )
   } catch (err) {
     console.error('Documents GET error:', err)
-    return NextResponse.json({ success: false, error: 'Internal server error' }, { status: 500 })
+    return NextResponse.json(
+      { success: false, error: 'Internal server error' },
+      { status: 500, headers: NO_CACHE_HEADERS }
+    )
   }
 }
 
@@ -278,9 +346,83 @@ export async function POST(request: NextRequest) {
       })
     } catch {}
 
-    return NextResponse.json({ success: true, data: document }, { status: 201 })
+    try {
+      revalidatePath('/', 'layout')
+    } catch {}
+
+    return NextResponse.json({ success: true, data: document }, { status: 201, headers: NO_CACHE_HEADERS })
   } catch (err) {
     console.error('Documents POST error:', err)
-    return NextResponse.json({ success: false, error: 'Internal server error' }, { status: 500 })
+    return NextResponse.json(
+      { success: false, error: 'Internal server error' },
+      { status: 500, headers: NO_CACHE_HEADERS }
+    )
+  }
+}
+
+export async function DELETE(request: NextRequest) {
+  try {
+    const ctx = await getAuthContext()
+    if (!ctx.isAuthenticated || !ctx.user) {
+      return NextResponse.json(
+        { success: false, error: 'Unauthorized' },
+        { status: 401, headers: NO_CACHE_HEADERS }
+      )
+    }
+    if (!ctx.isAdmin) {
+      return NextResponse.json(
+        { success: false, error: 'Forbidden: Admin access required' },
+        { status: 403, headers: NO_CACHE_HEADERS }
+      )
+    }
+
+    const { searchParams } = new URL(request.url)
+    if (searchParams.get('emptyTrash') !== 'true') {
+      return NextResponse.json(
+        { success: false, error: 'Paramètre emptyTrash=true requis' },
+        { status: 400, headers: NO_CACHE_HEADERS }
+      )
+    }
+
+    const supabase = await createClient()
+    const { data: deletedRows, error } = await supabase
+      .from('documents')
+      .delete()
+      .eq('is_deleted', true)
+      .select('id')
+
+    if (error) {
+      const mapped = mapSupabaseError(error)
+      return NextResponse.json(
+        { success: false, error: mapped.message },
+        { status: mapped.status, headers: NO_CACHE_HEADERS }
+      )
+    }
+
+    const count = (deletedRows || []).length
+    try {
+      await supabase.from('activity_logs').insert({
+        user_id: ctx.user.id,
+        action: 'empty_trash',
+        resource_type: 'trash',
+        ip_address: getClientIp(request),
+        metadata: { count },
+      })
+    } catch {}
+
+    try {
+      revalidatePath('/', 'layout')
+    } catch {}
+
+    return NextResponse.json(
+      { success: true, deletedCount: count, message: 'Corbeille vidée avec succès' },
+      { headers: NO_CACHE_HEADERS }
+    )
+  } catch (err) {
+    console.error('Documents emptyTrash DELETE error:', err)
+    return NextResponse.json(
+      { success: false, error: 'Internal server error' },
+      { status: 500, headers: NO_CACHE_HEADERS }
+    )
   }
 }

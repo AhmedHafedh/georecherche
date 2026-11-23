@@ -2,48 +2,87 @@ import { NextResponse } from 'next/server'
 import { createClient, isSupabaseConfigured } from '@/lib/supabase/server'
 import { getAuthContext } from '@/lib/auth'
 import { Json } from '@/types/database'
+import { NO_CACHE_HEADERS } from '@/lib/categories'
+import { AdminStats, computeGrowthStat } from '@/lib/admin-data'
 
 export const dynamic = 'force-dynamic'
 
 const MONTH_LABELS = ['Jan', 'Fév', 'Mar', 'Avr', 'Mai', 'Juin', 'Juil', 'Août', 'Sep', 'Oct', 'Nov', 'Déc']
-const CATEGORY_COLORS = ['#0284c7', '#10b981', '#f59e0b', '#8b5cf6', '#ec4899', '#06b6d4']
+const CATEGORY_COLORS = ['#0284c7', '#10b981', '#f59e0b', '#8b5cf6', '#ec4899', '#06b6d4', '#16a34a', '#ea580c']
 
 export async function GET() {
   try {
     const ctx = await getAuthContext()
     if (!ctx.isAuthenticated) {
-      return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 })
+      return NextResponse.json(
+        { success: false, error: 'Non authentifié' },
+        { status: 401, headers: NO_CACHE_HEADERS }
+      )
     }
     if (!ctx.isAdmin) {
-      return NextResponse.json({ success: false, error: 'Forbidden: Admin access required' }, { status: 403 })
+      return NextResponse.json(
+        { success: false, error: 'Accès refusé : droits administrateur requis' },
+        { status: 403, headers: NO_CACHE_HEADERS }
+      )
     }
     if (!isSupabaseConfigured()) {
-      return NextResponse.json({ success: false, error: 'Supabase is not configured' }, { status: 503 })
+      return NextResponse.json(
+        { success: false, error: 'Base de données Supabase non configurée' },
+        { status: 503, headers: NO_CACHE_HEADERS }
+      )
     }
 
-    // Uses authenticated admin's Supabase client + RLS admin policies (no service role key needed)
     const supabase = await createClient()
 
     const now = new Date()
     const sixMonthsStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 5, 1))
+    const currentPeriodStart = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000)
+    const previousPeriodStart = new Date(now.getTime() - 60 * 24 * 60 * 60 * 1000)
 
     const [
+      usersCountRes,
       studentsCountRes,
-      documentsCountRes,
-      categoriesCountRes,
+      adminsCountRes,
+      activeUsersCountRes,
+      documentsRes,
+      trashCountRes,
+      categoriesRes,
       downloadsCountRes,
+      searchesCountRes,
+      activeAnnouncementsRes,
+      totalAnnouncementsRes,
       popularDocsRes,
       recentUsersRes,
       recentActivityRes,
       recentDownloadsRes,
       recentUploadsRes,
-      categoriesRes,
-      docsCategoryRes,
+      // Period comparisons (last 30d vs previous 30d)
+      studentsCurrRes,
+      studentsPrevRes,
+      docsCurrRes,
+      docsPrevRes,
+      dlCurrRes,
+      dlPrevRes,
+      searchesCurrRes,
+      searchesPrevRes,
     ] = await Promise.all([
+      supabase.from('profiles').select('id', { count: 'exact', head: true }),
       supabase.from('profiles').select('id', { count: 'exact', head: true }).eq('role', 'student'),
-      supabase.from('documents').select('id', { count: 'exact', head: true }).eq('is_deleted', false),
-      supabase.from('categories').select('id', { count: 'exact', head: true }).eq('is_active', true),
+      supabase.from('profiles').select('id', { count: 'exact', head: true }).eq('role', 'admin'),
+      supabase.from('profiles').select('id', { count: 'exact', head: true }).eq('is_active', true),
+      supabase
+        .from('documents')
+        .select('id, status, category_id, view_count')
+        .eq('is_deleted', false),
+      supabase.from('documents').select('id', { count: 'exact', head: true }).eq('is_deleted', true),
+      supabase
+        .from('categories')
+        .select('id, name_fr, name_ar, parent_id, color, is_active, sort_order')
+        .order('sort_order', { ascending: true }),
       supabase.from('downloads').select('id', { count: 'exact', head: true }),
+      supabase.from('search_queries').select('id', { count: 'exact', head: true }),
+      supabase.from('announcements').select('id', { count: 'exact', head: true }).eq('is_active', true),
+      supabase.from('announcements').select('id', { count: 'exact', head: true }),
       supabase
         .from('documents')
         .select('id, title, file_type, source, download_count, view_count, category:categories(name_fr)')
@@ -70,21 +109,84 @@ export async function GET() {
         .eq('is_deleted', false)
         .gte('created_at', sixMonthsStart.toISOString()),
       supabase
-        .from('categories')
-        .select('id, name_fr, color')
-        .eq('is_active', true)
-        .is('parent_id', null)
-        .order('sort_order', { ascending: true }),
+        .from('profiles')
+        .select('id', { count: 'exact', head: true })
+        .eq('role', 'student')
+        .gte('created_at', currentPeriodStart.toISOString()),
+      supabase
+        .from('profiles')
+        .select('id', { count: 'exact', head: true })
+        .eq('role', 'student')
+        .gte('created_at', previousPeriodStart.toISOString())
+        .lt('created_at', currentPeriodStart.toISOString()),
       supabase
         .from('documents')
-        .select('category_id')
-        .eq('is_deleted', false),
+        .select('id', { count: 'exact', head: true })
+        .eq('is_deleted', false)
+        .gte('created_at', currentPeriodStart.toISOString()),
+      supabase
+        .from('documents')
+        .select('id', { count: 'exact', head: true })
+        .eq('is_deleted', false)
+        .gte('created_at', previousPeriodStart.toISOString())
+        .lt('created_at', currentPeriodStart.toISOString()),
+      supabase
+        .from('downloads')
+        .select('id', { count: 'exact', head: true })
+        .gte('downloaded_at', currentPeriodStart.toISOString()),
+      supabase
+        .from('downloads')
+        .select('id', { count: 'exact', head: true })
+        .gte('downloaded_at', previousPeriodStart.toISOString())
+        .lt('downloaded_at', currentPeriodStart.toISOString()),
+      supabase
+        .from('search_queries')
+        .select('id', { count: 'exact', head: true })
+        .gte('created_at', currentPeriodStart.toISOString()),
+      supabase
+        .from('search_queries')
+        .select('id', { count: 'exact', head: true })
+        .gte('created_at', previousPeriodStart.toISOString())
+        .lt('created_at', currentPeriodStart.toISOString()),
     ])
 
-    const totalStudents = studentsCountRes.count || 0
-    const totalDocuments = documentsCountRes.count || 0
-    const totalCategories = categoriesCountRes.count || 0
-    const totalDownloads = downloadsCountRes.count || 0
+    const criticalError =
+      usersCountRes.error ||
+      studentsCountRes.error ||
+      documentsRes.error ||
+      categoriesRes.error ||
+      downloadsCountRes.error
+
+    if (criticalError) {
+      console.error('Admin stats database error:', criticalError)
+      return NextResponse.json(
+        { success: false, error: 'Erreur de lecture des statistiques depuis la base de données' },
+        { status: 500, headers: NO_CACHE_HEADERS }
+      )
+    }
+
+    const activeDocs = (documentsRes.data || []) as Array<{
+      id: string
+      status: string
+      category_id: string | null
+      view_count: number | null
+    }>
+
+    const totalDocuments = activeDocs.length
+    const publishedDocuments = activeDocs.filter((d) => d.status === 'published').length
+    const draftDocuments = activeDocs.filter((d) => d.status === 'draft').length
+    const totalViews = activeDocs.reduce((acc, d) => acc + Number(d.view_count || 0), 0)
+
+    const allCats = (categoriesRes.data || []) as Array<{
+      id: string
+      name_fr: string
+      name_ar: string
+      parent_id: string | null
+      color: string | null
+      is_active: boolean
+    }>
+    const activeCats = allCats.filter((c) => c.is_active)
+    const rootActiveCats = activeCats.filter((c) => !c.parent_id)
 
     const popularDocuments = (popularDocsRes.data || []).map((doc: Record<string, unknown>) => {
       const cat = doc.category as { name_fr?: string } | Array<{ name_fr?: string }> | null
@@ -93,10 +195,10 @@ export async function GET() {
         id: String(doc.id),
         title: String(doc.title),
         file_type: (doc.file_type as string | null) ?? null,
-        source: (doc.source as string | null) ?? 'local',
+        source: ((doc.source as string | null) ?? 'local') as 'local' | 'gdrive' | 'external',
         download_count: Number(doc.download_count || 0),
         view_count: Number(doc.view_count || 0),
-        category_name: categoryName || 'Général',
+        category_name: categoryName || 'Sans catégorie',
       }
     })
 
@@ -108,12 +210,15 @@ export async function GET() {
       university: (u.university as string | null) ?? null,
       field_of_study: (u.field_of_study as string | null) ?? null,
       created_at: String(u.created_at),
-      role: String(u.role),
+      role: (String(u.role) === 'admin' ? 'admin' : 'student') as 'admin' | 'student',
       is_active: Boolean(u.is_active),
     }))
 
     const recentActivity = (recentActivityRes.data || []).map((log: Record<string, unknown>) => {
-      const usr = log.user as { email?: string; full_name?: string | null } | Array<{ email?: string; full_name?: string | null }> | null
+      const usr = log.user as
+        | { email?: string; full_name?: string | null }
+        | Array<{ email?: string; full_name?: string | null }>
+        | null
       const resolvedUser = Array.isArray(usr) ? usr[0] : usr
       return {
         id: String(log.id),
@@ -145,9 +250,7 @@ export async function GET() {
       if (Number.isNaN(dt.getTime())) continue
       const key = `${dt.getUTCFullYear()}-${String(dt.getUTCMonth() + 1).padStart(2, '0')}`
       const bucket = monthBuckets.get(key)
-      if (bucket) {
-        bucket.downloads += 1
-      }
+      if (bucket) bucket.downloads += 1
     }
 
     for (const row of recentUploadsRes.data || []) {
@@ -157,44 +260,78 @@ export async function GET() {
       if (Number.isNaN(dt.getTime())) continue
       const key = `${dt.getUTCFullYear()}-${String(dt.getUTCMonth() + 1).padStart(2, '0')}`
       const bucket = monthBuckets.get(key)
-      if (bucket) {
-        bucket.uploads += 1
+      if (bucket) bucket.uploads += 1
+    }
+
+    // Aggregate documents by top-level category (folding child category docs into their root parent)
+    const parentLookup = new Map<string, string | null>()
+    for (const cat of allCats) {
+      parentLookup.set(cat.id, cat.parent_id)
+    }
+    const resolveRootId = (catId: string): string => {
+      let current = catId
+      const visited = new Set<string>()
+      while (parentLookup.get(current) && !visited.has(current)) {
+        visited.add(current)
+        const next = parentLookup.get(current)
+        if (!next) break
+        current = next
       }
+      return current
     }
 
-    const downloadsByMonth = Array.from(monthBuckets.values())
-
-    // Count documents per top-level category
-    const docCountsByCat = new Map<string, number>()
-    for (const row of docsCategoryRes.data || []) {
-      const cid = (row as { category_id?: string | null }).category_id
-      if (!cid) continue
-      docCountsByCat.set(cid, (docCountsByCat.get(cid) || 0) + 1)
+    const docCountsByRootCat = new Map<string, number>()
+    for (const doc of activeDocs) {
+      if (!doc.category_id) continue
+      const rootId = resolveRootId(doc.category_id)
+      docCountsByRootCat.set(rootId, (docCountsByRootCat.get(rootId) || 0) + 1)
     }
 
-    const documentsByCategory = (categoriesRes.data || [])
-      .map((cat: Record<string, unknown>, idx: number) => ({
-        name: String(cat.name_fr || 'Catégorie'),
-        count: docCountsByCat.get(String(cat.id)) || 0,
-        color: (cat.color as string | null) || CATEGORY_COLORS[idx % CATEGORY_COLORS.length],
+    const documentsByCategory = rootActiveCats
+      .map((cat, idx) => ({
+        id: cat.id,
+        name: cat.name_fr || 'Catégorie',
+        name_ar: cat.name_ar || cat.name_fr || 'تصنيف',
+        count: docCountsByRootCat.get(cat.id) || 0,
+        color: cat.color || CATEGORY_COLORS[idx % CATEGORY_COLORS.length],
       }))
       .sort((a, b) => b.count - a.count)
 
-    const stats = {
-      totalStudents,
+    const stats: AdminStats = {
+      totalUsers: usersCountRes.count ?? 0,
+      totalStudents: studentsCountRes.count ?? 0,
+      totalAdmins: adminsCountRes.count ?? 0,
+      activeUsers: activeUsersCountRes.count ?? 0,
       totalDocuments,
-      totalCategories,
-      totalDownloads,
+      publishedDocuments,
+      draftDocuments,
+      totalCategories: activeCats.length,
+      totalAllCategories: allCats.length,
+      totalDownloads: downloadsCountRes.count ?? 0,
+      totalViews,
+      totalSearches: searchesCountRes.count ?? 0,
+      totalActiveAnnouncements: activeAnnouncementsRes.count ?? 0,
+      totalAnnouncements: totalAnnouncementsRes.count ?? 0,
+      trashCount: trashCountRes.count ?? 0,
+      growth: {
+        students: computeGrowthStat(studentsCurrRes.count ?? 0, studentsPrevRes.count ?? 0),
+        documents: computeGrowthStat(docsCurrRes.count ?? 0, docsPrevRes.count ?? 0),
+        downloads: computeGrowthStat(dlCurrRes.count ?? 0, dlPrevRes.count ?? 0),
+        searches: computeGrowthStat(searchesCurrRes.count ?? 0, searchesPrevRes.count ?? 0),
+      },
+      downloadsByMonth: Array.from(monthBuckets.values()),
+      documentsByCategory,
       popularDocuments,
       recentUsers,
       recentActivity,
-      downloadsByMonth,
-      documentsByCategory,
     }
 
-    return NextResponse.json({ success: true, data: stats })
+    return NextResponse.json({ success: true, data: stats }, { headers: NO_CACHE_HEADERS })
   } catch (err) {
     console.error('Admin stats error:', err)
-    return NextResponse.json({ success: false, error: 'Internal server error' }, { status: 500 })
+    return NextResponse.json(
+      { success: false, error: 'Erreur interne lors du calcul des statistiques' },
+      { status: 500, headers: NO_CACHE_HEADERS }
+    )
   }
 }

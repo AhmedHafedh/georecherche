@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useState } from 'react'
+import React, { useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import {
@@ -21,11 +21,19 @@ import {
 } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { adminStore } from '@/lib/admin-data'
+import { ADMIN_DATA_CHANGED_EVENT } from '@/lib/admin-data'
 import { useAuth } from '@/hooks/useAuth'
 
 interface AdminSidebarProps {
   locale: string
+}
+
+interface SidebarCounts {
+  totalDocuments: number | null
+  totalCategories: number | null
+  totalUsers: number | null
+  totalActiveAnnouncements: number | null
+  trashCount: number | null
 }
 
 export function AdminSidebar({ locale }: AdminSidebarProps) {
@@ -33,10 +41,46 @@ export function AdminSidebar({ locale }: AdminSidebarProps) {
   const router = useRouter()
   const { user, profile, signOut } = useAuth()
   const [mobileOpen, setMobileOpen] = useState(false)
+  const [counts, setCounts] = useState<SidebarCounts>({
+    totalDocuments: null,
+    totalCategories: null,
+    totalUsers: null,
+    totalActiveAnnouncements: null,
+    trashCount: null,
+  })
   const isRtl = locale === 'ar'
 
   const normalizedPath = pathname.replace(/^\/(fr|ar)(?=\/|$)/, '') || '/'
-  const stats = adminStore.getStats()
+
+  const fetchCounts = useCallback(async () => {
+    try {
+      const res = await fetch('/api/admin/stats', { cache: 'no-store' })
+      if (!res.ok) return
+      const json = await res.json().catch(() => ({}))
+      if (!json?.success || !json.data) return
+      setCounts({
+        totalDocuments: Number(json.data.totalDocuments ?? 0),
+        totalCategories: Number(json.data.totalCategories ?? 0),
+        totalUsers: Number(json.data.totalUsers ?? 0),
+        totalActiveAnnouncements: Number(json.data.totalActiveAnnouncements ?? 0),
+        trashCount: Number(json.data.trashCount ?? 0),
+      })
+    } catch {
+      // Leave badges empty rather than displaying fake numbers
+    }
+  }, [])
+
+  useEffect(() => {
+    fetchCounts()
+  }, [fetchCounts, normalizedPath])
+
+  useEffect(() => {
+    const onDataChanged = () => {
+      fetchCounts()
+    }
+    window.addEventListener(ADMIN_DATA_CHANGED_EVENT, onDataChanged)
+    return () => window.removeEventListener(ADMIN_DATA_CHANGED_EVENT, onDataChanged)
+  }, [fetchCounts])
 
   const displayName =
     profile?.full_name ||
@@ -44,13 +88,14 @@ export function AdminSidebar({ locale }: AdminSidebarProps) {
     user?.email?.split('@')[0] ||
     (isRtl ? 'المشرف الإداري' : 'Administrateur')
 
-  const initials = displayName
-    .split(' ')
-    .filter(Boolean)
-    .map((part) => part[0])
-    .join('')
-    .slice(0, 2)
-    .toUpperCase() || 'AD'
+  const initials =
+    displayName
+      .split(' ')
+      .filter(Boolean)
+      .map((part) => part[0])
+      .join('')
+      .slice(0, 2)
+      .toUpperCase() || 'AD'
 
   const navItems = [
     {
@@ -65,21 +110,21 @@ export function AdminSidebar({ locale }: AdminSidebarProps) {
       path: '/resources',
       href: `/${locale}/resources`,
       icon: Files,
-      badge: stats.totalDocuments.toString(),
+      badge: counts.totalDocuments !== null ? counts.totalDocuments.toString() : null,
     },
     {
       title: isRtl ? 'التصنيفات الجيولوجية' : 'Catégories',
       path: '/categories',
       href: `/${locale}/categories`,
       icon: FolderTree,
-      badge: stats.totalCategories.toString(),
+      badge: counts.totalCategories !== null ? counts.totalCategories.toString() : null,
     },
     {
       title: isRtl ? 'المستخدمون والطلاب' : 'Utilisateurs',
       path: '/users',
       href: `/${locale}/users`,
       icon: Users,
-      badge: stats.totalStudents.toString(),
+      badge: counts.totalUsers !== null ? counts.totalUsers.toString() : null,
     },
     {
       title: isRtl ? 'سجل النشاطات' : "Journal d'activité",
@@ -94,10 +139,10 @@ export function AdminSidebar({ locale }: AdminSidebarProps) {
       href: `/${locale}/announcements`,
       icon: Megaphone,
       badge:
-        stats.totalActiveAnnouncements > 0
+        counts.totalActiveAnnouncements !== null && counts.totalActiveAnnouncements > 0
           ? isRtl
-            ? `${stats.totalActiveAnnouncements} نشط`
-            : `${stats.totalActiveAnnouncements} act.`
+            ? `${counts.totalActiveAnnouncements} نشط`
+            : `${counts.totalActiveAnnouncements} act.`
           : null,
     },
     {
@@ -105,7 +150,7 @@ export function AdminSidebar({ locale }: AdminSidebarProps) {
       path: '/trash',
       href: `/${locale}/trash`,
       icon: Trash2,
-      badge: stats.trashCount > 0 ? stats.trashCount.toString() : null,
+      badge: counts.trashCount !== null && counts.trashCount > 0 ? counts.trashCount.toString() : null,
       badgeColor: 'bg-red-950 text-red-300 border-red-800',
     },
   ]
@@ -263,7 +308,6 @@ export function AdminSidebar({ locale }: AdminSidebarProps) {
 
   return (
     <>
-      {/* Mobile hamburger button (hidden while drawer is open so X inside drawer handles close) */}
       {!mobileOpen && (
         <div className="lg:hidden fixed top-3 start-3 z-30">
           <Button
@@ -281,12 +325,10 @@ export function AdminSidebar({ locale }: AdminSidebarProps) {
         </div>
       )}
 
-      {/* Desktop fixed sidebar */}
       <aside className="hidden lg:flex w-64 flex-col fixed inset-y-0 start-0 z-30">
         {renderSidebarContent(false)}
       </aside>
 
-      {/* Mobile drawer */}
       {mobileOpen && (
         <div id="admin-mobile-sidebar" className="lg:hidden fixed inset-0 z-50 flex">
           <div

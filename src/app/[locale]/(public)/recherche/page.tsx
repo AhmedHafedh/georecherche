@@ -7,182 +7,23 @@ import {
   Filter,
   SlidersHorizontal,
   Layers,
-  GraduationCap,
   FileText,
   ArrowUpDown,
   X,
   Check,
   RefreshCw,
+  AlertCircle,
+  ChevronLeft,
+  ChevronRight,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { DocumentCard } from '@/components/documents/DocumentCard'
-
-const FORMATION_SLUGS = new Set([
-  'bg-s1-s2',
-  'geologie-s3-s4',
-  'geosciences-s5-s6',
-  'geomine',
-  'master1',
-  'master2',
-])
-
-function normalizeCategorySlug(raw: string | null): string {
-  if (!raw || raw === 'all') return 'all'
-  if (raw === 'fichiers-ppt') return 'ppt'
-  if (raw === 'ecole-de-terrain' || raw === 'ecole-terrain') return 'terrain'
-  if (raw === 'manara-al-muqawama') return 'manara'
-  return raw
-}
-
-const ALL_CATALOG = [
-  {
-    id: 'res-1',
-    title: 'Pétrologie Magmatique et Métamorphique : Processus et Équilibres',
-    title_ar: 'علم الصخور الصهارية والمتحولة : التفاعلات والتوازنات',
-    description:
-      'Manuel fondamental de pétrologie couvrant la cristallisation fractionnée et les séries magmatiques.',
-    file_type: 'application/pdf',
-    file_size: 38500000,
-    category_id: 'livres',
-    category_name: 'Livres',
-    program_id: 'geologie-s3-s4',
-    program_name: 'Licence 2 Géologie',
-    semester_id: 's3',
-    semester_name: 'Semestre 3',
-    download_count: 845,
-    year: 2023,
-    created_at: '2024-03-12',
-  },
-  {
-    id: 'res-2',
-    title: 'Carte Géologique d’Akjoujt au 1/200 000 (Notice explicative et coupe)',
-    title_ar: 'الخريطة الجيولوجية لأكجوجت مقياس 1/200 000 والمقطع البنيوي',
-    description:
-      'Feuille officielle haute résolution des minéralisations de fer-cuivre-or d’Oum Agrein et Guelb Moghrein.',
-    file_type: 'image/jpeg',
-    file_size: 34200000,
-    category_id: 'cartes',
-    category_name: 'Cartes Géologiques',
-    program_id: 'geomine',
-    program_name: 'Géomine',
-    semester_id: 's5',
-    semester_name: 'Semestre 5',
-    download_count: 1420,
-    year: 2024,
-    created_at: '2024-02-10',
-  },
-  {
-    id: 'res-3',
-    title: 'Carte Géologique d’Aleg au 1/200 000 (Feuille ND-28-XX)',
-    title_ar: 'الخريطة الجيولوجية لألاك مقياس 1/200 000',
-    description:
-      'Zone de transition entre les Mauritanides et le bassin sédimentaire côtier mauritanien.',
-    file_type: 'image/jpeg',
-    file_size: 31800000,
-    category_id: 'cartes',
-    category_name: 'Cartes Géologiques',
-    program_id: 'geosciences-s5-s6',
-    program_name: 'Géosciences',
-    semester_id: 's6',
-    semester_name: 'Semestre 6',
-    download_count: 980,
-    year: 2023,
-    created_at: '2024-01-15',
-  },
-  {
-    id: 'res-4',
-    title: 'Support Diaporama : Cristallographie géométrique et systèmes cristallins',
-    title_ar: 'عرض المحاضرة : علم البلورات الهندسي والأنظمة البلورية',
-    description:
-      'Présentation PPT officielle du cours de BG S1 : indices de Miller, éléments de symétrie et réseaux de Bravais.',
-    file_type: 'application/vnd.ms-powerpoint',
-    file_size: 15400000,
-    category_id: 'ppt',
-    category_name: 'Fichiers PPT',
-    program_id: 'bg-s1-s2',
-    program_name: 'BG (S1-S2)',
-    semester_id: 's1',
-    semester_name: 'Semestre 1',
-    download_count: 670,
-    year: 2024,
-    created_at: '2024-03-01',
-  },
-  {
-    id: 'res-5',
-    title: 'Mémoire de Master : Évolution structurale de la boutonnière d’Amsaga',
-    title_ar: 'مذكرة ماستر : التطور البنيوي لنافذة أمساقا بالدرع الريباتي',
-    description:
-      'Étude pétro-structurale des ceintures de roches vertes archéennes et du complexe granulitique.',
-    file_type: 'application/pdf',
-    file_size: 26500000,
-    category_id: 'recherches',
-    category_name: 'Recherches & Thèses',
-    program_id: 'master2',
-    program_name: 'Master 2 Recherche',
-    semester_id: 's4',
-    semester_name: 'Semestre 4',
-    download_count: 530,
-    year: 2023,
-    created_at: '2023-12-10',
-  },
-  {
-    id: 'res-6',
-    title: 'Rapport de stage : Levés géologiques de la série sédimentaire de l’Adrar',
-    title_ar: 'تقرير المدرسة الحقلية : الرفع الجيولوجي لتتابعات آدرار الرسوبية',
-    description:
-      'Compte-rendu d’excursion géologique FST Nouakchott-Atar-Chinguetti avec coupes lithostratigraphiques.',
-    file_type: 'application/pdf',
-    file_size: 21200000,
-    category_id: 'terrain',
-    category_name: 'École de terrain',
-    program_id: 'geologie-s3-s4',
-    program_name: 'Licence 2 Géologie',
-    semester_id: 's4',
-    semester_name: 'Semestre 4',
-    download_count: 780,
-    year: 2024,
-    created_at: '2024-02-28',
-  },
-  {
-    id: 'res-7',
-    title: 'Tutoriel QGIS 3 : Numérisation des linéaments tectoniques et failles',
-    title_ar: 'دليل تدريبي QGIS : رقمنة الفوالق والانكسارات التكتونية',
-    description:
-      'Guide pratique avec données d’exercices pour les étudiants en génie minier et géologie.',
-    file_type: 'application/pdf',
-    file_size: 18400000,
-    category_id: 'geoformation',
-    category_name: 'GeoFormation',
-    program_id: 'geomine',
-    program_name: 'Géomine',
-    semester_id: 's5',
-    semester_name: 'Semestre 5',
-    download_count: 1120,
-    year: 2023,
-    created_at: '2023-11-20',
-  },
-  {
-    id: 'res-8',
-    title: 'Gîtologie des Minéralisations Aurifères de Tasiast et Tijirit',
-    title_ar: 'مكامن الذهب في تازيازت وتيجيريت - دراسة جيتولوجية',
-    description:
-      'Thèse de doctorat soutenue à l’Université de Nouakchott en collaboration avec les compagnies minières.',
-    file_type: 'application/pdf',
-    file_size: 48900000,
-    category_id: 'recherches',
-    category_name: 'Recherches & Thèses',
-    program_id: 'geomine',
-    program_name: 'Géomine',
-    semester_id: 's6',
-    semester_name: 'Semestre 6',
-    download_count: 1650,
-    year: 2024,
-    created_at: '2024-01-05',
-  },
-]
+import { useCategories } from '@/hooks/useCategories'
+import { resolveCanonicalCategorySlug } from '@/lib/categories'
+import type { Document } from '@/types/database'
 
 function SearchPageContent() {
   const params = useParams()
@@ -191,80 +32,85 @@ function SearchPageContent() {
   const locale = (params?.locale as string) || 'fr'
   const isAr = locale === 'ar'
 
+  const { categories: liveCategories } = useCategories()
+
   const [query, setQuery] = React.useState('')
   const [selectedCategory, setSelectedCategory] = React.useState('all')
   const [selectedFormat, setSelectedFormat] = React.useState('all')
-  const [selectedProgram, setSelectedProgram] = React.useState('all')
-  const [sortBy, setSortBy] = React.useState<'relevance' | 'downloads' | 'date'>('relevance')
+  const [sortBy, setSortBy] = React.useState<'recent' | 'downloads' | 'title'>('recent')
+  const [page, setPage] = React.useState(1)
   const [mobileFiltersOpen, setMobileFiltersOpen] = React.useState(false)
 
-  const [liveResults, setLiveResults] = React.useState<any[] | null>(null)
-  const [isSearchingApi, setIsSearchingApi] = React.useState(false)
+  const [results, setResults] = React.useState<Document[]>([])
+  const [total, setTotal] = React.useState(0)
+  const [totalPages, setTotalPages] = React.useState(1)
+  const [isSearchingApi, setIsSearchingApi] = React.useState(true)
+  const [errorMessage, setErrorMessage] = React.useState<string | null>(null)
 
   // Sync state whenever URL searchParams change
   React.useEffect(() => {
     const qParam = searchParams?.get('q') || ''
-    const rawCat = searchParams?.get('category')
-    const rawProg = searchParams?.get('program')
+    const rawCat = searchParams?.get('category') || searchParams?.get('program')
     const fmtParam = searchParams?.get('format') || 'all'
     const sortParam = searchParams?.get('sort')
 
     setQuery(qParam)
-    if (rawCat && FORMATION_SLUGS.has(rawCat)) {
-      setSelectedCategory('all')
-      setSelectedProgram(rawCat)
-    } else {
-      setSelectedCategory(normalizeCategorySlug(rawCat))
-      setSelectedProgram(rawProg || 'all')
-    }
+    setSelectedCategory(rawCat ? resolveCanonicalCategorySlug(rawCat) : 'all')
     setSelectedFormat(fmtParam)
     if (sortParam === 'downloads' || sortParam === 'popular') {
       setSortBy('downloads')
-    } else if (sortParam === 'date' || sortParam === 'recent') {
-      setSortBy('date')
+    } else if (sortParam === 'title') {
+      setSortBy('title')
     } else {
-      setSortBy('relevance')
+      setSortBy('recent')
     }
+    setPage(1)
   }, [searchParams])
 
-  // Query live /api/search with graceful fallback to local catalog when API returns no rows / unavailable
+  // Query live /api/search strictly from centralized DB (never fallback to fake catalog)
   React.useEffect(() => {
     const controller = new AbortController()
     const timer = setTimeout(async () => {
       setIsSearchingApi(true)
+      setErrorMessage(null)
       try {
-        const sp = new URLSearchParams()
+        const sp = new URLSearchParams({
+          page: String(page),
+          limit: '18',
+          sort: sortBy,
+        })
         if (query.trim()) sp.set('q', query.trim())
         if (selectedCategory !== 'all') sp.set('category', selectedCategory)
-        if (selectedProgram !== 'all') sp.set('program', selectedProgram)
         if (selectedFormat !== 'all') sp.set('format', selectedFormat)
-        if (sortBy === 'downloads') sp.set('sort', 'downloads')
-        if (sortBy === 'date') sp.set('sort', 'recent')
-        sp.set('limit', '24')
 
         const res = await fetch(`/api/search?${sp.toString()}`, {
+          cache: 'no-store',
           signal: controller.signal,
         })
         if (controller.signal.aborted) return
 
-        if (res.ok) {
-          const json = await res.json()
-          if (json?.success && Array.isArray(json.data) && json.data.length > 0) {
-            setLiveResults(
-              json.data.map((d: any) => ({
-                ...d,
-                category_name: isAr
-                  ? d.category?.name_ar || d.category?.name_fr
-                  : d.category?.name_fr,
-              }))
-            )
-            return
-          }
+        const json = await res.json().catch(() => ({}))
+        if (!res.ok || !json?.success) {
+          setErrorMessage(
+            json?.error ||
+              (isAr ? 'تعذر تنفيذ البحث حالياً' : 'Erreur lors de la recherche dans la base de données')
+          )
+          setResults([])
+          setTotal(0)
+          setTotalPages(1)
+          return
         }
-        setLiveResults(null)
-      } catch (err: any) {
-        if (err?.name === 'AbortError') return
-        setLiveResults(null)
+
+        setResults(Array.isArray(json.data) ? (json.data as Document[]) : [])
+        setTotal(Number(json.total ?? 0))
+        setTotalPages(Math.max(1, Number(json.totalPages ?? 1)))
+      } catch (err: unknown) {
+        if (err instanceof Error && err.name === 'AbortError') return
+        setErrorMessage(
+          isAr ? 'خطأ في الاتصال بالخادم' : 'Erreur réseau lors de la recherche'
+        )
+        setResults([])
+        setTotal(0)
       } finally {
         if (!controller.signal.aborted) {
           setIsSearchingApi(false)
@@ -276,48 +122,14 @@ function SearchPageContent() {
       clearTimeout(timer)
       controller.abort()
     }
-  }, [query, selectedCategory, selectedProgram, selectedFormat, sortBy, isAr])
-
-  const localResults = React.useMemo(() => {
-    return ALL_CATALOG.filter((item) => {
-      const q = query.toLowerCase().trim()
-      const matchesQuery =
-        !q ||
-        item.title.toLowerCase().includes(q) ||
-        (item.title_ar && item.title_ar.toLowerCase().includes(q)) ||
-        item.description.toLowerCase().includes(q)
-
-      const matchesCat =
-        selectedCategory === 'all' || item.category_id === selectedCategory
-      const matchesFormat =
-        selectedFormat === 'all' ||
-        (selectedFormat === 'pdf' && item.file_type?.includes('pdf')) ||
-        (selectedFormat === 'ppt' && item.file_type?.includes('powerpoint')) ||
-        (selectedFormat === 'map' &&
-          (item.file_type?.includes('image') || item.category_id === 'cartes'))
-      const matchesProgram =
-        selectedProgram === 'all' || item.program_id === selectedProgram
-
-      return matchesQuery && matchesCat && matchesFormat && matchesProgram
-    }).sort((a, b) => {
-      if (sortBy === 'downloads') {
-        return (b.download_count || 0) - (a.download_count || 0)
-      }
-      if (sortBy === 'date') {
-        return new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
-      }
-      return 0
-    })
-  }, [query, selectedCategory, selectedFormat, selectedProgram, sortBy])
-
-  const results = liveResults ?? localResults
+  }, [query, selectedCategory, selectedFormat, sortBy, page, isAr])
 
   const handleResetFilters = () => {
     setQuery('')
     setSelectedCategory('all')
     setSelectedFormat('all')
-    setSelectedProgram('all')
-    setSortBy('relevance')
+    setSortBy('recent')
+    setPage(1)
   }
 
   return (
@@ -334,15 +146,18 @@ function SearchPageContent() {
           </h1>
           <p className="text-sm text-muted-foreground">
             {isAr
-              ? 'ابحث عبر كافة الكتب، الخرائط، عروض المحاضرات، الأطروحات وتكوينات نظم المعلومات الجغرافية.'
-              : 'Filtrez par cycle universitaire, format de fichier et mot-clé.'}
+              ? 'ابحث مباشرة داخل قاعدة البيانات المركزية لـ GeoRecherche.'
+              : 'Filtrez en temps réel par catégorie, format de fichier et mot-clé.'}
           </p>
 
           <div className="relative pt-2">
             <Input
               type="text"
               value={query}
-              onChange={(e) => setQuery(e.target.value)}
+              onChange={(e) => {
+                setQuery(e.target.value)
+                setPage(1)
+              }}
               aria-label={isAr ? 'البحث بالكلمات المفتاحية' : 'Rechercher par mot-clé'}
               placeholder={
                 isAr
@@ -358,7 +173,10 @@ function SearchPageContent() {
             {query && (
               <button
                 type="button"
-                onClick={() => setQuery('')}
+                onClick={() => {
+                  setQuery('')
+                  setPage(1)
+                }}
                 aria-label={isAr ? 'مسح البحث' : 'Effacer la recherche'}
                 className="absolute end-4 top-5 text-muted-foreground hover:text-foreground"
               >
@@ -369,11 +187,18 @@ function SearchPageContent() {
         </div>
       </div>
 
+      {errorMessage && (
+        <div className="flex items-center gap-2 rounded-2xl border border-red-500/40 bg-red-500/10 px-4 py-3 text-xs text-red-600 dark:text-red-300">
+          <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
+          <span>{errorMessage}</span>
+        </div>
+      )}
+
       {/* Toolbar: Stats & Sort */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-border pb-4">
         <div className="flex items-center gap-2 flex-wrap">
           <h2 className="text-sm font-semibold text-foreground">
-            {results.length} {isAr ? 'مستند مطابق' : 'ressource(s) trouvée(s)'}
+            {total} {isAr ? 'مستند مطابق' : 'ressource(s) trouvée(s)'}
           </h2>
           {isSearchingApi && (
             <RefreshCw className="h-3.5 w-3.5 text-geo-600 animate-spin" aria-hidden="true" />
@@ -406,12 +231,15 @@ function SearchPageContent() {
             <select
               id="search-sort"
               value={sortBy}
-              onChange={(e) => setSortBy(e.target.value as any)}
+              onChange={(e) => {
+                setSortBy(e.target.value as 'recent' | 'downloads' | 'title')
+                setPage(1)
+              }}
               className="bg-transparent font-medium text-foreground outline-none cursor-pointer"
             >
-              <option value="relevance">{isAr ? 'الافتراضي' : 'Pertinence'}</option>
+              <option value="recent">{isAr ? 'الأحدث' : 'Plus récents'}</option>
               <option value="downloads">{isAr ? 'الأكثر تحميلاً' : 'Téléchargements'}</option>
-              <option value="date">{isAr ? 'الأحدث' : 'Date d’ajout'}</option>
+              <option value="title">{isAr ? 'أبجدياً' : 'Alphabétique (A-Z)'}</option>
             </select>
           </div>
         </div>
@@ -419,7 +247,7 @@ function SearchPageContent() {
 
       {/* Main layout */}
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-4 items-start">
-        {/* SIDEBAR FILTERS */}
+        {/* SIDEBAR FILTERS (100% live categories from Supabase) */}
         <aside
           className={cn(
             'lg:block rounded-2xl border border-border bg-card p-6 shadow-sm space-y-6',
@@ -431,10 +259,7 @@ function SearchPageContent() {
               <Filter className="h-4 w-4 text-geo-600" aria-hidden="true" />
               <span>{isAr ? 'معايير الفلترة' : 'Filtres de recherche'}</span>
             </h3>
-            {(selectedCategory !== 'all' ||
-              selectedFormat !== 'all' ||
-              selectedProgram !== 'all' ||
-              query) && (
+            {(selectedCategory !== 'all' || selectedFormat !== 'all' || query) && (
               <button
                 type="button"
                 onClick={handleResetFilters}
@@ -445,37 +270,51 @@ function SearchPageContent() {
             )}
           </div>
 
-          {/* Categories */}
+          {/* Live Categories from DB */}
           <div className="space-y-2">
             <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
               <Layers className="h-4 w-4" aria-hidden="true" />
-              <span>{isAr ? 'القسم' : 'Rubrique'}</span>
+              <span>{isAr ? 'التصنيفات' : 'Catégories'}</span>
             </h4>
             <div className="space-y-1 text-xs">
-              {[
-                { id: 'all', fr: 'Toutes les rubriques', ar: 'كافة الأقسام' },
-                { id: 'livres', fr: 'Livres', ar: 'كتب ومراجع' },
-                { id: 'cartes', fr: 'Cartes Géologiques', ar: 'خرائط جيولوجية' },
-                { id: 'ppt', fr: 'Fichiers PPT', ar: 'عروض PowerPoint' },
-                { id: 'recherches', fr: 'Recherches & Thèses', ar: 'أبحاث وأطروحات' },
-                { id: 'terrain', fr: 'École de terrain', ar: 'مدرسة حقلية' },
-                { id: 'geoformation', fr: 'GeoFormation (SIG)', ar: 'تكوينات SIG' },
-              ].map((cat) => (
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectedCategory('all')
+                  setPage(1)
+                }}
+                className={cn(
+                  'flex items-center justify-between w-full px-2.5 py-1.5 rounded-lg text-start transition-colors font-medium',
+                  selectedCategory === 'all'
+                    ? 'bg-geo-50 text-geo-800 dark:bg-geo-950 dark:text-geo-200 font-bold'
+                    : 'text-muted-foreground hover:bg-muted hover:text-foreground'
+                )}
+              >
+                <span>{isAr ? 'كافة التصنيفات' : 'Toutes les catégories'}</span>
+                {selectedCategory === 'all' && (
+                  <Check className="h-3 w-3 text-geo-600 shrink-0" aria-hidden="true" />
+                )}
+              </button>
+
+              {liveCategories.map((cat) => (
                 <button
                   key={cat.id}
                   type="button"
-                  onClick={() => setSelectedCategory(cat.id)}
+                  onClick={() => {
+                    setSelectedCategory(cat.slug)
+                    setPage(1)
+                  }}
                   className={cn(
-                    'flex items-center justify-between w-full px-2.5 py-1.5 rounded-lg text-start transition-colors font-medium',
-                    selectedCategory === cat.id
+                    'flex items-center justify-between gap-2 w-full px-2.5 py-1.5 rounded-lg text-start transition-colors font-medium',
+                    selectedCategory === cat.slug
                       ? 'bg-geo-50 text-geo-800 dark:bg-geo-950 dark:text-geo-200 font-bold'
                       : 'text-muted-foreground hover:bg-muted hover:text-foreground'
                   )}
                 >
-                  <span>{isAr ? cat.ar : cat.fr}</span>
-                  {selectedCategory === cat.id && (
-                    <Check className="h-3 w-3 text-geo-600 shrink-0" aria-hidden="true" />
-                  )}
+                  <span className="truncate">{isAr ? cat.name_ar || cat.name_fr : cat.name_fr}</span>
+                  <span className="shrink-0 text-[10px] font-mono text-muted-foreground">
+                    {cat.document_count ?? 0}
+                  </span>
                 </button>
               ))}
             </div>
@@ -492,12 +331,15 @@ function SearchPageContent() {
                 { id: 'all', fr: 'Tous les formats', ar: 'كل الصيغ' },
                 { id: 'pdf', fr: 'Documents PDF', ar: 'مستندات PDF' },
                 { id: 'ppt', fr: 'Diaporamas PPT', ar: 'عروض PowerPoint' },
-                { id: 'map', fr: 'Cartes & Images', ar: 'خرائط وصور عالية الدقة' },
+                { id: 'jpg', fr: 'Cartes & Images', ar: 'خرائط وصور' },
               ].map((fmt) => (
                 <button
                   key={fmt.id}
                   type="button"
-                  onClick={() => setSelectedFormat(fmt.id)}
+                  onClick={() => {
+                    setSelectedFormat(fmt.id)
+                    setPage(1)
+                  }}
                   className={cn(
                     'flex items-center justify-between w-full px-2.5 py-1.5 rounded-lg text-start transition-colors font-medium',
                     selectedFormat === fmt.id
@@ -513,52 +355,62 @@ function SearchPageContent() {
               ))}
             </div>
           </div>
-
-          {/* Academic program */}
-          <div className="space-y-2 border-t border-border pt-4">
-            <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
-              <GraduationCap className="h-4 w-4" aria-hidden="true" />
-              <span>{isAr ? 'التكوين الجامعي' : 'Formation'}</span>
-            </h4>
-            <div className="space-y-1 text-xs">
-              {[
-                { id: 'all', fr: 'Toutes les filières', ar: 'كافة المسارات' },
-                { id: 'bg-s1-s2', fr: 'BG (S1 - S2)', ar: 'بيولوجيا وجيولوجيا' },
-                { id: 'geologie-s3-s4', fr: 'Géologie (S3 - S4)', ar: 'جيولوجيا عامة' },
-                { id: 'geosciences-s5-s6', fr: 'Géosciences (S5 - S6)', ar: 'جيوعلوم وبيئة' },
-                { id: 'geomine', fr: 'Géomine (S5 - S6)', ar: 'هندسة المناجم' },
-                { id: 'master1', fr: 'Master 1', ar: 'ماستر 1' },
-                { id: 'master2', fr: 'Master 2', ar: 'ماستر 2' },
-              ].map((prog) => (
-                <button
-                  key={prog.id}
-                  type="button"
-                  onClick={() => setSelectedProgram(prog.id)}
-                  className={cn(
-                    'flex items-center justify-between w-full px-2.5 py-1.5 rounded-lg text-start transition-colors font-medium',
-                    selectedProgram === prog.id
-                      ? 'bg-earth-50 text-earth-800 dark:bg-earth-950 dark:text-earth-200 font-bold'
-                      : 'text-muted-foreground hover:bg-muted hover:text-foreground'
-                  )}
-                >
-                  <span>{isAr ? prog.ar : prog.fr}</span>
-                  {selectedProgram === prog.id && (
-                    <Check className="h-3 w-3 text-earth-600 shrink-0" aria-hidden="true" />
-                  )}
-                </button>
-              ))}
-            </div>
-          </div>
         </aside>
 
         {/* RESULTS GRID */}
-        <div className="lg:col-span-3">
-          {results.length > 0 ? (
-            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-              {results.map((doc) => (
-                <DocumentCard key={doc.id} document={doc} locale={locale} />
-              ))}
+        <div className="lg:col-span-3 space-y-6">
+          {isSearchingApi ? (
+            <div className="py-16 flex flex-col items-center justify-center gap-3 text-muted-foreground">
+              <RefreshCw className="h-7 w-7 text-geo-600 animate-spin" aria-hidden="true" />
+              <p className="text-xs">{isAr ? 'جاري البحث...' : 'Recherche en cours...'}</p>
             </div>
+          ) : results.length > 0 ? (
+            <>
+              <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                {results.map((doc) => (
+                  <DocumentCard
+                    key={doc.id}
+                    locale={locale}
+                    document={{
+                      ...doc,
+                      category_name: isAr
+                        ? doc.category?.name_ar || doc.category?.name_fr
+                        : doc.category?.name_fr,
+                    }}
+                  />
+                ))}
+              </div>
+
+              {totalPages > 1 && (
+                <div className="flex items-center justify-center gap-3 pt-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={page <= 1}
+                    onClick={() => setPage((p) => Math.max(1, p - 1))}
+                    className="rounded-xl"
+                  >
+                    <ChevronLeft className="h-4 w-4 me-1 rtl:rotate-180" aria-hidden="true" />
+                    {isAr ? 'السابق' : 'Précédent'}
+                  </Button>
+                  <span className="text-xs text-muted-foreground font-medium">
+                    {page} / {totalPages}
+                  </span>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={page >= totalPages}
+                    onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                    className="rounded-xl"
+                  >
+                    {isAr ? 'التالي' : 'Suivant'}
+                    <ChevronRight className="h-4 w-4 ms-1 rtl:rotate-180" aria-hidden="true" />
+                  </Button>
+                </div>
+              )}
+            </>
           ) : (
             <div className="rounded-3xl border border-dashed border-border p-12 text-center space-y-4">
               <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-muted mx-auto text-muted-foreground">

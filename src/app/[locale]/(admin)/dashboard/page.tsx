@@ -14,14 +14,22 @@ import {
   Clock,
   Sparkles,
   RefreshCw,
+  AlertCircle,
+  Eye,
+  Search,
+  Megaphone,
+  Trash2,
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
-import { adminStore, AdminStats } from '@/lib/admin-data'
-import { isSupabaseConfiguredClient } from '@/lib/supabase/client'
-import type { ActivityLog, Document, Profile } from '@/types/database'
+import {
+  ADMIN_DATA_CHANGED_EVENT,
+  AdminStats,
+  EMPTY_ADMIN_STATS,
+  GrowthStat,
+} from '@/lib/admin-data'
 
 const DashboardCharts = dynamic(
   () => import('@/components/admin/DashboardCharts').then((m) => m.DashboardCharts),
@@ -36,138 +44,107 @@ const DashboardCharts = dynamic(
   }
 )
 
-const EMPTY_STATS: AdminStats = {
-  totalStudents: 0,
-  totalDocuments: 0,
-  totalCategories: 0,
-  totalDownloads: 0,
-  totalActiveAnnouncements: 0,
-  trashCount: 0,
-  downloadsByMonth: [],
-  documentsByCategory: [],
-  popularDocuments: [],
-  recentUsers: [],
-  recentActivity: [],
-}
-
-interface ApiActivityItem extends ActivityLog {
-  user_email?: string
-  user_name?: string | null
+function formatGrowthLabel(growth: GrowthStat, fallbackLabel: string): string {
+  if (growth.percentChange !== null) {
+    const sign = growth.percentChange > 0 ? '+' : ''
+    return `${sign}${growth.percentChange}% vs 30j préc.`
+  }
+  if (growth.currentPeriod > 0) {
+    return `+${growth.currentPeriod} sur 30j`
+  }
+  return fallbackLabel
 }
 
 export default function AdminDashboardPage() {
   const params = useParams()
   const locale = (params?.locale as string) || 'fr'
-  const useSupabase = isSupabaseConfiguredClient()
+  const isAr = locale === 'ar'
 
-  const [stats, setStats] = useState<AdminStats>(() =>
-    useSupabase ? EMPTY_STATS : adminStore.getStats()
-  )
-  const [isLoading, setIsLoading] = useState<boolean>(useSupabase)
+  const [stats, setStats] = useState<AdminStats>(EMPTY_ADMIN_STATS)
+  const [isLoading, setIsLoading] = useState<boolean>(true)
   const [isRefreshing, setIsRefreshing] = useState<boolean>(false)
+  const [errorMessage, setErrorMessage] = useState<string | null>(null)
 
-  const fetchStats = useCallback(
-    async (options?: { silent?: boolean }) => {
-      if (!useSupabase) {
-        setIsRefreshing(true)
-        setStats(adminStore.getStats())
-        requestAnimationFrame(() => setIsRefreshing(false))
+  const fetchStats = useCallback(async (options?: { silent?: boolean }) => {
+    if (options?.silent) {
+      setIsRefreshing(true)
+    } else {
+      setIsLoading(true)
+    }
+    setErrorMessage(null)
+
+    try {
+      const res = await fetch('/api/admin/stats', { cache: 'no-store' })
+      const json = await res.json().catch(() => ({}))
+
+      if (!res.ok || !json.success || !json.data) {
+        const msg =
+          json.error || 'Impossible de charger les statistiques réelles depuis la base de données.'
+        setErrorMessage(msg)
+        toast.error(msg)
         return
       }
 
-      if (options?.silent) {
-        setIsRefreshing(true)
-      } else {
-        setIsLoading(true)
-      }
-
-      try {
-        const res = await fetch('/api/admin/stats', { cache: 'no-store' })
-        const json = await res.json().catch(() => ({}))
-
-        if (!res.ok || !json.success || !json.data) {
-          toast.error(json.error || 'Impossible de charger les statistiques')
-          return
-        }
-
-        const data = json.data
-        setStats({
-          totalStudents: Number(data.totalStudents || 0),
-          totalDocuments: Number(data.totalDocuments || 0),
-          totalCategories: Number(data.totalCategories || 0),
-          totalDownloads: Number(data.totalDownloads || 0),
-          totalActiveAnnouncements: 0,
-          trashCount: 0,
-          downloadsByMonth: Array.isArray(data.downloadsByMonth)
-            ? data.downloadsByMonth.map((m: { month: string; downloads: number; uploads?: number }) => ({
-                month: m.month,
-                downloads: Number(m.downloads || 0),
-                uploads: Number(m.uploads || 0),
-              }))
-            : [],
-          documentsByCategory: Array.isArray(data.documentsByCategory)
-            ? data.documentsByCategory
-            : [],
-          popularDocuments: Array.isArray(data.popularDocuments)
-            ? (data.popularDocuments as Document[])
-            : [],
-          recentUsers: Array.isArray(data.recentUsers) ? (data.recentUsers as Profile[]) : [],
-          recentActivity: Array.isArray(data.recentActivity)
-            ? (data.recentActivity as ApiActivityItem[])
-            : [],
-        })
-      } catch {
-        toast.error('Erreur réseau lors du chargement des statistiques')
-      } finally {
-        setIsLoading(false)
-        setIsRefreshing(false)
-      }
-    },
-    [useSupabase]
-  )
+      setStats(json.data as AdminStats)
+    } catch {
+      const msg = 'Erreur réseau lors du chargement des statistiques.'
+      setErrorMessage(msg)
+      toast.error(msg)
+    } finally {
+      setIsLoading(false)
+      setIsRefreshing(false)
+    }
+  }, [])
 
   useEffect(() => {
-    if (useSupabase) {
-      fetchStats()
+    fetchStats()
+    const onDataChanged = () => {
+      fetchStats({ silent: true })
     }
-  }, [useSupabase, fetchStats])
-
-  const refreshData = () => {
-    fetchStats({ silent: true })
-  }
+    window.addEventListener(ADMIN_DATA_CHANGED_EVENT, onDataChanged)
+    return () => window.removeEventListener(ADMIN_DATA_CHANGED_EVENT, onDataChanged)
+  }, [fetchStats])
 
   const statCards = [
     {
-      title: locale === 'ar' ? 'إجمالي الطلاب' : 'Total Étudiants',
-      value: isLoading ? '—' : stats.totalStudents.toLocaleString(),
-      change: useSupabase ? 'Base Supabase' : '+14% ce mois',
+      title: isAr ? 'إجمالي المستخدمين' : 'Utilisateurs inscrits',
+      value: isLoading ? '—' : stats.totalUsers.toLocaleString('fr-FR'),
+      sub: isLoading
+        ? ''
+        : `${stats.totalStudents} étudiant(s) • ${stats.totalAdmins} admin(s)`,
+      change: formatGrowthLabel(stats.growth.students, `${stats.activeUsers} actif(s)`),
       icon: Users,
       color: 'from-sky-500/20 to-sky-600/5',
       textColor: 'text-sky-400',
       borderColor: 'border-sky-500/30',
     },
     {
-      title: locale === 'ar' ? 'إجمالي الموارد والوثائق' : 'Total Documents',
-      value: isLoading ? '—' : stats.totalDocuments.toLocaleString(),
-      change: useSupabase ? 'Ressources actives' : '+8 nouveaux',
+      title: isAr ? 'إجمالي الموارد والوثائق' : 'Total Documents',
+      value: isLoading ? '—' : stats.totalDocuments.toLocaleString('fr-FR'),
+      sub: isLoading
+        ? ''
+        : `${stats.publishedDocuments} publié(s) • ${stats.draftDocuments} brouillon(s)`,
+      change: formatGrowthLabel(stats.growth.documents, 'Ressources actives'),
       icon: Files,
       color: 'from-emerald-500/20 to-emerald-600/5',
       textColor: 'text-emerald-400',
       borderColor: 'border-emerald-500/30',
     },
     {
-      title: locale === 'ar' ? 'التصنيفات العلمية' : 'Total Catégories',
-      value: isLoading ? '—' : stats.totalCategories.toString(),
-      change: `${stats.totalCategories} spécialités`,
+      title: isAr ? 'التصنيفات العلمية' : 'Catégories actives',
+      value: isLoading ? '—' : stats.totalCategories.toLocaleString('fr-FR'),
+      sub: isLoading ? '' : `${stats.totalAllCategories} au total en base`,
+      change: `${stats.documentsByCategory.length} rubrique(s) principale(s)`,
       icon: FolderTree,
       color: 'from-amber-500/20 to-amber-600/5',
       textColor: 'text-amber-400',
       borderColor: 'border-amber-500/30',
     },
     {
-      title: locale === 'ar' ? 'إجمالي التحميلات' : 'Total Téléchargements',
-      value: isLoading ? '—' : stats.totalDownloads.toLocaleString(),
-      change: useSupabase ? 'Cumul réel' : '+28% ce semestre',
+      title: isAr ? 'إجمالي التحميلات' : 'Téléchargements',
+      value: isLoading ? '—' : stats.totalDownloads.toLocaleString('fr-FR'),
+      sub: isLoading ? '' : `${stats.totalViews.toLocaleString('fr-FR')} consultation(s)`,
+      change: formatGrowthLabel(stats.growth.downloads, 'Compteur réel en base'),
       icon: Download,
       color: 'from-purple-500/20 to-purple-600/5',
       textColor: 'text-purple-400',
@@ -175,24 +152,58 @@ export default function AdminDashboardPage() {
     },
   ]
 
+  const secondaryMetrics = [
+    {
+      label: isAr ? 'مشاهدات الوثائق' : 'Consultations totales',
+      value: isLoading ? '—' : stats.totalViews.toLocaleString('fr-FR'),
+      icon: Eye,
+      color: 'text-sky-400',
+    },
+    {
+      label: isAr ? 'عمليات البحث' : 'Recherches enregistrées',
+      value: isLoading ? '—' : stats.totalSearches.toLocaleString('fr-FR'),
+      icon: Search,
+      color: 'text-emerald-400',
+    },
+    {
+      label: isAr ? 'الإعلانات النشطة' : 'Annonces actives',
+      value: isLoading ? '—' : `${stats.totalActiveAnnouncements} / ${stats.totalAnnouncements}`,
+      icon: Megaphone,
+      color: 'text-amber-400',
+    },
+    {
+      label: isAr ? 'سلة المحذوفات' : 'Documents en corbeille',
+      value: isLoading ? '—' : stats.trashCount.toLocaleString('fr-FR'),
+      icon: Trash2,
+      color: 'text-red-400',
+    },
+  ]
+
   const getActionBadge = (action: string) => {
     switch (action) {
       case 'upload_document':
+      case 'create_document':
         return (
           <Badge className="bg-emerald-950/80 text-emerald-400 border-emerald-800 text-[10px]">
-            Téléversement
+            Ajout document
           </Badge>
         )
-      case 'admin_login':
+      case 'create_category':
         return (
           <Badge className="bg-sky-950/80 text-sky-400 border-sky-800 text-[10px]">
-            Connexion Admin
+            Catégorie créée
           </Badge>
         )
-      case 'download_document':
+      case 'update_category':
         return (
           <Badge className="bg-indigo-950/80 text-indigo-400 border-indigo-800 text-[10px]">
-            Téléchargement
+            Catégorie modifiée
+          </Badge>
+        )
+      case 'delete_category':
+        return (
+          <Badge className="bg-red-950/80 text-red-400 border-red-800 text-[10px]">
+            Catégorie supprimée
           </Badge>
         )
       case 'soft_delete_document':
@@ -241,14 +252,14 @@ export default function AdminDashboardPage() {
         <div className="space-y-1">
           <div className="flex items-center gap-2">
             <h2 className="text-xl md:text-2xl font-bold tracking-tight text-white">
-              {locale === 'ar' ? 'لوحة تحكم GeoRecherche' : 'Tableau de bord GeoRecherche'}
+              {isAr ? 'لوحة تحكم GeoRecherche' : 'Tableau de bord GeoRecherche'}
             </h2>
             <Sparkles className="h-5 w-5 text-amber-400" aria-hidden="true" />
           </div>
           <p className="text-sm text-slate-400">
-            {locale === 'ar'
-              ? 'نظرة عامة على نشاط المنصة وموارد علوم الأرض بجامعة نواكشوط'
-              : 'Supervision de la plateforme universitaire et des ressources géoscientifiques.'}
+            {isAr
+              ? 'إحصائيات حقيقية ومباشرة من قاعدة البيانات المركزية لجامعة نواكشوط'
+              : 'Indicateurs calculés en temps réel depuis la base de données centralisée Supabase.'}
           </p>
         </div>
 
@@ -257,7 +268,7 @@ export default function AdminDashboardPage() {
             type="button"
             variant="outline"
             size="sm"
-            onClick={refreshData}
+            onClick={() => fetchStats({ silent: true })}
             disabled={isRefreshing || isLoading}
             className="border-slate-700 bg-slate-800 text-xs font-medium text-slate-100 hover:bg-slate-700 hover:text-white w-full sm:w-auto"
           >
@@ -277,7 +288,26 @@ export default function AdminDashboardPage() {
         </div>
       </div>
 
-      {/* 4 Stat Cards */}
+      {/* Explicit DB Error State (never fallback to fake numbers) */}
+      {errorMessage && (
+        <div className="flex items-center justify-between gap-3 rounded-xl border border-red-800/70 bg-red-950/40 px-4 py-3 text-xs text-red-200">
+          <div className="flex items-center gap-2">
+            <AlertCircle className="h-4 w-4 text-red-400 shrink-0" aria-hidden="true" />
+            <span>{errorMessage}</span>
+          </div>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            onClick={() => fetchStats()}
+            className="h-7 border-red-700 bg-red-900/60 text-xs text-red-100 hover:bg-red-800 hover:text-white"
+          >
+            Réessayer
+          </Button>
+        </div>
+      )}
+
+      {/* 4 Primary Real Stat Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {statCards.map((stat, idx) => {
           const Icon = stat.icon
@@ -296,9 +326,10 @@ export default function AdminDashboardPage() {
               </CardHeader>
               <CardContent>
                 <div className="text-2xl font-bold text-white">{stat.value}</div>
-                <div className="mt-1 flex items-center text-xs text-slate-400">
-                  <TrendingUp className="me-1 h-3 w-3 text-emerald-400" aria-hidden="true" />
-                  <span className="text-emerald-400 font-medium">{stat.change}</span>
+                {stat.sub && <p className="text-[11px] text-slate-400 mt-0.5">{stat.sub}</p>}
+                <div className="mt-1.5 flex items-center text-xs text-slate-400">
+                  <TrendingUp className="me-1 h-3 w-3 text-emerald-400 shrink-0" aria-hidden="true" />
+                  <span className="text-emerald-400 font-medium truncate">{stat.change}</span>
                 </div>
               </CardContent>
             </Card>
@@ -306,8 +337,29 @@ export default function AdminDashboardPage() {
         })}
       </div>
 
-      {/* Recharts Analytics Charts (dynamically loaded) */}
-      <DashboardCharts stats={stats} />
+      {/* 4 Secondary Real Metrics */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        {secondaryMetrics.map((item, idx) => {
+          const Icon = item.icon
+          return (
+            <div
+              key={idx}
+              className="flex items-center gap-3 rounded-xl border border-slate-800 bg-slate-900/60 px-4 py-3"
+            >
+              <div className={`p-2 rounded-lg bg-slate-950 border border-slate-800 ${item.color}`}>
+                <Icon className="h-4 w-4" aria-hidden="true" />
+              </div>
+              <div className="min-w-0">
+                <p className="text-[11px] text-slate-400 truncate">{item.label}</p>
+                <p className="text-base font-bold text-slate-100">{item.value}</p>
+              </div>
+            </div>
+          )
+        })}
+      </div>
+
+      {/* Recharts Analytics Charts (100% real data) */}
+      <DashboardCharts stats={stats} isLoading={isLoading} />
 
       {/* Two Column Grid: Popular Documents & Recent Users */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -319,7 +371,7 @@ export default function AdminDashboardPage() {
                 Documents les Plus Populaires
               </CardTitle>
               <CardDescription className="text-xs text-slate-400">
-                Top des ressources les plus téléchargées par les étudiants
+                Classement réel issu de la table documents
               </CardDescription>
             </div>
             <Button
@@ -329,19 +381,19 @@ export default function AdminDashboardPage() {
               className="text-xs text-sky-400 hover:bg-slate-800 hover:text-sky-300"
             >
               <Link href={`/${locale}/resources`}>
-                Voir tout <ArrowUpRight className="ml-1 h-3.5 w-3.5" aria-hidden="true" />
+                Voir tout <ArrowUpRight className="ms-1 h-3.5 w-3.5" aria-hidden="true" />
               </Link>
             </Button>
           </CardHeader>
           <CardContent className="p-0">
             <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs">
+              <table className="w-full text-start text-xs">
                 <thead className="bg-slate-950/60 text-slate-400 uppercase tracking-wider text-[11px] border-y border-slate-800">
                   <tr>
-                    <th className="py-2.5 px-4 font-semibold">Titre du document</th>
-                    <th className="py-2.5 px-3 font-semibold">Format</th>
-                    <th className="py-2.5 px-3 font-semibold">Source</th>
-                    <th className="py-2.5 px-3 font-semibold text-right">Téléchargements</th>
+                    <th className="py-2.5 px-4 font-semibold text-start">Titre du document</th>
+                    <th className="py-2.5 px-3 font-semibold text-start">Catégorie</th>
+                    <th className="py-2.5 px-3 font-semibold text-start">Source</th>
+                    <th className="py-2.5 px-3 font-semibold text-end">Téléchargements</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-800/60">
@@ -356,26 +408,15 @@ export default function AdminDashboardPage() {
                       <tr key={doc.id} className="hover:bg-slate-800/40 transition-colors">
                         <td className="py-3 px-4">
                           <div className="flex items-center gap-2">
-                            <span className="flex h-5 w-5 items-center justify-center rounded-full bg-slate-800 text-[10px] font-bold text-slate-300">
+                            <span className="flex h-5 w-5 items-center justify-center rounded-full bg-slate-800 text-[10px] font-bold text-slate-300 shrink-0">
                               {idx + 1}
                             </span>
-                            <span className="font-medium text-slate-200 line-clamp-1 max-w-[280px]">
+                            <span className="font-medium text-slate-200 line-clamp-1 max-w-[260px]">
                               {doc.title}
                             </span>
                           </div>
                         </td>
-                        <td className="py-3 px-3">
-                          <Badge
-                            variant="outline"
-                            className="text-[10px] uppercase border-slate-700 text-slate-300"
-                          >
-                            {doc.file_type?.includes('pdf')
-                              ? 'PDF'
-                              : doc.file_type?.includes('presentation')
-                              ? 'PPTX'
-                              : 'Fichier'}
-                          </Badge>
-                        </td>
+                        <td className="py-3 px-3 text-slate-300">{doc.category_name || '—'}</td>
                         <td className="py-3 px-3">
                           <Badge
                             variant="outline"
@@ -394,8 +435,8 @@ export default function AdminDashboardPage() {
                               : 'Externe'}
                           </Badge>
                         </td>
-                        <td className="py-3 px-3 text-right font-semibold text-sky-400">
-                          {doc.download_count}
+                        <td className="py-3 px-3 text-end font-semibold text-sky-400">
+                          {doc.download_count.toLocaleString('fr-FR')}
                         </td>
                       </tr>
                     ))
@@ -414,7 +455,7 @@ export default function AdminDashboardPage() {
                 Derniers Inscrits
               </CardTitle>
               <CardDescription className="text-xs text-slate-400">
-                Utilisateurs récents sur la plateforme
+                Comptes enregistrés dans Supabase
               </CardDescription>
             </div>
             <Button
@@ -477,7 +518,7 @@ export default function AdminDashboardPage() {
               Journal d&apos;Activité Récente
             </CardTitle>
             <CardDescription className="text-xs text-slate-400">
-              10 dernières actions enregistrées sur la console
+              10 dernières opérations enregistrées dans activity_logs
             </CardDescription>
           </div>
           <Button
@@ -487,7 +528,7 @@ export default function AdminDashboardPage() {
             className="text-xs text-sky-400 hover:bg-slate-800 hover:text-sky-300"
           >
             <Link href={`/${locale}/logs`}>
-              Historique complet <ArrowUpRight className="ml-1 h-3.5 w-3.5" aria-hidden="true" />
+              Historique complet <ArrowUpRight className="ms-1 h-3.5 w-3.5" aria-hidden="true" />
             </Link>
           </Button>
         </CardHeader>
@@ -498,7 +539,7 @@ export default function AdminDashboardPage() {
             </p>
           ) : (
             <div className="divide-y divide-slate-800/80">
-              {(stats.recentActivity as ApiActivityItem[]).map((log) => (
+              {stats.recentActivity.map((log) => (
                 <div key={log.id} className="py-2.5 flex items-center justify-between gap-4">
                   <div className="flex items-center gap-3 min-w-0">
                     <div className="flex-shrink-0">{getActionBadge(log.action)}</div>
@@ -508,7 +549,7 @@ export default function AdminDashboardPage() {
                           <>
                             Ressource :{' '}
                             <span className="font-semibold text-white">
-                              {(log.metadata as { title: string }).title}
+                              {String((log.metadata as { title?: unknown }).title || '')}
                             </span>
                           </>
                         ) : (
@@ -517,7 +558,7 @@ export default function AdminDashboardPage() {
                       </p>
                       <p className="text-[11px] text-slate-400">
                         {log.ip_address ? `IP: ${log.ip_address} • ` : ''}
-                        {log.user_name || log.user_email || (log.user_id === 'usr-admin-1' ? 'Administrateur' : 'Utilisateur')}
+                        {log.user_name || log.user_email || 'Système'}
                       </p>
                     </div>
                   </div>
@@ -526,7 +567,7 @@ export default function AdminDashboardPage() {
                     className="flex items-center text-[11px] text-slate-400 flex-shrink-0"
                     suppressHydrationWarning
                   >
-                    <Clock className="mr-1 h-3 w-3 text-slate-500" aria-hidden="true" />
+                    <Clock className="me-1 h-3 w-3 text-slate-500" aria-hidden="true" />
                     {new Date(log.created_at).toLocaleTimeString('fr-FR', {
                       hour: '2-digit',
                       minute: '2-digit',

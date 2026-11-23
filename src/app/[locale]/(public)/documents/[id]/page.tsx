@@ -25,16 +25,8 @@ import { formatBytes, formatDate } from '@/lib/utils'
 import { isSafeHttpUrl } from '@/lib/security'
 import { useAuth } from '@/hooks/useAuth'
 import { useFavorites } from '@/hooks/useFavorites'
+import { getCategoryPublicHref } from '@/lib/categories'
 import { toast } from 'sonner'
-
-const FORMATION_SLUGS = new Set([
-  'bg-s1-s2',
-  'geologie-s3-s4',
-  'geosciences-s5-s6',
-  'geomine',
-  'master1',
-  'master2',
-])
 
 export default function DocumentDetailPage() {
   const params = useParams()
@@ -60,6 +52,7 @@ export default function DocumentDetailPage() {
       setIsLoading(true)
       try {
         const res = await fetch(`/api/documents/${encodeURIComponent(id)}`, {
+          cache: 'no-store',
           signal: controller.signal,
         })
         const data = await res.json()
@@ -210,18 +203,8 @@ export default function DocumentDetailPage() {
 
   const favorited = isFavorite(document.id)
   const categorySlug = document.category?.slug || ''
-  const CATEGORY_SLUG_ROUTES: Record<string, string> = {
-    'ecole-terrain': '/ecole-de-terrain',
-    'geoformation-qgis': '/geoformation/qgis',
-    'geoformation-arcgis': '/geoformation/arcgis',
-    'geoformation-envi': '/geoformation/envi',
-  }
   const categoryHref = categorySlug
-    ? FORMATION_SLUGS.has(categorySlug)
-      ? `${prefix}/formations/${categorySlug}`
-      : CATEGORY_SLUG_ROUTES[categorySlug]
-        ? `${prefix}${CATEGORY_SLUG_ROUTES[categorySlug]}`
-        : `${prefix}/${categorySlug}`
+    ? getCategoryPublicHref(categorySlug, prefix)
     : prefix || '/'
 
   return (

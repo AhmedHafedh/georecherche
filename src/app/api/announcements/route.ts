@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
 import { createClient, isSupabaseConfigured } from '@/lib/supabase/server'
 import { getAuthContext } from '@/lib/auth'
@@ -9,6 +10,7 @@ import {
   mapSupabaseError,
   getClientIp,
 } from '@/lib/security'
+import { NO_CACHE_HEADERS } from '@/lib/categories'
 
 export const dynamic = 'force-dynamic'
 
@@ -77,7 +79,7 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ success: false, error: mapped.message }, { status: mapped.status })
     }
 
-    return NextResponse.json({ success: true, data: data || [] })
+    return NextResponse.json({ success: true, data: data || [] }, { headers: NO_CACHE_HEADERS })
   } catch (err) {
     console.error('Announcements GET error:', err)
     return NextResponse.json({ success: false, error: 'Internal server error' }, { status: 500 })
@@ -154,7 +156,11 @@ export async function POST(request: NextRequest) {
       })
     } catch {}
 
-    return NextResponse.json({ success: true, data: announcement }, { status: 201 })
+    try {
+      revalidatePath('/', 'layout')
+    } catch {}
+
+    return NextResponse.json({ success: true, data: announcement }, { status: 201, headers: NO_CACHE_HEADERS })
   } catch (err) {
     console.error('Announcements POST error:', err)
     return NextResponse.json({ success: false, error: 'Internal server error' }, { status: 500 })
@@ -243,7 +249,11 @@ export async function PUT(request: NextRequest) {
       })
     } catch {}
 
-    return NextResponse.json({ success: true, data: announcement })
+    try {
+      revalidatePath('/', 'layout')
+    } catch {}
+
+    return NextResponse.json({ success: true, data: announcement }, { headers: NO_CACHE_HEADERS })
   } catch (err) {
     console.error('Announcements PUT error:', err)
     return NextResponse.json({ success: false, error: 'Internal server error' }, { status: 500 })
@@ -305,7 +315,14 @@ export async function DELETE(request: NextRequest) {
       })
     } catch {}
 
-    return NextResponse.json({ success: true, message: 'Annonce supprimée avec succès' })
+    try {
+      revalidatePath('/', 'layout')
+    } catch {}
+
+    return NextResponse.json(
+      { success: true, message: 'Annonce supprimée avec succès' },
+      { headers: NO_CACHE_HEADERS }
+    )
   } catch (err) {
     console.error('Announcements DELETE error:', err)
     return NextResponse.json({ success: false, error: 'Internal server error' }, { status: 500 })

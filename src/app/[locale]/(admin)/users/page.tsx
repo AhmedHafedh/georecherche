@@ -35,8 +35,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
-import { adminStore } from '@/lib/admin-data'
-import { isSupabaseConfiguredClient } from '@/lib/supabase/client'
+import { emitAdminDataChanged } from '@/lib/admin-data'
 import { formatDate } from '@/lib/utils'
 import { Profile } from '@/types/database'
 
@@ -49,11 +48,10 @@ interface UserSummary {
 export default function AdminUsersPage() {
   const params = useParams()
   const locale = (params?.locale as string) || 'fr'
-  const useSupabase = isSupabaseConfiguredClient()
 
-  const [users, setUsers] = useState<Profile[]>(() => (useSupabase ? [] : adminStore.getUsers()))
+  const [users, setUsers] = useState<Profile[]>([])
   const [summary, setSummary] = useState<UserSummary | null>(null)
-  const [isLoading, setIsLoading] = useState<boolean>(useSupabase)
+  const [isLoading, setIsLoading] = useState<boolean>(true)
   const [isRefreshing, setIsRefreshing] = useState<boolean>(false)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
   const [updatingUserId, setUpdatingUserId] = useState<string | null>(null)
@@ -66,13 +64,6 @@ export default function AdminUsersPage() {
 
   const fetchUsers = useCallback(
     async (options?: { silent?: boolean }) => {
-      if (!useSupabase) {
-        setUsers(adminStore.getUsers())
-        setIsLoading(false)
-        setIsRefreshing(false)
-        return
-      }
-
       if (options?.silent) {
         setIsRefreshing(true)
       } else {
@@ -122,35 +113,24 @@ export default function AdminUsersPage() {
         setIsRefreshing(false)
       }
     },
-    [useSupabase, roleFilter, statusFilter, search]
+    [roleFilter, statusFilter, search]
   )
 
   useEffect(() => {
-    if (!useSupabase) return
     const timer = setTimeout(() => {
       fetchUsers()
     }, search ? 250 : 0)
     return () => clearTimeout(timer)
-  }, [fetchUsers, useSupabase, search])
+  }, [fetchUsers, search])
 
   const handleToggleStatus = async (user: Profile) => {
-    if (!useSupabase) {
-      const updated = adminStore.toggleUserStatus(user.id)
-      setUsers(adminStore.getUsers())
-      if (updated?.is_active) {
-        toast.success(`Compte réactivé pour ${user.full_name || user.email}`)
-      } else {
-        toast.warning(`Compte suspendu pour ${user.full_name || user.email}`)
-      }
-      return
-    }
-
     setUpdatingUserId(user.id)
     try {
       const nextActive = !user.is_active
       const res = await fetch('/api/admin/users', {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
+        cache: 'no-store',
         body: JSON.stringify({ id: user.id, is_active: nextActive }),
       })
       const json = await res.json().catch(() => ({}))
@@ -171,6 +151,7 @@ export default function AdminUsersPage() {
             }
           : prev
       )
+      emitAdminDataChanged('users')
 
       if (updated.is_active) {
         toast.success(`Compte réactivé pour ${user.full_name || user.email}`)
@@ -185,23 +166,13 @@ export default function AdminUsersPage() {
   }
 
   const handleToggleRole = async (user: Profile) => {
-    if (!useSupabase) {
-      const updated = adminStore.toggleUserRole(user.id)
-      setUsers(adminStore.getUsers())
-      toast.success(
-        updated?.role === 'admin'
-          ? `${user.full_name || user.email} est désormais Administrateur`
-          : `Droits administrateur retirés pour ${user.full_name || user.email}`
-      )
-      return
-    }
-
     setUpdatingUserId(user.id)
     try {
       const nextRole = user.role === 'admin' ? 'student' : 'admin'
       const res = await fetch('/api/admin/users', {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
+        cache: 'no-store',
         body: JSON.stringify({ id: user.id, role: nextRole }),
       })
       const json = await res.json().catch(() => ({}))
@@ -223,6 +194,7 @@ export default function AdminUsersPage() {
             }
           : prev
       )
+      emitAdminDataChanged('users')
 
       toast.success(
         updated.role === 'admin'
@@ -236,24 +208,7 @@ export default function AdminUsersPage() {
     }
   }
 
-  const filteredUsers = useSupabase
-    ? users
-    : users.filter((user) => {
-        const q = search.toLowerCase()
-        const matchesSearch =
-          search === '' ||
-          (user.full_name && user.full_name.toLowerCase().includes(q)) ||
-          user.email.toLowerCase().includes(q) ||
-          (user.university && user.university.toLowerCase().includes(q))
-
-        if (!matchesSearch) return false
-        if (roleFilter !== 'all' && user.role !== roleFilter) return false
-        if (statusFilter !== 'all') {
-          const isActive = statusFilter === 'active'
-          if (user.is_active !== isActive) return false
-        }
-        return true
-      })
+  const filteredUsers = users
 
   const totalStudents = summary ? summary.totalStudents : users.filter((u) => u.role === 'student').length
   const totalAdmins = summary ? summary.totalAdmins : users.filter((u) => u.role === 'admin').length

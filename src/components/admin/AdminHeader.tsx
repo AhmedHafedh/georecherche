@@ -11,6 +11,7 @@ import {
 } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { isSupabaseConfiguredClient } from '@/lib/supabase/client'
 
 interface AdminHeaderProps {
   locale: string
@@ -19,6 +20,7 @@ interface AdminHeaderProps {
 export function AdminHeader({ locale }: AdminHeaderProps) {
   const pathname = usePathname() || '/dashboard'
   const isAr = locale === 'ar'
+  const dbConfigured = isSupabaseConfiguredClient()
   const normalizedPath = pathname.replace(/^\/(fr|ar)(?=\/|$)/, '') || '/dashboard'
   const otherPathname = isAr ? normalizedPath : `/ar${normalizedPath}`
 
@@ -46,10 +48,23 @@ export function AdminHeader({ locale }: AdminHeaderProps) {
         </h1>
         <Badge
           variant="outline"
-          className="hidden sm:inline-flex shrink-0 border-slate-700 bg-slate-900 text-[10px] text-slate-300"
+          className={`hidden sm:inline-flex shrink-0 text-[10px] ${
+            dbConfigured
+              ? 'border-slate-700 bg-slate-900 text-slate-300'
+              : 'border-red-800 bg-red-950/60 text-red-300'
+          }`}
         >
-          <Database className="h-2.5 w-2.5 me-1 text-emerald-400" aria-hidden="true" />
-          {isAr ? 'Supabase متصل' : 'Supabase Connecté'}
+          <Database
+            className={`h-2.5 w-2.5 me-1 ${dbConfigured ? 'text-emerald-400' : 'text-red-400'}`}
+            aria-hidden="true"
+          />
+          {dbConfigured
+            ? isAr
+              ? 'Supabase متصل'
+              : 'Supabase Connecté'
+            : isAr
+            ? 'قاعدة البيانات غير مهيأة'
+            : 'Base non configurée'}
         </Badge>
       </div>
 

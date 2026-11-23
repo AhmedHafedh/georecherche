@@ -10,19 +10,23 @@ import {
   getClientIp,
   checkRateLimit,
 } from '@/lib/security'
+import { NO_CACHE_HEADERS, resolveCanonicalCategorySlug } from '@/lib/categories'
 
 export const dynamic = 'force-dynamic'
 
 function emptySearchResponse(page: number, limit: number, q: string) {
-  return NextResponse.json({
-    success: true,
-    data: [],
-    total: 0,
-    page,
-    pageSize: limit,
-    totalPages: 0,
-    query: q,
-  })
+  return NextResponse.json(
+    {
+      success: true,
+      data: [],
+      total: 0,
+      page,
+      pageSize: limit,
+      totalPages: 0,
+      query: q,
+    },
+    { headers: NO_CACHE_HEADERS }
+  )
 }
 
 export async function GET(request: NextRequest) {
@@ -65,16 +69,17 @@ export async function GET(request: NextRequest) {
     const supabase = await createClient()
     const ctx = await getAuthContext()
 
-    // Resolve optional category filter
+    // Resolve optional category filter (with canonical slug alias normalization)
     let resolvedCategoryId: string | null = null
     if (category) {
       if (isUuid(category)) {
         resolvedCategoryId = category
       } else {
+        const canonicalSlug = resolveCanonicalCategorySlug(category)
         const { data: cat } = await supabase
           .from('categories')
           .select('id')
-          .eq('slug', category)
+          .eq('slug', canonicalSlug)
           .maybeSingle()
 
         if (!cat) {
@@ -233,15 +238,18 @@ export async function GET(request: NextRequest) {
       } catch {}
     }
 
-    return NextResponse.json({
-      success: true,
-      data: maskedData,
-      total,
-      page,
-      pageSize: limit,
-      totalPages,
-      query: rawQ,
-    })
+    return NextResponse.json(
+      {
+        success: true,
+        data: maskedData,
+        total,
+        page,
+        pageSize: limit,
+        totalPages,
+        query: rawQ,
+      },
+      { headers: NO_CACHE_HEADERS }
+    )
   } catch (err) {
     console.error('Search route error:', err)
     return NextResponse.json({ success: false, error: 'Internal server error' }, { status: 500 })

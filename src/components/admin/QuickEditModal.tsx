@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useMemo } from 'react'
 import {
   Dialog,
   DialogContent,
@@ -12,7 +12,6 @@ import {
 import { Button } from '@/components/ui/button'
 import { Edit3, CheckCircle2, Tag, Sparkles } from 'lucide-react'
 import { toast } from 'sonner'
-import { adminStore } from '@/lib/admin-data'
 import { Document, DocumentStatus, Category } from '@/types/database'
 
 interface QuickEditModalProps {
@@ -30,8 +29,7 @@ export function QuickEditModal({
   onSuccess,
   categories: propCategories,
 }: QuickEditModalProps) {
-  const categories =
-    propCategories && propCategories.length > 0 ? propCategories : adminStore.getCategories()
+  const categories = useMemo(() => propCategories ?? [], [propCategories])
 
   const [title, setTitle] = useState('')
   const [titleAr, setTitleAr] = useState('')
@@ -67,44 +65,33 @@ export function QuickEditModal({
       const payload = {
         title,
         title_ar: titleAr || null,
-        category_id: categoryId,
+        category_id: categoryId || null,
         status,
         tags: tagsArray,
         is_featured: isFeatured,
       }
 
-      let updated: Document | null = null
+      const res = await fetch(`/api/documents/${encodeURIComponent(document.id)}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        cache: 'no-store',
+        body: JSON.stringify(payload),
+      })
+      const json = await res.json().catch(() => ({}))
 
-      // Attempt real API persistence first
-      try {
-        const res = await fetch(`/api/documents/${encodeURIComponent(document.id)}`, {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload),
+      if (!res.ok || !json?.success || !json.data) {
+        toast.error('Échec de la mise à jour', {
+          description: json?.error || `Erreur serveur (HTTP ${res.status})`,
         })
-        if (res.ok) {
-          const json = await res.json()
-          if (json?.success && json.data) {
-            updated = json.data as Document
-          }
-        }
-      } catch {
-        // Fallback to local adminStore below when Supabase is not configured
+        return
       }
 
-      if (!updated) {
-        updated = adminStore.updateDocument(document.id, payload)
-      }
-
-      if (updated) {
-        toast.success('Modifications enregistrées !', {
-          description: `"${updated.title}" a été mis à jour.`,
-        })
-        onSuccess(updated)
-        onClose()
-      } else {
-        toast.error('Erreur lors de la mise à jour.')
-      }
+      const updated = json.data as Document
+      toast.success('Modifications enregistrées !', {
+        description: `"${updated.title}" a été mis à jour dans la base de données.`,
+      })
+      onSuccess(updated)
+      onClose()
     } catch {
       toast.error('Une erreur est survenue.')
     } finally {

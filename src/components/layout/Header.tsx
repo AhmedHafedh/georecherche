@@ -43,6 +43,12 @@ import {
 import { useTheme } from '@/components/providers/ThemeProvider'
 import { SearchBar } from '@/components/search/SearchBar'
 import { useAuth } from '@/hooks/useAuth'
+import { useCategories } from '@/hooks/useCategories'
+import {
+  FORMATION_CATEGORY_SLUGS,
+  getCategoryPublicHref,
+  getFormationBadgeCode,
+} from '@/lib/categories'
 
 interface HeaderUser {
   id: string
@@ -61,6 +67,7 @@ export function Header({ user: propUser }: HeaderProps) {
   const router = useRouter()
   const { theme, setTheme } = useTheme()
   const { user: authUser, profile, signOut } = useAuth()
+  const { categories: liveCategories } = useCategories()
 
   const [mobileMenuOpen, setMobileMenuOpen] = React.useState(false)
   const [formationsOpen, setFormationsOpen] = React.useState(false)
@@ -118,87 +125,76 @@ export function Header({ user: propUser }: HeaderProps) {
     router.refresh()
   }
 
-  // Cursus LMD items
-  const formationItems = [
-    {
-      href: `/${locale}/formations/bg-s1-s2`,
-      code: 'L1',
-      label: isAr ? 'بيولوجيا جيولوجيا (S1-S2)' : 'Licence 1 — BG (S1-S2)',
-      desc: isAr ? 'الجذع المشترك لعلوم الأرض' : 'Tronc commun Licence 1 Sciences de la Terre',
-      badgeColor: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300',
-    },
-    {
-      href: `/${locale}/formations/geologie-s3-s4`,
-      code: 'L2',
-      label: isAr ? 'الجيولوجيا الأساسية (S3-S4)' : 'Licence 2 — Géologie Fondamentale',
-      desc: isAr ? 'علم الصخور، الطبقات والجيوديناميكا' : 'Pétrologie sédimentaire, stratigraphie & magmatisme',
-      badgeColor: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300',
-    },
-    {
-      href: `/${locale}/formations/geosciences-s5-s6`,
-      code: 'L3',
-      label: isAr ? 'الجيوعلوم والبيئة (S5-S6)' : 'Licence 3 — Géosciences & Environnement',
-      desc: isAr ? 'الجيوفيزياء، الهيدروجيولوجيا والتكتونيات' : 'Hydrogéologie, géophysique de sub-surface & risques',
-      badgeColor: 'bg-sky-100 text-sky-800 dark:bg-sky-950 dark:text-sky-300',
-    },
-    {
-      href: `/${locale}/formations/geomine`,
-      code: 'L3',
-      label: isAr ? 'جيولوجيا المناجم (S5-S6)' : 'Licence 3 — Géomine (Génie Minier)',
-      desc: isAr ? 'دراسة المكامن والاستكشاف المنجمي' : 'Gîtologie métallifère, exploration & droit minier',
-      badgeColor: 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300',
-    },
-    {
-      href: `/${locale}/formations/master1`,
-      code: 'M1',
-      label: isAr ? 'ماستر 1 جيولوجيا تطبيقية' : 'Master 1 — Géologie Appliquée & Bassins',
-      desc: isAr ? 'الأحواض الرسوبية والنفط والتعدين' : 'Modélisation de bassins & métallogénie avancée',
-      badgeColor: 'bg-indigo-100 text-indigo-800 dark:bg-indigo-950 dark:text-indigo-300',
-    },
-    {
-      href: `/${locale}/formations/master2`,
-      code: 'M2',
-      label: isAr ? 'ماستر 2 جيوعلوم وبحث' : 'Master 2 — Recherche & Métallogénie',
-      desc: isAr ? 'مشاريع التخرج والتحضير للدكتوراه' : 'Spécialisations de recherche & thèses de doctorat',
-      badgeColor: 'bg-purple-100 text-purple-800 dark:bg-purple-950 dark:text-purple-300',
-    },
-  ]
+  const localePrefix = isAr ? '/ar' : ''
 
-  // Documentary resources items
-  const resourceItems = [
-    {
-      href: `/${locale}/livres`,
-      icon: BookOpen,
-      label: isAr ? 'الكتب والمراجع' : 'Livres & Manuels',
-      desc: isAr ? 'أكثر من 34 مرجعاً أكاديمياً' : 'Ouvrages fondamentaux en géologie & minéralogie',
-      badge: isAr ? '34 كتاباً' : '34 docs',
-      color: 'text-blue-600 bg-blue-50 dark:bg-blue-950/60 dark:text-blue-400',
-    },
-    {
-      href: `/${locale}/cartes`,
-      icon: MapPin,
-      label: isAr ? 'الخرائط الجيولوجية' : 'Cartes Géologiques',
-      desc: isAr ? 'خرائط ومقاطع عالية الدقة' : 'Cartes 1/200 000 (Aleg, Akjoujt, Reguibat)',
-      badge: isAr ? '18 خريطة' : '18 cartes',
-      color: 'text-emerald-600 bg-emerald-50 dark:bg-emerald-950/60 dark:text-emerald-400',
-    },
-    {
-      href: `/${locale}/ppt`,
-      icon: Presentation,
-      label: isAr ? 'عروض المحاضرات' : 'Diaporamas PPT',
-      desc: isAr ? 'عروض دراسية كاملة ومصورة' : 'Présentations officielles de cours & séminaires',
-      badge: isAr ? '37 عرضاً' : '37 PPT',
-      color: 'text-orange-600 bg-orange-50 dark:bg-orange-950/60 dark:text-orange-400',
-    },
-    {
-      href: `/${locale}/recherches`,
-      icon: FileText,
-      label: isAr ? 'البحوث والرسائل' : 'Recherches & Thèses',
-      desc: isAr ? 'أطروحات الماستر ومذكرات التخرج' : 'Mémoires d’ingénieurs, PFE & thèses de doctorat',
-      badge: isAr ? '24 أطروحة' : '24 thèses',
-      color: 'text-sky-600 bg-sky-50 dark:bg-sky-950/60 dark:text-sky-400',
-    },
-  ]
+  // Dynamic LMD formation categories from centralized DB
+  const formationItems = React.useMemo(() => {
+    const badgeColorForCode = (code: string, slug: string) => {
+      if (code === 'L1' || code === 'L2') {
+        return 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
+      }
+      if (slug === 'geomine') {
+        return 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300'
+      }
+      if (code === 'L3') {
+        return 'bg-sky-100 text-sky-800 dark:bg-sky-950 dark:text-sky-300'
+      }
+      if (code === 'M1') {
+        return 'bg-indigo-100 text-indigo-800 dark:bg-indigo-950 dark:text-indigo-300'
+      }
+      return 'bg-purple-100 text-purple-800 dark:bg-purple-950 dark:text-purple-300'
+    }
+
+    return liveCategories
+      .filter((cat) => FORMATION_CATEGORY_SLUGS.has(cat.slug))
+      .map((cat) => {
+        const code = getFormationBadgeCode(cat.slug)
+        return {
+          href: getCategoryPublicHref(cat.slug, localePrefix),
+          code,
+          label: isAr ? cat.name_ar || cat.name_fr : cat.name_fr,
+          desc: isAr
+            ? cat.description_ar || cat.description_fr || ''
+            : cat.description_fr || cat.description_ar || '',
+          badgeColor: badgeColorForCode(code, cat.slug),
+        }
+      })
+  }, [liveCategories, isAr, localePrefix])
+
+  // Dynamic non-formation resource categories from centralized DB (includes custom categories added by admin!)
+  const resourceItems = React.useMemo(() => {
+    const excludedTopNav = new Set(['ecole-terrain', 'geoformation'])
+    const iconForSlug = (slug: string) => {
+      if (slug === 'livres') return BookOpen
+      if (slug === 'cartes') return MapPin
+      if (slug === 'fichiers-ppt') return Presentation
+      return FileText
+    }
+    const colorForSlug = (slug: string) => {
+      if (slug === 'livres') return 'text-blue-600 bg-blue-50 dark:bg-blue-950/60 dark:text-blue-400'
+      if (slug === 'cartes')
+        return 'text-emerald-600 bg-emerald-50 dark:bg-emerald-950/60 dark:text-emerald-400'
+      if (slug === 'fichiers-ppt')
+        return 'text-orange-600 bg-orange-50 dark:bg-orange-950/60 dark:text-orange-400'
+      return 'text-sky-600 bg-sky-50 dark:bg-sky-950/60 dark:text-sky-400'
+    }
+
+    return liveCategories
+      .filter((cat) => !FORMATION_CATEGORY_SLUGS.has(cat.slug) && !excludedTopNav.has(cat.slug))
+      .map((cat) => {
+        const count = Number(cat.document_count ?? 0)
+        return {
+          href: getCategoryPublicHref(cat.slug, localePrefix),
+          icon: iconForSlug(cat.slug),
+          label: isAr ? cat.name_ar || cat.name_fr : cat.name_fr,
+          desc: isAr
+            ? cat.description_ar || cat.description_fr || ''
+            : cat.description_fr || cat.description_ar || '',
+          badge: isAr ? `${count} مستند` : `${count} doc(s)`,
+          color: colorForSlug(cat.slug),
+        }
+      })
+  }, [liveCategories, isAr, localePrefix])
 
   const isHomeActive = normalizedPath === '/'
   const isFormationsActive = normalizedPath.startsWith('/formations')

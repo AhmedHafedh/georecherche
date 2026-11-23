@@ -4,23 +4,31 @@ import * as React from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import {
-  Compass,
   MapPin,
   Mail,
-  Phone,
-  BookOpen,
   GraduationCap,
   Layers,
   Shield,
-  FileText,
-  ExternalLink,
-  Heart,
 } from 'lucide-react'
+import { useCategories } from '@/hooks/useCategories'
+import { FORMATION_CATEGORY_SLUGS, getCategoryPublicHref } from '@/lib/categories'
 
 export function Footer() {
   const pathname = usePathname()
   const isAr = pathname?.startsWith('/ar')
   const locale = isAr ? 'ar' : 'fr'
+  const prefix = isAr ? '/ar' : ''
+  const { categories } = useCategories()
+
+  const formationCats = React.useMemo(
+    () => categories.filter((c) => FORMATION_CATEGORY_SLUGS.has(c.slug)),
+    [categories]
+  )
+
+  const resourceCats = React.useMemo(
+    () => categories.filter((c) => !FORMATION_CATEGORY_SLUGS.has(c.slug)).slice(0, 8),
+    [categories]
+  )
 
   return (
     <footer className="w-full border-t border-border bg-slate-950 text-slate-200">
@@ -80,54 +88,16 @@ export function Footer() {
               <span>{isAr ? 'المسارات الأكاديمية' : 'Formations LMD'}</span>
             </h3>
             <ul className="space-y-2.5 text-sm text-slate-400">
-              <li>
-                <Link
-                  href={`/${locale}/formations/bg-s1-s2`}
-                  className="hover:text-white transition-colors"
-                >
-                  {isAr ? 'بيولوجيا جيولوجيا (S1-S2)' : 'Licence 1 - BG (S1-S2)'}
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href={`/${locale}/formations/geologie-s3-s4`}
-                  className="hover:text-white transition-colors"
-                >
-                  {isAr ? 'الجيولوجيا العامة (S3-S4)' : 'Licence 2 - Géologie'}
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href={`/${locale}/formations/geosciences-s5-s6`}
-                  className="hover:text-white transition-colors"
-                >
-                  {isAr ? 'الجيوعلوم والبيئة (S5-S6)' : 'Licence 3 - Géosciences'}
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href={`/${locale}/formations/geomine`}
-                  className="hover:text-white transition-colors"
-                >
-                  {isAr ? 'جيولوجيا المناجم (S5-S6)' : 'Licence 3 - Géomine'}
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href={`/${locale}/formations/master1`}
-                  className="hover:text-white transition-colors"
-                >
-                  {isAr ? 'ماستر 1 جيولوجيا تطبيقية' : 'Master 1 Géologie'}
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href={`/${locale}/formations/master2`}
-                  className="hover:text-white transition-colors"
-                >
-                  {isAr ? 'ماستر 2 بحوث وميتالوجينيا' : 'Master 2 Recherche'}
-                </Link>
-              </li>
+              {formationCats.map((cat) => (
+                <li key={cat.id}>
+                  <Link
+                    href={getCategoryPublicHref(cat.slug, prefix)}
+                    className="hover:text-white transition-colors"
+                  >
+                    {isAr ? cat.name_ar || cat.name_fr : cat.name_fr}
+                  </Link>
+                </li>
+              ))}
             </ul>
           </div>
 
@@ -138,36 +108,16 @@ export function Footer() {
               <span>{isAr ? 'المكتبة والوسائط' : 'Ressources'}</span>
             </h3>
             <ul className="space-y-2.5 text-sm text-slate-400">
-              <li>
-                <Link href={`/${locale}/livres`} className="hover:text-white transition-colors">
-                  {isAr ? 'كتب ومراجع جيولوجية' : 'Ouvrages & Manuels'}
-                </Link>
-              </li>
-              <li>
-                <Link href={`/${locale}/cartes`} className="hover:text-white transition-colors">
-                  {isAr ? 'خرائط موريتانيا الجيولوجية' : 'Cartes Géologiques'}
-                </Link>
-              </li>
-              <li>
-                <Link href={`/${locale}/ppt`} className="hover:text-white transition-colors">
-                  {isAr ? 'عروض المحاضرات PPT' : 'Diaporamas PPT'}
-                </Link>
-              </li>
-              <li>
-                <Link href={`/${locale}/recherches`} className="hover:text-white transition-colors">
-                  {isAr ? 'أطروحات ورسائل التخرج' : 'Mémoires & Thèses'}
-                </Link>
-              </li>
-              <li>
-                <Link href={`/${locale}/terrain`} className="hover:text-white transition-colors">
-                  {isAr ? 'تقارير المدرسة الحقلية' : 'École de Terrain'}
-                </Link>
-              </li>
-              <li>
-                <Link href={`/${locale}/geoformation`} className="hover:text-white transition-colors">
-                  {isAr ? 'دورات QGIS و ArcGIS' : 'Formations SIG & Télédétection'}
-                </Link>
-              </li>
+              {resourceCats.map((cat) => (
+                <li key={cat.id}>
+                  <Link
+                    href={getCategoryPublicHref(cat.slug, prefix)}
+                    className="hover:text-white transition-colors"
+                  >
+                    {isAr ? cat.name_ar || cat.name_fr : cat.name_fr}
+                  </Link>
+                </li>
+              ))}
             </ul>
           </div>
 

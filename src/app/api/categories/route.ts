@@ -1,31 +1,33 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
 import { createClient, isSupabaseConfigured } from '@/lib/supabase/server'
 import { getAuthContext } from '@/lib/auth'
 import { isUuid, safeJsonBody, mapSupabaseError, getClientIp } from '@/lib/security'
+import { NO_CACHE_HEADERS, resolveCanonicalCategorySlug } from '@/lib/categories'
 
 export const dynamic = 'force-dynamic'
 
 const createCategorySchema = z.object({
-  name_fr: z.string().trim().min(1, 'French name is required').max(150),
+  name_fr: z.string().trim().min(1, 'Le nom en français est requis').max(150),
   name_ar: z.string().trim().max(150).optional(),
   slug: z
     .string()
     .trim()
-    .min(1, 'Slug is required')
+    .min(1, 'Le slug est requis')
     .max(100)
-    .regex(/^[a-z0-9-]+$/i, 'Invalid slug format'),
+    .regex(/^[a-z0-9-]+$/i, 'Format de slug invalide (lettres, chiffres et tirets uniquement)'),
   description_fr: z.string().trim().max(1000).nullable().optional(),
   description_ar: z.string().trim().max(1000).nullable().optional(),
   icon: z.string().trim().max(60).nullable().optional(),
   color: z.string().trim().max(40).nullable().optional(),
-  parent_id: z.string().refine(isUuid, 'Invalid parent_id UUID').nullable().optional(),
+  parent_id: z.string().refine(isUuid, 'Identifiant parent invalide').nullable().optional(),
   sort_order: z.coerce.number().int().min(0).max(10000).default(0),
   is_active: z.boolean().default(true),
 })
 
 const updateCategorySchema = z.object({
-  id: z.string().refine(isUuid, 'Invalid category ID'),
+  id: z.string().refine(isUuid, 'Identifiant de catégorie invalide'),
   name_fr: z.string().trim().min(1).max(150).optional(),
   name_ar: z.string().trim().min(1).max(150).optional(),
   slug: z
@@ -33,26 +35,40 @@ const updateCategorySchema = z.object({
     .trim()
     .min(1)
     .max(100)
-    .regex(/^[a-z0-9-]+$/i, 'Invalid slug format')
+    .regex(/^[a-z0-9-]+$/i, 'Format de slug invalide (lettres, chiffres et tirets uniquement)')
     .optional(),
   description_fr: z.string().trim().max(1000).nullable().optional(),
   description_ar: z.string().trim().max(1000).nullable().optional(),
   icon: z.string().trim().max(60).nullable().optional(),
   color: z.string().trim().max(40).nullable().optional(),
-  parent_id: z.string().refine(isUuid, 'Invalid parent_id UUID').nullable().optional(),
+  parent_id: z.string().refine(isUuid, 'Identifiant parent invalide').nullable().optional(),
   sort_order: z.coerce.number().int().min(0).max(10000).optional(),
   is_active: z.boolean().optional(),
 })
 
+function revalidateCategoryPages() {
+  try {
+    revalidatePath('/', 'layout')
+    revalidatePath('/fr', 'layout')
+    revalidatePath('/ar', 'layout')
+  } catch {
+    // Non-fatal outside request revalidation context
+  }
+}
+
 export async function GET(request: NextRequest) {
   try {
     if (!isSupabaseConfigured()) {
-      return NextResponse.json({ success: true, configured: false, data: [] })
+      return NextResponse.json(
+        { success: false, configured: false, error: 'Base de données Supabase non configurée', data: [], flat: [] },
+        { status: 503, headers: NO_CACHE_HEADERS }
+      )
     }
 
     const supabase = await createClient()
     const { searchParams } = new URL(request.url)
     const wantInactive = searchParams.get('includeInactive') === 'true'
+    const slugFilterRaw = searchParams.get('slug')?.trim() || null
 
     let includeInactive = false
     if (wantInactive) {
@@ -60,31 +76,60 @@ export async function GET(request: NextRequest) {
       includeInactive = ctx.isAdmin
     }
 
-    let query = supabase
+    let catQuery = supabase
       .from('categories')
-      .select('*, documents:documents(count)')
+      .select('*')
       .order('sort_order', { ascending: true })
+      .order('created_at', { ascending: true })
 
     if (!includeInactive) {
-      query = query.eq('is_active', true)
+      catQuery = catQuery.eq('is_active', true)
     }
 
-    const { data: rawCategories, error } = await query
+    if (slugFilterRaw) {
+      const canonicalSlug = resolveCanonicalCategorySlug(slugFilterRaw)
+      catQuery = catQuery.eq('slug', canonicalSlug)
+    }
+
+    // Count only non-deleted documents (and only published for public callers)
+    let docsQuery = supabase
+      .from('documents')
+      .select('category_id')
+      .eq('is_deleted', false)
+
+    if (!includeInactive) {
+      docsQuery = docsQuery.eq('status', 'published')
+    }
+
+    const [{ data: rawCategories, error }, { data: docRows, error: docsError }] = await Promise.all([
+      catQuery,
+      docsQuery,
+    ])
 
     if (error) {
       console.error('Error fetching categories:', error)
       const mapped = mapSupabaseError(error)
-      return NextResponse.json({ success: false, error: mapped.message }, { status: mapped.status })
+      return NextResponse.json(
+        { success: false, error: mapped.message },
+        { status: mapped.status, headers: NO_CACHE_HEADERS }
+      )
     }
 
-    const categoriesWithCount = (rawCategories || []).map((cat: Record<string, unknown>) => {
-      const docs = cat.documents as Array<{ count?: number }> | { count?: number } | undefined
-      const count = Array.isArray(docs) ? docs[0]?.count || 0 : docs?.count || 0
-      return {
-        ...cat,
-        document_count: count,
-      }
-    })
+    if (docsError) {
+      console.error('Error counting category documents:', docsError)
+    }
+
+    const docCounts = new Map<string, number>()
+    for (const row of docRows || []) {
+      const cid = (row as { category_id?: string | null }).category_id
+      if (!cid) continue
+      docCounts.set(cid, (docCounts.get(cid) || 0) + 1)
+    }
+
+    const categoriesWithCount = (rawCategories || []).map((cat: Record<string, unknown>) => ({
+      ...cat,
+      document_count: docCounts.get(String(cat.id)) || 0,
+    }))
 
     const categoryMap = new Map<string, Record<string, unknown> & { children: unknown[] }>()
     const rootCategories: unknown[] = []
@@ -105,14 +150,20 @@ export async function GET(request: NextRequest) {
       }
     }
 
-    return NextResponse.json({
-      success: true,
-      data: rootCategories,
-      flat: categoriesWithCount,
-    })
+    return NextResponse.json(
+      {
+        success: true,
+        data: rootCategories,
+        flat: categoriesWithCount,
+      },
+      { headers: NO_CACHE_HEADERS }
+    )
   } catch (err) {
     console.error('Categories GET error:', err)
-    return NextResponse.json({ success: false, error: 'Internal server error' }, { status: 500 })
+    return NextResponse.json(
+      { success: false, error: 'Erreur interne lors de la récupération des catégories' },
+      { status: 500, headers: NO_CACHE_HEADERS }
+    )
   }
 }
 
@@ -120,37 +171,69 @@ export async function POST(request: NextRequest) {
   try {
     const ctx = await getAuthContext()
     if (!ctx.isAuthenticated || !ctx.user) {
-      return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 })
+      return NextResponse.json(
+        { success: false, error: 'Non authentifié. Veuillez vous reconnecter.' },
+        { status: 401, headers: NO_CACHE_HEADERS }
+      )
     }
     if (!ctx.isAdmin) {
-      return NextResponse.json({ success: false, error: 'Forbidden: Admin access required' }, { status: 403 })
+      return NextResponse.json(
+        { success: false, error: 'Accès refusé : droits administrateur requis.' },
+        { status: 403, headers: NO_CACHE_HEADERS }
+      )
+    }
+    if (!isSupabaseConfigured()) {
+      return NextResponse.json(
+        { success: false, error: 'Base de données Supabase non configurée' },
+        { status: 503, headers: NO_CACHE_HEADERS }
+      )
     }
 
     const parsedBody = await safeJsonBody(request)
     if (!parsedBody.ok) {
-      return NextResponse.json({ success: false, error: parsedBody.error }, { status: 400 })
+      return NextResponse.json(
+        { success: false, error: parsedBody.error },
+        { status: 400, headers: NO_CACHE_HEADERS }
+      )
     }
 
     const parsed = createCategorySchema.safeParse(parsedBody.data)
     if (!parsed.success) {
       return NextResponse.json(
-        { success: false, error: parsed.error.issues[0]?.message || 'Invalid category payload' },
-        { status: 400 }
+        { success: false, error: parsed.error.issues[0]?.message || 'Données de catégorie invalides' },
+        { status: 400, headers: NO_CACHE_HEADERS }
       )
     }
 
     const v = parsed.data
+    const normalizedSlug = v.slug.toLowerCase()
     const supabase = await createClient()
+
+    if (v.parent_id) {
+      const { data: parentExists } = await supabase
+        .from('categories')
+        .select('id')
+        .eq('id', v.parent_id)
+        .maybeSingle()
+
+      if (!parentExists) {
+        return NextResponse.json(
+          { success: false, error: 'Catégorie parente introuvable' },
+          { status: 400, headers: NO_CACHE_HEADERS }
+        )
+      }
+    }
+
     const { data, error } = await supabase
       .from('categories')
       .insert({
         name_fr: v.name_fr,
-        name_ar: v.name_ar || v.name_fr,
-        slug: v.slug.toLowerCase(),
+        name_ar: v.name_ar && v.name_ar.length > 0 ? v.name_ar : v.name_fr,
+        slug: normalizedSlug,
         description_fr: v.description_fr ?? null,
         description_ar: v.description_ar ?? null,
         icon: v.icon || 'Folder',
-        color: v.color ?? null,
+        color: v.color ?? '#0284c7',
         parent_id: v.parent_id ?? null,
         sort_order: v.sort_order,
         is_active: v.is_active,
@@ -160,7 +243,10 @@ export async function POST(request: NextRequest) {
 
     if (error) {
       const mapped = mapSupabaseError(error)
-      return NextResponse.json({ success: false, error: mapped.message }, { status: mapped.status })
+      return NextResponse.json(
+        { success: false, error: mapped.message },
+        { status: mapped.status, headers: NO_CACHE_HEADERS }
+      )
     }
 
     try {
@@ -170,13 +256,19 @@ export async function POST(request: NextRequest) {
         resource_type: 'category',
         resource_id: data.id,
         ip_address: getClientIp(request),
+        metadata: { title: data.name_fr, slug: data.slug },
       })
     } catch {}
 
-    return NextResponse.json({ success: true, data }, { status: 201 })
+    revalidateCategoryPages()
+
+    return NextResponse.json({ success: true, data }, { status: 201, headers: NO_CACHE_HEADERS })
   } catch (err) {
     console.error('Categories POST error:', err)
-    return NextResponse.json({ success: false, error: 'Internal server error' }, { status: 500 })
+    return NextResponse.json(
+      { success: false, error: 'Erreur interne lors de la création de la catégorie' },
+      { status: 500, headers: NO_CACHE_HEADERS }
+    )
   }
 }
 
@@ -184,30 +276,45 @@ export async function PUT(request: NextRequest) {
   try {
     const ctx = await getAuthContext()
     if (!ctx.isAuthenticated || !ctx.user) {
-      return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 })
+      return NextResponse.json(
+        { success: false, error: 'Non authentifié. Veuillez vous reconnecter.' },
+        { status: 401, headers: NO_CACHE_HEADERS }
+      )
     }
     if (!ctx.isAdmin) {
-      return NextResponse.json({ success: false, error: 'Forbidden: Admin access required' }, { status: 403 })
+      return NextResponse.json(
+        { success: false, error: 'Accès refusé : droits administrateur requis.' },
+        { status: 403, headers: NO_CACHE_HEADERS }
+      )
+    }
+    if (!isSupabaseConfigured()) {
+      return NextResponse.json(
+        { success: false, error: 'Base de données Supabase non configurée' },
+        { status: 503, headers: NO_CACHE_HEADERS }
+      )
     }
 
     const parsedBody = await safeJsonBody(request)
     if (!parsedBody.ok) {
-      return NextResponse.json({ success: false, error: parsedBody.error }, { status: 400 })
+      return NextResponse.json(
+        { success: false, error: parsedBody.error },
+        { status: 400, headers: NO_CACHE_HEADERS }
+      )
     }
 
     const parsed = updateCategorySchema.safeParse(parsedBody.data)
     if (!parsed.success) {
       return NextResponse.json(
-        { success: false, error: parsed.error.issues[0]?.message || 'Invalid category update payload' },
-        { status: 400 }
+        { success: false, error: parsed.error.issues[0]?.message || 'Données de mise à jour invalides' },
+        { status: 400, headers: NO_CACHE_HEADERS }
       )
     }
 
     const { id, ...rest } = parsed.data
     if (rest.parent_id && rest.parent_id === id) {
       return NextResponse.json(
-        { success: false, error: 'A category cannot be its own parent' },
-        { status: 400 }
+        { success: false, error: 'Une catégorie ne peut pas être son propre parent' },
+        { status: 400, headers: NO_CACHE_HEADERS }
       )
     }
 
@@ -219,7 +326,10 @@ export async function PUT(request: NextRequest) {
     }
 
     if (Object.keys(updatePayload).length === 0) {
-      return NextResponse.json({ success: false, error: 'No valid update fields provided' }, { status: 400 })
+      return NextResponse.json(
+        { success: false, error: 'Aucun champ valide fourni pour la mise à jour' },
+        { status: 400, headers: NO_CACHE_HEADERS }
+      )
     }
 
     updatePayload.updated_at = new Date().toISOString()
@@ -230,11 +340,21 @@ export async function PUT(request: NextRequest) {
       .update(updatePayload)
       .eq('id', id)
       .select()
-      .single()
+      .maybeSingle()
 
     if (error) {
       const mapped = mapSupabaseError(error)
-      return NextResponse.json({ success: false, error: mapped.message }, { status: mapped.status })
+      return NextResponse.json(
+        { success: false, error: mapped.message },
+        { status: mapped.status, headers: NO_CACHE_HEADERS }
+      )
+    }
+
+    if (!data) {
+      return NextResponse.json(
+        { success: false, error: 'Catégorie introuvable' },
+        { status: 404, headers: NO_CACHE_HEADERS }
+      )
     }
 
     try {
@@ -244,14 +364,19 @@ export async function PUT(request: NextRequest) {
         resource_type: 'category',
         resource_id: id,
         ip_address: getClientIp(request),
-        metadata: { changes: Object.keys(updatePayload) },
+        metadata: { title: data.name_fr, changes: Object.keys(updatePayload) },
       })
     } catch {}
 
-    return NextResponse.json({ success: true, data })
+    revalidateCategoryPages()
+
+    return NextResponse.json({ success: true, data }, { headers: NO_CACHE_HEADERS })
   } catch (err) {
     console.error('Categories PUT error:', err)
-    return NextResponse.json({ success: false, error: 'Internal server error' }, { status: 500 })
+    return NextResponse.json(
+      { success: false, error: 'Erreur interne lors de la mise à jour de la catégorie' },
+      { status: 500, headers: NO_CACHE_HEADERS }
+    )
   }
 }
 
@@ -259,10 +384,22 @@ export async function DELETE(request: NextRequest) {
   try {
     const ctx = await getAuthContext()
     if (!ctx.isAuthenticated || !ctx.user) {
-      return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 })
+      return NextResponse.json(
+        { success: false, error: 'Non authentifié. Veuillez vous reconnecter.' },
+        { status: 401, headers: NO_CACHE_HEADERS }
+      )
     }
     if (!ctx.isAdmin) {
-      return NextResponse.json({ success: false, error: 'Forbidden: Admin access required' }, { status: 403 })
+      return NextResponse.json(
+        { success: false, error: 'Accès refusé : droits administrateur requis.' },
+        { status: 403, headers: NO_CACHE_HEADERS }
+      )
+    }
+    if (!isSupabaseConfigured()) {
+      return NextResponse.json(
+        { success: false, error: 'Base de données Supabase non configurée' },
+        { status: 503, headers: NO_CACHE_HEADERS }
+      )
     }
 
     const { searchParams } = new URL(request.url)
@@ -275,30 +412,52 @@ export async function DELETE(request: NextRequest) {
     }
 
     if (!isUuid(id)) {
-      return NextResponse.json({ success: false, error: 'Valid category UUID is required' }, { status: 400 })
+      return NextResponse.json(
+        { success: false, error: 'Un identifiant UUID de catégorie valide est requis' },
+        { status: 400, headers: NO_CACHE_HEADERS }
+      )
     }
 
     const supabase = await createClient()
 
     // Check if non-deleted documents are still assigned to this category
-    const { count: linkedDocsCount, error: countError } = await supabase
-      .from('documents')
-      .select('id', { count: 'exact', head: true })
-      .eq('category_id', id)
-      .eq('is_deleted', false)
+    const [linkedDocsRes, childCatsRes] = await Promise.all([
+      supabase
+        .from('documents')
+        .select('id', { count: 'exact', head: true })
+        .eq('category_id', id)
+        .eq('is_deleted', false),
+      supabase
+        .from('categories')
+        .select('id', { count: 'exact', head: true })
+        .eq('parent_id', id),
+    ])
 
-    if (countError) {
-      const mapped = mapSupabaseError(countError)
-      return NextResponse.json({ success: false, error: mapped.message }, { status: mapped.status })
+    if (linkedDocsRes.error) {
+      const mapped = mapSupabaseError(linkedDocsRes.error)
+      return NextResponse.json(
+        { success: false, error: mapped.message },
+        { status: mapped.status, headers: NO_CACHE_HEADERS }
+      )
     }
 
-    if ((linkedDocsCount || 0) > 0) {
+    if ((linkedDocsRes.count || 0) > 0) {
       return NextResponse.json(
         {
           success: false,
-          error: `Impossible de supprimer : ${linkedDocsCount} document(s) sont encore associés à cette catégorie.`,
+          error: `Impossible de supprimer : ${linkedDocsRes.count} document(s) actif(s) sont encore associés à cette catégorie. Réaffectez-les d'abord.`,
         },
-        { status: 409 }
+        { status: 409, headers: NO_CACHE_HEADERS }
+      )
+    }
+
+    if (!childCatsRes.error && (childCatsRes.count || 0) > 0) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: `Impossible de supprimer : ${childCatsRes.count} sous-catégorie(s) dépendent encore de cette catégorie.`,
+        },
+        { status: 409, headers: NO_CACHE_HEADERS }
       )
     }
 
@@ -306,16 +465,22 @@ export async function DELETE(request: NextRequest) {
       .from('categories')
       .delete()
       .eq('id', id)
-      .select('id')
+      .select('id, name_fr, slug')
       .maybeSingle()
 
     if (error) {
       const mapped = mapSupabaseError(error)
-      return NextResponse.json({ success: false, error: mapped.message }, { status: mapped.status })
+      return NextResponse.json(
+        { success: false, error: mapped.message },
+        { status: mapped.status, headers: NO_CACHE_HEADERS }
+      )
     }
 
     if (!deleted) {
-      return NextResponse.json({ success: false, error: 'Category not found' }, { status: 404 })
+      return NextResponse.json(
+        { success: false, error: 'Catégorie introuvable' },
+        { status: 404, headers: NO_CACHE_HEADERS }
+      )
     }
 
     try {
@@ -325,12 +490,21 @@ export async function DELETE(request: NextRequest) {
         resource_type: 'category',
         resource_id: id,
         ip_address: getClientIp(request),
+        metadata: { title: deleted.name_fr, slug: deleted.slug },
       })
     } catch {}
 
-    return NextResponse.json({ success: true, message: 'Category deleted successfully' })
+    revalidateCategoryPages()
+
+    return NextResponse.json(
+      { success: true, message: 'Catégorie supprimée avec succès' },
+      { headers: NO_CACHE_HEADERS }
+    )
   } catch (err) {
     console.error('Categories DELETE error:', err)
-    return NextResponse.json({ success: false, error: 'Internal server error' }, { status: 500 })
+    return NextResponse.json(
+      { success: false, error: 'Erreur interne lors de la suppression de la catégorie' },
+      { status: 500, headers: NO_CACHE_HEADERS }
+    )
   }
 }

@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useState } from 'react'
+import React, { useCallback, useEffect, useState } from 'react'
 import { useParams } from 'next/navigation'
 import {
   Trash2,
@@ -11,6 +11,9 @@ import {
   Layers,
   Search,
   Archive,
+  RefreshCw,
+  Loader2,
+  AlertCircle,
 } from 'lucide-react'
 import { toast } from 'sonner'
 import {
@@ -23,48 +26,134 @@ import {
 } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
-import { adminStore } from '@/lib/admin-data'
+import { emitAdminDataChanged } from '@/lib/admin-data'
 import { formatBytes, formatDate } from '@/lib/utils'
 import { Document } from '@/types/database'
 
 export default function AdminTrashPage() {
   const params = useParams()
   const locale = (params?.locale as string) || 'fr'
-  const [trashItems, setTrashItems] = useState<Document[]>(() => adminStore.getTrash())
+  const [trashItems, setTrashItems] = useState<Document[]>([])
+  const [isLoading, setIsLoading] = useState(true)
+  const [isRefreshing, setIsRefreshing] = useState(false)
+  const [errorMessage, setErrorMessage] = useState<string | null>(null)
+  const [busyId, setBusyId] = useState<string | null>(null)
+  const [isEmptying, setIsEmptying] = useState(false)
   const [search, setSearch] = useState('')
 
   const [docToDelete, setDocToDelete] = useState<Document | null>(null)
   const [isEmptyTrashOpen, setIsEmptyTrashOpen] = useState(false)
 
-  const refreshTrash = () => {
-    setTrashItems([...adminStore.getTrash()])
+  const fetchTrash = useCallback(async (options?: { silent?: boolean }) => {
+    if (options?.silent) {
+      setIsRefreshing(true)
+    } else {
+      setIsLoading(true)
+    }
+    setErrorMessage(null)
+
+    try {
+      const res = await fetch('/api/documents?deletedOnly=true&limit=100', { cache: 'no-store' })
+      const json = await res.json().catch(() => ({}))
+      if (!res.ok || !json.success) {
+        const msg = json.error || 'Impossible de charger la corbeille depuis la base de données.'
+        setErrorMessage(msg)
+        toast.error(msg)
+        return
+      }
+      setTrashItems(Array.isArray(json.data) ? (json.data as Document[]) : [])
+    } catch {
+      const msg = 'Erreur réseau lors du chargement de la corbeille.'
+      setErrorMessage(msg)
+      toast.error(msg)
+    } finally {
+      setIsLoading(false)
+      setIsRefreshing(false)
+    }
+  }, [])
+
+  useEffect(() => {
+    fetchTrash()
+  }, [fetchTrash])
+
+  const handleRestore = async (doc: Document) => {
+    setBusyId(doc.id)
+    try {
+      const res = await fetch(`/api/documents/${encodeURIComponent(doc.id)}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        cache: 'no-store',
+        body: JSON.stringify({ is_deleted: false, deleted_at: null }),
+      })
+      const json = await res.json().catch(() => ({}))
+      if (!res.ok || !json.success) {
+        toast.error(json.error || 'Impossible de restaurer le document.')
+        return
+      }
+      toast.success('Document restauré avec succès !', {
+        description: `"${doc.title}" a été réintégré dans les ressources actives.`,
+      })
+      await fetchTrash({ silent: true })
+      emitAdminDataChanged('trash')
+    } catch {
+      toast.error('Erreur réseau lors de la restauration.')
+    } finally {
+      setBusyId(null)
+    }
   }
 
-  const handleRestore = (doc: Document) => {
-    adminStore.restoreDocument(doc.id)
-    refreshTrash()
-    toast.success('Document restauré avec succès !', {
-      description: `"${doc.title}" a été réintégré dans les ressources actives.`,
-    })
-  }
-
-  const handlePermanentDelete = () => {
+  const handlePermanentDelete = async () => {
     if (!docToDelete) return
-    adminStore.permanentDelete(docToDelete.id)
-    refreshTrash()
-    toast.success('Document supprimé définitivement', {
-      description: `"${docToDelete.title}" a été effacé du système.`,
-    })
-    setDocToDelete(null)
+    setBusyId(docToDelete.id)
+    try {
+      const res = await fetch(
+        `/api/documents/${encodeURIComponent(docToDelete.id)}?permanent=true`,
+        {
+          method: 'DELETE',
+          cache: 'no-store',
+        }
+      )
+      const json = await res.json().catch(() => ({}))
+      if (!res.ok || !json.success) {
+        toast.error(json.error || 'Impossible de supprimer définitivement le document.')
+        return
+      }
+      toast.success('Document supprimé définitivement', {
+        description: `"${docToDelete.title}" a été effacé de la base de données.`,
+      })
+      setDocToDelete(null)
+      await fetchTrash({ silent: true })
+      emitAdminDataChanged('trash')
+    } catch {
+      toast.error('Erreur réseau lors de la suppression définitive.')
+    } finally {
+      setBusyId(null)
+    }
   }
 
-  const handleEmptyTrash = () => {
-    const count = adminStore.emptyTrash()
-    refreshTrash()
-    setIsEmptyTrashOpen(false)
-    toast.success('Corbeille vidée avec succès', {
-      description: `${count} document(s) supprimé(s) définitivement.`,
-    })
+  const handleEmptyTrash = async () => {
+    setIsEmptying(true)
+    try {
+      const res = await fetch('/api/documents?emptyTrash=true', {
+        method: 'DELETE',
+        cache: 'no-store',
+      })
+      const json = await res.json().catch(() => ({}))
+      if (!res.ok || !json.success) {
+        toast.error(json.error || 'Impossible de vider la corbeille.')
+        return
+      }
+      setIsEmptyTrashOpen(false)
+      toast.success('Corbeille vidée avec succès', {
+        description: `${json.deletedCount ?? trashItems.length} document(s) supprimé(s) définitivement.`,
+      })
+      await fetchTrash({ silent: true })
+      emitAdminDataChanged('trash')
+    } catch {
+      toast.error('Erreur réseau lors de la vidange de la corbeille.')
+    } finally {
+      setIsEmptying(false)
+    }
   }
 
   const filteredTrash = trashItems.filter(
@@ -72,8 +161,6 @@ export default function AdminTrashPage() {
       item.title.toLowerCase().includes(search.toLowerCase()) ||
       (item.title_ar && item.title_ar.toLowerCase().includes(search.toLowerCase()))
   )
-
-  const categories = adminStore.getCategories()
 
   return (
     <div className="space-y-6">
@@ -85,23 +172,57 @@ export default function AdminTrashPage() {
           <div>
             <h2 className="text-lg font-bold text-slate-100">Corbeille des Documents</h2>
             <p className="text-xs text-slate-400">
-              Documents désactivés ou supprimés temporairement. Vous pouvez les restaurer ou les purger.
+              Documents supprimés temporairement en base de données. Vous pouvez les restaurer ou les purger.
             </p>
           </div>
         </div>
 
-        {trashItems.length > 0 && (
+        <div className="flex items-center gap-2 w-full sm:w-auto">
           <Button
             type="button"
-            variant="destructive"
+            variant="outline"
             size="sm"
-            onClick={() => setIsEmptyTrashOpen(true)}
-            className="w-full sm:w-auto bg-red-600 hover:bg-red-500 text-white text-xs min-h-[36px]"
+            onClick={() => fetchTrash({ silent: true })}
+            disabled={isRefreshing || isLoading}
+            className="border-slate-700 bg-slate-800 text-xs text-slate-100 hover:bg-slate-700 hover:text-white min-h-[36px]"
           >
-            <Trash2 className="me-1.5 h-3.5 w-3.5" aria-hidden="true" /> Vider la corbeille
+            <RefreshCw
+              className={`me-1.5 h-3.5 w-3.5 ${isRefreshing || isLoading ? 'animate-spin' : ''}`}
+              aria-hidden="true"
+            />
+            Actualiser
           </Button>
-        )}
+          {trashItems.length > 0 && (
+            <Button
+              type="button"
+              variant="destructive"
+              size="sm"
+              onClick={() => setIsEmptyTrashOpen(true)}
+              className="flex-1 sm:flex-none bg-red-600 hover:bg-red-500 text-white text-xs min-h-[36px]"
+            >
+              <Trash2 className="me-1.5 h-3.5 w-3.5" aria-hidden="true" /> Vider la corbeille
+            </Button>
+          )}
+        </div>
       </div>
+
+      {errorMessage && (
+        <div className="flex items-center justify-between gap-3 rounded-xl border border-red-800/70 bg-red-950/40 px-4 py-3 text-xs text-red-200">
+          <div className="flex items-center gap-2">
+            <AlertCircle className="h-4 w-4 text-red-400 shrink-0" aria-hidden="true" />
+            <span>{errorMessage}</span>
+          </div>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            onClick={() => fetchTrash()}
+            className="h-7 border-red-700 bg-red-900/60 text-xs text-red-100 hover:bg-red-800 hover:text-white"
+          >
+            Réessayer
+          </Button>
+        </div>
+      )}
 
       <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 rounded-xl border border-slate-800 bg-slate-900/40 p-3">
         <div className="relative w-full sm:w-80">
@@ -124,21 +245,26 @@ export default function AdminTrashPage() {
         </div>
       </div>
 
-      {filteredTrash.length === 0 ? (
+      {isLoading ? (
+        <div className="py-12 flex items-center justify-center gap-2 text-xs text-slate-400">
+          <Loader2 className="h-4 w-4 animate-spin text-sky-400" aria-hidden="true" />
+          <span>Chargement de la corbeille...</span>
+        </div>
+      ) : filteredTrash.length === 0 ? (
         <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-slate-800 bg-slate-900/30 p-12 text-center">
           <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-slate-800/80 text-slate-400 mb-3">
             <Archive className="h-8 w-8" aria-hidden="true" />
           </div>
           <h3 className="text-base font-semibold text-slate-200">La corbeille est vide</h3>
           <p className="text-xs text-slate-400 max-w-sm mt-1">
-            Aucun document supprimé. Lorsque vous supprimez une ressource, elle apparaît ici pour
-            vous permettre de la restaurer à tout moment.
+            Aucun document supprimé. Lorsque vous déplacez une ressource dans la corbeille, elle
+            apparaît ici pour vous permettre de la restaurer à tout moment.
           </p>
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-3">
           {filteredTrash.map((item) => {
-            const cat = categories.find((c) => c.id === item.category_id)
+            const isBusy = busyId === item.id
             return (
               <div
                 key={item.id}
@@ -158,7 +284,7 @@ export default function AdminTrashPage() {
                         variant="outline"
                         className="text-[10px] border-amber-900 text-amber-400 bg-amber-950/30"
                       >
-                        Archivé
+                        Corbeille
                       </Badge>
                     </div>
 
@@ -169,12 +295,12 @@ export default function AdminTrashPage() {
                     <div className="flex flex-wrap items-center gap-3 text-[11px] text-slate-400 pt-0.5">
                       <span className="flex items-center gap-1">
                         <Layers className="h-3 w-3 text-sky-400" aria-hidden="true" />
-                        {cat?.name_fr || 'Géosciences'}
+                        {item.category?.name_fr || 'Sans catégorie'}
                       </span>
                       <span>•</span>
                       <span className="flex items-center gap-1" suppressHydrationWarning>
                         <Calendar className="h-3 w-3 text-slate-400" aria-hidden="true" />
-                        Supprimé le {formatDate(item.updated_at, locale)}
+                        Supprimé le {formatDate(item.deleted_at || item.updated_at, locale)}
                       </span>
                     </div>
                   </div>
@@ -185,6 +311,7 @@ export default function AdminTrashPage() {
                     type="button"
                     variant="outline"
                     size="sm"
+                    disabled={isBusy}
                     onClick={() => handleRestore(item)}
                     className="min-h-[36px] border-slate-700 bg-slate-800/80 text-xs text-emerald-400 hover:text-emerald-300 hover:bg-emerald-950/30 hover:border-emerald-800"
                   >
@@ -195,11 +322,11 @@ export default function AdminTrashPage() {
                     type="button"
                     variant="ghost"
                     size="sm"
+                    disabled={isBusy}
                     onClick={() => setDocToDelete(item)}
                     className="min-h-[36px] text-xs text-red-400 hover:text-red-300 hover:bg-red-950/40"
                   >
-                    <Trash2 className="me-1.5 h-3.5 w-3.5" aria-hidden="true" /> Supprimer
-                    définitivement
+                    <Trash2 className="me-1.5 h-3.5 w-3.5" aria-hidden="true" /> Supprimer définitivement
                   </Button>
                 </div>
               </div>
@@ -209,7 +336,7 @@ export default function AdminTrashPage() {
       )}
 
       {docToDelete && (
-        <Dialog open={!!docToDelete} onOpenChange={() => setDocToDelete(null)}>
+        <Dialog open={!!docToDelete} onOpenChange={(open) => !busyId && !open && setDocToDelete(null)}>
           <DialogContent className="dark max-w-md bg-slate-950 border-slate-800 text-slate-100">
             <DialogHeader>
               <div className="flex items-center gap-3 text-red-400 mb-2">
@@ -226,7 +353,9 @@ export default function AdminTrashPage() {
 
             <div className="rounded-lg border border-slate-800 bg-slate-900/60 p-3 my-2">
               <p className="text-xs font-semibold text-slate-200">{docToDelete.title}</p>
-              <p className="text-[11px] text-slate-400 mt-1">Fichier : {docToDelete.file_name}</p>
+              <p className="text-[11px] text-slate-400 mt-1">
+                Fichier : {docToDelete.file_name || '—'}
+              </p>
             </div>
 
             <DialogFooter className="gap-2">
@@ -234,6 +363,7 @@ export default function AdminTrashPage() {
                 type="button"
                 variant="outline"
                 size="sm"
+                disabled={!!busyId}
                 onClick={() => setDocToDelete(null)}
                 className="border-slate-700 bg-slate-900 text-slate-200 hover:bg-slate-800 hover:text-white"
               >
@@ -243,6 +373,7 @@ export default function AdminTrashPage() {
                 type="button"
                 variant="destructive"
                 size="sm"
+                disabled={!!busyId}
                 onClick={handlePermanentDelete}
                 className="bg-red-600 hover:bg-red-500 text-white"
               >
@@ -253,7 +384,7 @@ export default function AdminTrashPage() {
         </Dialog>
       )}
 
-      <Dialog open={isEmptyTrashOpen} onOpenChange={setIsEmptyTrashOpen}>
+      <Dialog open={isEmptyTrashOpen} onOpenChange={(open) => !isEmptying && setIsEmptyTrashOpen(open)}>
         <DialogContent className="dark max-w-md bg-slate-950 border-slate-800 text-slate-100">
           <DialogHeader>
             <div className="flex items-center gap-3 text-red-400 mb-2">
@@ -263,7 +394,7 @@ export default function AdminTrashPage() {
               </DialogTitle>
             </div>
             <DialogDescription className="text-xs text-slate-400">
-              Vous allez supprimer définitivement l&apos;ensemble des {trashItems.length} documents
+              Vous allez supprimer définitivement l&apos;ensemble des {trashItems.length} document(s)
               présents dans la corbeille. Aucune récupération ne sera possible.
             </DialogDescription>
           </DialogHeader>
@@ -273,6 +404,7 @@ export default function AdminTrashPage() {
               type="button"
               variant="outline"
               size="sm"
+              disabled={isEmptying}
               onClick={() => setIsEmptyTrashOpen(false)}
               className="border-slate-700 bg-slate-900 text-slate-200 hover:bg-slate-800 hover:text-white"
             >
@@ -282,10 +414,11 @@ export default function AdminTrashPage() {
               type="button"
               variant="destructive"
               size="sm"
+              disabled={isEmptying}
               onClick={handleEmptyTrash}
               className="bg-red-600 hover:bg-red-500 text-white"
             >
-              Vider définitivement ({trashItems.length})
+              {isEmptying ? 'Suppression...' : `Vider définitivement (${trashItems.length})`}
             </Button>
           </DialogFooter>
         </DialogContent>

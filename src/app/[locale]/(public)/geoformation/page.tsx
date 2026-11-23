@@ -6,12 +6,55 @@ import { useParams } from 'next/navigation'
 import { Tv, Globe, Layers, ArrowRight, CheckCircle2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
+import { DocumentCard } from '@/components/documents/DocumentCard'
+import type { Category, Document } from '@/types/database'
 
 export default function GeoFormationHubPage() {
   const params = useParams()
   const locale = (params?.locale as string) || 'fr'
   const isAr = locale === 'ar'
   const prefix = isAr ? '/ar' : ''
+
+  const [category, setCategory] = React.useState<Category | null>(null)
+  const [documents, setDocuments] = React.useState<Document[]>([])
+  const [isLoading, setIsLoading] = React.useState(true)
+
+  React.useEffect(() => {
+    const controller = new AbortController()
+    async function load() {
+      setIsLoading(true)
+      try {
+        const [catRes, docsRes] = await Promise.all([
+          fetch('/api/categories?slug=geoformation', { cache: 'no-store', signal: controller.signal }),
+          fetch('/api/documents?categorySlug=geoformation&includeChildren=true&limit=24', {
+            cache: 'no-store',
+            signal: controller.signal,
+          }),
+        ])
+        if (controller.signal.aborted) return
+        if (catRes.ok) {
+          const catJson = await catRes.json().catch(() => ({}))
+          if (catJson?.success && Array.isArray(catJson.flat) && catJson.flat[0]) {
+            setCategory(catJson.flat[0] as Category)
+          }
+        }
+        if (docsRes.ok) {
+          const docsJson = await docsRes.json().catch(() => ({}))
+          if (docsJson?.success && Array.isArray(docsJson.data)) {
+            setDocuments(docsJson.data as Document[])
+          }
+        }
+      } catch {
+        // Non-fatal
+      } finally {
+        if (!controller.signal.aborted) {
+          setIsLoading(false)
+        }
+      }
+    }
+    load()
+    return () => controller.abort()
+  }, [])
 
   const softwareTracks = [
     {
@@ -23,7 +66,6 @@ export default function GeoFormationHubPage() {
       desc_ar:
         'تعلم إسقاط الخرائط الجيولوجية، رقمنة الطبقات والصدوع وإخراج الخرائط بجودة طباعة عالية.',
       level: isAr ? 'مبتدئ إلى متوسط' : 'Débutant à Intermédiaire',
-      duration: isAr ? '2 فيديو + ملف عرض PPTX' : '2 vidéos + Support PPTX',
       color: 'from-emerald-700 to-teal-800',
       badgeColor: 'mineral' as const,
       icon: Globe,
@@ -41,7 +83,6 @@ export default function GeoFormationHubPage() {
       desc: 'Le standard mondial utilisé par les compagnies minières opérant en Mauritanie (SNIM, Kinross Tasiast, MCM).',
       desc_ar: 'المنظومة الاحترافية المعتمدة لدى شركات التعدين في موريتانيا لإدارة الرخص والتنقيب.',
       level: isAr ? 'متوسط إلى متقدم' : 'Intermédiaire à Avancé',
-      duration: isAr ? '5 دورات فيديو متخصصة' : '5 cours vidéo intégrés',
       color: 'from-geo-700 to-blue-900',
       badgeColor: 'geo' as const,
       icon: Layers,
@@ -49,47 +90,60 @@ export default function GeoFormationHubPage() {
         isAr ? 'التصحيح الهندسي وإسقاط الخرائط في ArcMap' : 'Géoréférencement précis dans ArcMap',
         isAr ? 'معالجة الصور الفضائية ونمذجة الارتفاعات' : 'Traitement d’images satellitaires',
         isAr ? 'أنظمة الإحداثيات وإسقاط UTM موريتانيا' : 'Systèmes de coordonnées et projections UTM',
-        isAr ? 'إنشاء الخرائط الجيولوجية للمبتدئين' : 'Création de cartes pour débutants',
-        isAr ? 'دورة ArcGIS Pro المتكاملة' : 'Cours ArcGIS Pro complet',
       ],
     },
     {
       id: 'envi',
       name: 'ENVI & Télédétection Spectrale',
-      name_ar: 'دورة ENVI والاستشعار عن بعد (د. رشا صابر نوفل)',
+      name_ar: 'دورة ENVI والاستشعار عن بعد',
       slug: 'envi',
-      desc: 'Cours magistral dispensé par le Dr. Rasha Saber Naoufal sur le traitement d’images multispectrales Landsat et Sentinel pour la recherche de minéraux.',
+      desc: 'Traitement d’images multispectrales Landsat et Sentinel pour la recherche de minéraux et l’analyse géologique.',
       desc_ar:
-        'دورة متقدمة من تقديم د. رشا صابر نوفل في المعالجة الطيفية للكشف عن مؤشرات المعادن والتغيرات الميدانية.',
+        'المعالجة الطيفية لصور الأقمار الصناعية للكشف عن مؤشرات المعادن والتغيرات الميدانية.',
       level: isAr ? 'متقدم / ماستر' : 'Avancé / Master',
-      duration: isAr ? '4 محاضرات فيديو معمقة' : '4 cours vidéo magistraux',
       color: 'from-purple-700 to-indigo-900',
       badgeColor: 'earth' as const,
       icon: Tv,
       modules: [
         isAr ? 'مقدمة في برنامج ENVI 5 ومعالجة الصور' : 'Introduction à ENVI 5 et données spatiales',
         isAr ? 'الخصائص العامة والتحليل الطيفي' : 'Propriétés générales des bandes spectrales',
-        isAr ? 'اقتطاع وتصحيح الصور الفضائية' : 'Découpage et calibration radiométrique',
         isAr ? 'التصنيف غير الخاضع للإشراف (Unsupervised)' : 'Classification non supervisée des roches',
       ],
     },
   ]
 
+  const heroTitle = category
+    ? isAr
+      ? category.name_ar || category.name_fr
+      : category.name_fr
+    : 'GeoFormation'
+
+  const heroDesc = category
+    ? isAr
+      ? category.description_ar || category.description_fr || ''
+      : category.description_fr || category.description_ar || ''
+    : isAr
+    ? 'دورات تدريبية عملية في برمجيات نظم المعلومات الجغرافية والاستشعار عن بعد (QGIS, ArcGIS, ENVI).'
+    : 'Maîtrisez les logiciels incontournables de la géologie moderne : QGIS, ArcGIS et ENVI.'
+
   return (
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8 space-y-12">
       <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-slate-950 via-geo-950 to-slate-900 border border-slate-800 p-8 sm:p-14 text-white shadow-2xl">
         <div className="relative z-10 max-w-3xl space-y-4">
-          <Badge variant="mineral" className="font-mono text-xs uppercase">
-            {isAr ? 'تكوينات البرمجيات' : 'Formations Pratiques Certifiantes'}
-          </Badge>
+          <div className="flex flex-wrap items-center gap-2">
+            <Badge variant="mineral" className="font-mono text-xs uppercase">
+              {isAr ? 'تكوينات البرمجيات' : 'Formations Pratiques SIG'}
+            </Badge>
+            {!isLoading && (
+              <Badge variant="outline" className="border-white/20 text-white/90 text-xs font-mono">
+                {documents.length} {isAr ? 'مورد متاح' : 'ressource(s)'}
+              </Badge>
+            )}
+          </div>
           <h1 className="text-3xl sm:text-5xl font-black tracking-tight leading-tight">
-            Geo<span className="text-mineral-400">Formation</span>
+            {heroTitle}
           </h1>
-          <p className="text-slate-300 text-sm sm:text-base leading-relaxed">
-            {isAr
-              ? 'باقة متكاملة من 11 درساً مصوراً ومرفقاً بالملفات التطبيقية لإتقان برمجيات نظم المعلومات الجغرافية والاستشعار عن بعد في المجال الجيولوجي.'
-              : 'Maîtrisez les logiciels incontournables de la géologie moderne : QGIS, ArcGIS et ENVI. Cours vidéo officiels intégrés et supports téléchargeables.'}
-          </p>
+          <p className="text-slate-300 text-sm sm:text-base leading-relaxed">{heroDesc}</p>
         </div>
       </div>
 
@@ -138,10 +192,7 @@ export default function GeoFormationHubPage() {
                 </div>
               </div>
 
-              <div className="mt-6 pt-4 border-t border-border flex flex-wrap items-center justify-between gap-2">
-                <span className="text-xs font-semibold text-geo-600 dark:text-geo-400">
-                  {track.duration}
-                </span>
+              <div className="mt-6 pt-4 border-t border-border flex items-center justify-end">
                 <Button asChild variant="geo" size="sm" className="rounded-xl">
                   <Link
                     href={`${prefix}/geoformation/${track.slug}`}
@@ -156,6 +207,29 @@ export default function GeoFormationHubPage() {
           )
         })}
       </div>
+
+      {/* Real DB documents in GeoFormation */}
+      {!isLoading && documents.length > 0 && (
+        <section className="space-y-6">
+          <h2 className="text-2xl font-bold text-foreground">
+            {isAr ? 'موارد ووثائق التكوين المتاحة' : 'Ressources & Supports GeoFormation'}
+          </h2>
+          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            {documents.map((doc) => (
+              <DocumentCard
+                key={doc.id}
+                locale={locale}
+                document={{
+                  ...doc,
+                  category_name: isAr
+                    ? doc.category?.name_ar || doc.category?.name_fr || heroTitle
+                    : doc.category?.name_fr || heroTitle,
+                }}
+              />
+            ))}
+          </div>
+        </section>
+      )}
     </div>
   )
 }

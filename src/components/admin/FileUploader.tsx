@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useState, useCallback, useEffect, useRef } from 'react'
+import React, { useState, useCallback, useEffect, useMemo, useRef } from 'react'
 import { useDropzone, FileRejection } from 'react-dropzone'
 import {
   UploadCloud,
@@ -20,7 +20,6 @@ import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { formatBytes } from '@/lib/utils'
 import { MAX_FILE_SIZE } from '@/lib/constants'
-import { adminStore } from '@/lib/admin-data'
 import { Document, Category } from '@/types/database'
 
 interface UploadingFile {
@@ -42,8 +41,7 @@ export function FileUploader({
   onUploadSuccess,
   onClose,
 }: FileUploaderProps) {
-  const categories =
-    propCategories && propCategories.length > 0 ? propCategories : adminStore.getCategories()
+  const categories = useMemo(() => propCategories ?? [], [propCategories])
 
   const [files, setFiles] = useState<UploadingFile[]>([])
   const [activeFileId, setActiveFileId] = useState<string | null>(null)
@@ -53,7 +51,7 @@ export function FileUploader({
     title: '',
     title_ar: '',
     description: '',
-    category_id: categories[0]?.id || 'cat-bg',
+    category_id: categories[0]?.id || '',
     program: 'licence',
     semester: 'S1',
     tags: '',
@@ -61,6 +59,12 @@ export function FileUploader({
     status: 'published' as 'published' | 'draft',
     is_featured: false,
   })
+
+  useEffect(() => {
+    if (!formData.category_id && categories[0]?.id) {
+      setFormData((prev) => ({ ...prev, category_id: categories[0].id }))
+    }
+  }, [categories, formData.category_id])
 
   const [isSubmitting, setIsSubmitting] = useState(false)
 
@@ -211,70 +215,55 @@ export function FileUploader({
         .map((t) => t.trim())
         .filter((t) => t.length > 0)
 
-      let createdDoc: Document | null = null
+      // Upload to Supabase Storage + persist in PostgreSQL via POST /api/documents
+      const uploadBody = new FormData()
+      uploadBody.append('file', currentFile.file)
 
-      // 1. Attempt real upload to /api/admin/upload + persistence via POST /api/documents
-      try {
-        const uploadBody = new FormData()
-        uploadBody.append('file', currentFile.file)
+      const uploadRes = await fetch('/api/admin/upload', {
+        method: 'POST',
+        body: uploadBody,
+      })
+      const uploadJson = await uploadRes.json().catch(() => ({}))
 
-        const uploadRes = await fetch('/api/admin/upload', {
-          method: 'POST',
-          body: uploadBody,
+      if (!uploadRes.ok || !uploadJson.success) {
+        toast.error('Échec du téléversement du fichier', {
+          description: uploadJson.error || `Erreur serveur (HTTP ${uploadRes.status})`,
         })
-
-        if (uploadRes.ok) {
-          const uploadJson = await uploadRes.json()
-          const uploadedData = uploadJson?.data || uploadJson
-
-          const createRes = await fetch('/api/documents', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              title: formData.title || currentFile.file.name,
-              title_ar: formData.title_ar || null,
-              description: formData.description || null,
-              category_id: formData.category_id,
-              source: 'local',
-              file_url: uploadedData?.storage_path || uploadedData?.file_url || null,
-              file_name: uploadedData?.file_name || currentFile.file.name,
-              file_size: uploadedData?.file_size || currentFile.file.size,
-              file_type: uploadedData?.file_type || currentFile.file.type || 'application/pdf',
-              tags: tagsArray.length > 0 ? tagsArray : ['Géologie', 'Université de Nouakchott'],
-              language: formData.language,
-              status: formData.status,
-              is_featured: formData.is_featured,
-            }),
-          })
-
-          if (createRes.ok) {
-            const createJson = await createRes.json()
-            if (createJson?.success && createJson.data) {
-              createdDoc = createJson.data as Document
-            }
-          }
-        }
-      } catch {
-        // Network/unconfigured Supabase fallback handled below
+        return
       }
 
-      // 2. Fallback to local adminStore when Supabase is not configured in local dev
-      if (!createdDoc) {
-        createdDoc = adminStore.addDocument({
+      const uploadedData = uploadJson?.data || uploadJson
+
+      const createRes = await fetch('/api/documents', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        cache: 'no-store',
+        body: JSON.stringify({
           title: formData.title || currentFile.file.name,
           title_ar: formData.title_ar || null,
           description: formData.description || null,
-          category_id: formData.category_id,
+          category_id: formData.category_id || null,
           source: 'local',
-          file_name: currentFile.file.name,
-          file_size: currentFile.file.size,
-          file_type: currentFile.file.type || 'application/pdf',
+          file_url: uploadedData?.storage_path || uploadedData?.file_url || null,
+          file_name: uploadedData?.file_name || currentFile.file.name,
+          file_size: uploadedData?.file_size || currentFile.file.size,
+          file_type: uploadedData?.file_type || currentFile.file.type || 'application/pdf',
           tags: tagsArray.length > 0 ? tagsArray : ['Géologie', 'Université de Nouakchott'],
           language: formData.language,
           status: formData.status,
           is_featured: formData.is_featured,
+        }),
+      })
+      const createJson = await createRes.json().catch(() => ({}))
+
+      if (!createRes.ok || !createJson?.success || !createJson.data) {
+        toast.error("Échec de l'enregistrement en base de données", {
+          description: createJson?.error || `Erreur serveur (HTTP ${createRes.status})`,
         })
+        return
       }
+
+      const createdDoc = createJson.data as Document
 
       toast.success('Document ajouté avec succès !', {
         description: `"${createdDoc.title}" est maintenant disponible dans les ressources.`,

@@ -11,77 +11,41 @@ import {
   Map,
   ArrowRight,
   Layers,
+  Loader2,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
+import { useCategories } from '@/hooks/useCategories'
 
 interface Suggestion {
   id: string
   title: string
-  title_ar?: string
-  category: string
+  title_ar?: string | null
+  category_name: string
   format: 'pdf' | 'ppt' | 'doc' | 'map'
-  date: string
 }
-
-const SAMPLE_SUGGESTIONS: Suggestion[] = [
-  {
-    id: '1',
-    title: 'Géologie Générale - Principes et Fondements',
-    title_ar: 'الجيولوجيا العامة - المبادئ والأسس',
-    category: 'bg-s1-s2',
-    format: 'pdf',
-    date: '2024-03-15',
-  },
-  {
-    id: '2',
-    title: 'Cartographie géologique de la dorsale Reguibat',
-    title_ar: 'الخرائط الجيولوجية لسلسلة الركيبات',
-    category: 'cartes',
-    format: 'map',
-    date: '2024-02-10',
-  },
-  {
-    id: '3',
-    title: 'Pétrologie magmatique et métamorphique S3',
-    title_ar: 'علم الصخور الصهارية والمتحولة',
-    category: 'geologie-s3-s4',
-    format: 'ppt',
-    date: '2024-01-20',
-  },
-  {
-    id: '4',
-    title: 'Télédétection et SIG appliqués aux ressources minières',
-    title_ar: 'الاستشعار عن بعد ونظم المعلومات الجغرافية',
-    category: 'geomine',
-    format: 'pdf',
-    date: '2023-11-05',
-  },
-  {
-    id: '5',
-    title: 'Hydrogéologie du bassin sédimentaire côtier mauritanien',
-    title_ar: 'الهيدروجيولوجيا للحوض الرسوبي الساحلي الموريتاني',
-    category: 'recherches',
-    format: 'pdf',
-    date: '2023-12-14',
-  },
-]
-
-const PROGRAM_SLUGS = new Set([
-  'bg-s1-s2',
-  'geologie-s3-s4',
-  'geosciences-s5-s6',
-  'geomine',
-  'master1',
-  'master2',
-])
 
 interface SearchBarProps {
   className?: string
   variant?: 'hero' | 'compact' | 'overlay'
   onClose?: () => void
   locale?: string
+}
+
+function inferFormat(fileType?: string | null, fileName?: string | null): Suggestion['format'] {
+  const ft = (fileType || '').toLowerCase()
+  const fn = (fileName || '').toLowerCase()
+  if (ft.includes('presentation') || ft.includes('powerpoint') || fn.endsWith('.ppt') || fn.endsWith('.pptx')) {
+    return 'ppt'
+  }
+  if (ft.includes('image') || fn.endsWith('.jpg') || fn.endsWith('.jpeg') || fn.endsWith('.png')) {
+    return 'map'
+  }
+  if (ft.includes('pdf') || fn.endsWith('.pdf')) {
+    return 'pdf'
+  }
+  return 'doc'
 }
 
 export function SearchBar({
@@ -93,6 +57,7 @@ export function SearchBar({
   const router = useRouter()
   const pathname = usePathname()
   const isAr = locale === 'ar' || pathname === '/ar' || pathname?.startsWith('/ar/')
+  const { categories: liveCategories } = useCategories()
 
   const [query, setQuery] = React.useState('')
   const [selectedCategory, setSelectedCategory] = React.useState('all')
@@ -100,39 +65,70 @@ export function SearchBar({
   const [showFilters, setShowFilters] = React.useState(false)
   const [isFocused, setIsFocused] = React.useState(false)
   const [suggestions, setSuggestions] = React.useState<Suggestion[]>([])
+  const [isLoadingSuggestions, setIsLoadingSuggestions] = React.useState(false)
   const [activeIndex, setActiveIndex] = React.useState(-1)
 
   const searchContainerRef = React.useRef<HTMLDivElement>(null)
   const listboxId = React.useId()
 
-  // Debounced search suggestions
+  // Live debounced suggestions from /api/search
   React.useEffect(() => {
     if (query.trim().length < 2) {
       setSuggestions([])
       setActiveIndex(-1)
+      setIsLoadingSuggestions(false)
       return
     }
 
-    const timer = setTimeout(() => {
-      const q = query.toLowerCase()
-      const filtered = SAMPLE_SUGGESTIONS.filter((s) => {
-        const matchesQuery =
-          s.title.toLowerCase().includes(q) ||
-          (s.title_ar && s.title_ar.includes(q))
-        const matchesCat =
-          selectedCategory === 'all' ||
-          s.category === selectedCategory ||
-          (selectedCategory === 'fichiers-ppt' && s.format === 'ppt')
-        const matchesFormat =
-          selectedFormat === 'all' || s.format === selectedFormat
-        return matchesQuery && matchesCat && matchesFormat
-      })
-      setSuggestions(filtered)
-      setActiveIndex(-1)
-    }, 200)
+    const controller = new AbortController()
+    const timer = setTimeout(async () => {
+      setIsLoadingSuggestions(true)
+      try {
+        const sp = new URLSearchParams({ q: query.trim(), limit: '5' })
+        if (selectedCategory !== 'all') sp.set('category', selectedCategory)
+        if (selectedFormat !== 'all') sp.set('format', selectedFormat)
 
-    return () => clearTimeout(timer)
-  }, [query, selectedCategory, selectedFormat])
+        const res = await fetch(`/api/search?${sp.toString()}`, {
+          cache: 'no-store',
+          signal: controller.signal,
+        })
+        if (controller.signal.aborted) return
+
+        const json = await res.json().catch(() => ({}))
+        if (res.ok && json?.success && Array.isArray(json.data)) {
+          setSuggestions(
+            json.data.map((doc: Record<string, unknown>) => {
+              const cat = doc.category as { name_fr?: string; name_ar?: string } | null | undefined
+              return {
+                id: String(doc.id),
+                title: String(doc.title || ''),
+                title_ar: (doc.title_ar as string | null) ?? null,
+                category_name: isAr
+                  ? cat?.name_ar || cat?.name_fr || 'مستند'
+                  : cat?.name_fr || 'Document',
+                format: inferFormat(doc.file_type as string | null, doc.file_name as string | null),
+              }
+            })
+          )
+        } else {
+          setSuggestions([])
+        }
+        setActiveIndex(-1)
+      } catch (err: unknown) {
+        if (err instanceof Error && err.name === 'AbortError') return
+        setSuggestions([])
+      } finally {
+        if (!controller.signal.aborted) {
+          setIsLoadingSuggestions(false)
+        }
+      }
+    }, 250)
+
+    return () => {
+      clearTimeout(timer)
+      controller.abort()
+    }
+  }, [query, selectedCategory, selectedFormat, isAr])
 
   // Click outside to close dropdown
   React.useEffect(() => {
@@ -158,11 +154,7 @@ export function SearchBar({
     const params = new URLSearchParams()
     if (query.trim()) params.set('q', query.trim())
     if (selectedCategory !== 'all') {
-      if (PROGRAM_SLUGS.has(selectedCategory)) {
-        params.set('program', selectedCategory)
-      } else {
-        params.set('category', selectedCategory === 'fichiers-ppt' ? 'ppt' : selectedCategory)
-      }
+      params.set('category', selectedCategory)
     }
     if (selectedFormat !== 'all') params.set('format', selectedFormat)
 
@@ -211,7 +203,7 @@ export function SearchBar({
     }
   }
 
-  const showDropdown = isFocused && (suggestions.length > 0 || query.trim().length >= 2)
+  const showDropdown = isFocused && query.trim().length >= 2
 
   return (
     <div ref={searchContainerRef} className={cn('relative w-full', className)}>
@@ -308,7 +300,7 @@ export function SearchBar({
         </div>
       </form>
 
-      {/* Hero Collapsible Filters Bar */}
+      {/* Hero Collapsible Filters Bar (live categories from DB) */}
       {variant === 'hero' && showFilters && (
         <div className="mt-2.5 flex flex-wrap items-center gap-2 rounded-xl border border-border bg-card/95 p-3 shadow-md backdrop-blur-md animate-in fade-in-50 slide-in-from-top-1 text-start">
           <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1 me-1">
@@ -316,29 +308,31 @@ export function SearchBar({
             {isAr ? 'التصنيف :' : 'Rubrique :'}
           </span>
           <div className="flex flex-wrap gap-1.5">
-            {[
-              { id: 'all', fr: 'Tous', ar: 'الكل' },
-              { id: 'livres', fr: 'Livres', ar: 'كتب' },
-              { id: 'bg-s1-s2', fr: 'BG (S1-S2)', ar: 'بيولوجيا جيولوجيا' },
-              { id: 'geologie-s3-s4', fr: 'Géologie (S3-S4)', ar: 'جيولوجيا' },
-              { id: 'geomine', fr: 'Géomine', ar: 'جيومين' },
-              { id: 'cartes', fr: 'Cartes', ar: 'خرائط' },
-              { id: 'ppt', fr: 'Présentations PPT', ar: 'عروض' },
-              { id: 'terrain', fr: 'École de terrain', ar: 'المدرسة الحقلية' },
-              { id: 'geoformation', fr: 'GeoFormation', ar: 'تكوينات SIG' },
-            ].map((cat) => (
+            <button
+              type="button"
+              onClick={() => setSelectedCategory('all')}
+              className={cn(
+                'rounded-lg px-2.5 py-1.5 text-xs font-medium transition-all',
+                selectedCategory === 'all'
+                  ? 'bg-geo-700 text-white dark:bg-geo-600 shadow-sm'
+                  : 'bg-muted/70 text-muted-foreground hover:bg-muted hover:text-foreground'
+              )}
+            >
+              {isAr ? 'الكل' : 'Tous'}
+            </button>
+            {liveCategories.map((cat) => (
               <button
                 key={cat.id}
                 type="button"
-                onClick={() => setSelectedCategory(cat.id)}
+                onClick={() => setSelectedCategory(cat.slug)}
                 className={cn(
                   'rounded-lg px-2.5 py-1.5 text-xs font-medium transition-all',
-                  selectedCategory === cat.id
+                  selectedCategory === cat.slug
                     ? 'bg-geo-700 text-white dark:bg-geo-600 shadow-sm'
                     : 'bg-muted/70 text-muted-foreground hover:bg-muted hover:text-foreground'
                 )}
               >
-                {isAr ? cat.ar : cat.fr}
+                {isAr ? cat.name_ar || cat.name_fr : cat.name_fr}
               </button>
             ))}
           </div>
@@ -354,7 +348,7 @@ export function SearchBar({
               { id: 'all', fr: 'Tous formats', ar: 'جميع الصيغ' },
               { id: 'pdf', fr: 'PDF', ar: 'PDF' },
               { id: 'ppt', fr: 'PowerPoint', ar: 'PowerPoint' },
-              { id: 'map', fr: 'Cartes', ar: 'خرائط' },
+              { id: 'jpg', fr: 'Cartes & Images', ar: 'خرائط وصور' },
             ].map((fmt) => (
               <button
                 key={fmt.id}
@@ -374,19 +368,24 @@ export function SearchBar({
         </div>
       )}
 
-      {/* Real-time suggestions dropdown */}
+      {/* Live suggestions dropdown */}
       {showDropdown && (
         <div
           id={listboxId}
           role="listbox"
           className="absolute inset-x-0 top-full z-50 mt-2 overflow-hidden rounded-2xl border border-border bg-popover/95 shadow-2xl backdrop-blur-md"
         >
-          {suggestions.length > 0 ? (
+          {isLoadingSuggestions ? (
+            <div className="p-5 flex items-center justify-center gap-2 text-xs text-muted-foreground">
+              <Loader2 className="h-4 w-4 animate-spin text-geo-600" aria-hidden="true" />
+              <span>{isAr ? 'جاري البحث...' : 'Recherche en cours...'}</span>
+            </div>
+          ) : suggestions.length > 0 ? (
             <div className="py-2">
               <div className="flex items-center justify-between px-4 py-1.5 text-xs font-semibold text-muted-foreground">
-                <span>{isAr ? 'اقتراحات سريعة' : 'Suggestions instantanées'}</span>
+                <span>{isAr ? 'اقتراحات سريعة' : 'Suggestions en direct'}</span>
                 <span>
-                  {suggestions.length} {isAr ? 'نتائج' : 'résultats'}
+                  {suggestions.length} {isAr ? 'نتائج' : 'résultat(s)'}
                 </span>
               </div>
               <div className="divide-y divide-border/40">
@@ -412,7 +411,7 @@ export function SearchBar({
                           {isAr && item.title_ar ? item.title_ar : item.title}
                         </p>
                         <div className="flex items-center gap-2 mt-0.5 text-xs text-muted-foreground">
-                          <span className="capitalize">{item.category}</span>
+                          <span>{item.category_name}</span>
                           <span aria-hidden="true">•</span>
                           <span className="uppercase font-mono text-[10px]">{item.format}</span>
                         </div>
@@ -441,7 +440,7 @@ export function SearchBar({
                 </button>
               </div>
             </div>
-          ) : query.trim().length >= 2 ? (
+          ) : (
             <div className="p-6 text-center text-sm text-muted-foreground">
               <p>
                 {isAr
@@ -449,15 +448,16 @@ export function SearchBar({
                   : `Aucun document correspondant à "${query}"`}
               </p>
               <Button
+                type="button"
                 variant="link"
                 size="sm"
                 onClick={() => handleSearchSubmit()}
                 className="mt-2 text-geo-600"
               >
-                {isAr ? 'البحث على أي حال' : 'Rechercher quand même'}
+                {isAr ? 'البحث في جميع الأقسام' : 'Lancer la recherche globale'}
               </Button>
             </div>
-          ) : null}
+          )}
         </div>
       )}
     </div>

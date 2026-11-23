@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
 import { createClient } from '@/lib/supabase/server'
 import { getAuthContext } from '@/lib/auth'
@@ -9,6 +10,7 @@ import {
   mapSupabaseError,
   getClientIp,
 } from '@/lib/security'
+import { NO_CACHE_HEADERS } from '@/lib/categories'
 
 export const dynamic = 'force-dynamic'
 
@@ -141,10 +143,13 @@ export async function GET(
           is_favorited,
         }
 
-    return NextResponse.json({
-      success: true,
-      data: responseDoc,
-    })
+    return NextResponse.json(
+      {
+        success: true,
+        data: responseDoc,
+      },
+      { headers: NO_CACHE_HEADERS }
+    )
   } catch (err) {
     console.error('Document detail GET error:', err)
     return NextResponse.json({ success: false, error: 'Internal server error' }, { status: 500 })
@@ -222,7 +227,11 @@ export async function PUT(
       })
     } catch {}
 
-    return NextResponse.json({ success: true, data: updatedDoc })
+    try {
+      revalidatePath('/', 'layout')
+    } catch {}
+
+    return NextResponse.json({ success: true, data: updatedDoc }, { headers: NO_CACHE_HEADERS })
   } catch (err) {
     console.error('Document PUT error:', err)
     return NextResponse.json({ success: false, error: 'Internal server error' }, { status: 500 })
@@ -296,10 +305,17 @@ export async function DELETE(
       })
     } catch {}
 
-    return NextResponse.json({
-      success: true,
-      message: permanent ? 'Document permanently deleted' : 'Document moved to trash',
-    })
+    try {
+      revalidatePath('/', 'layout')
+    } catch {}
+
+    return NextResponse.json(
+      {
+        success: true,
+        message: permanent ? 'Document permanently deleted' : 'Document moved to trash',
+      },
+      { headers: NO_CACHE_HEADERS }
+    )
   } catch (err) {
     console.error('Document DELETE error:', err)
     return NextResponse.json({ success: false, error: 'Internal server error' }, { status: 500 })

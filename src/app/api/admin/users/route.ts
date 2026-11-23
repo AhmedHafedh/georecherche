@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
 import { createClient, isSupabaseConfigured } from '@/lib/supabase/server'
 import { getAuthContext } from '@/lib/auth'
@@ -10,6 +11,7 @@ import {
   mapSupabaseError,
   getClientIp,
 } from '@/lib/security'
+import { NO_CACHE_HEADERS } from '@/lib/categories'
 
 export const dynamic = 'force-dynamic'
 
@@ -104,19 +106,22 @@ export async function GET(request: NextRequest) {
     const total = count || 0
     const totalPages = Math.ceil(total / limit)
 
-    return NextResponse.json({
-      success: true,
-      data: profiles,
-      total,
-      page,
-      pageSize: limit,
-      totalPages,
-      summary: {
-        totalStudents: studentsCountRes.count ?? profiles.filter((p) => p.role === 'student').length,
-        totalAdmins: adminsCountRes.count ?? profiles.filter((p) => p.role === 'admin').length,
-        totalActive: activeCountRes.count ?? profiles.filter((p) => Boolean(p.is_active)).length,
+    return NextResponse.json(
+      {
+        success: true,
+        data: profiles,
+        total,
+        page,
+        pageSize: limit,
+        totalPages,
+        summary: {
+          totalStudents: studentsCountRes.count ?? profiles.filter((p) => p.role === 'student').length,
+          totalAdmins: adminsCountRes.count ?? profiles.filter((p) => p.role === 'admin').length,
+          totalActive: activeCountRes.count ?? profiles.filter((p) => Boolean(p.is_active)).length,
+        },
       },
-    })
+      { headers: NO_CACHE_HEADERS }
+    )
   } catch (err) {
     console.error('Admin users GET error:', err)
     return NextResponse.json({ success: false, error: 'Internal server error' }, { status: 500 })
@@ -210,7 +215,11 @@ export async function PATCH(request: NextRequest) {
       })
     } catch {}
 
-    return NextResponse.json({ success: true, data: updatedProfile })
+    try {
+      revalidatePath('/', 'layout')
+    } catch {}
+
+    return NextResponse.json({ success: true, data: updatedProfile }, { headers: NO_CACHE_HEADERS })
   } catch (err) {
     console.error('Admin users PATCH error:', err)
     return NextResponse.json({ success: false, error: 'Internal server error' }, { status: 500 })

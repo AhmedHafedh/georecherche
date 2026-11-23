@@ -1,27 +1,30 @@
 'use client'
 
 import * as React from 'react'
-import Link from 'next/link'
 import { useParams } from 'next/navigation'
-import {
-  Compass,
-  GraduationCap,
-  MapPin,
-  CheckCircle2,
-  Users,
-  Award,
-  Globe,
-  Mail,
-  Shield,
-  Layers,
-} from 'lucide-react'
+import { GraduationCap, Globe, Layers } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
+import type { PublicPlatformStats } from '@/lib/admin-data'
 
 export default function AboutPage() {
   const params = useParams()
   const locale = (params?.locale as string) || 'fr'
   const isAr = locale === 'ar'
+
+  const [stats, setStats] = React.useState<PublicPlatformStats | null>(null)
+
+  React.useEffect(() => {
+    const controller = new AbortController()
+    fetch('/api/stats', { cache: 'no-store', signal: controller.signal })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((json) => {
+        if (json?.success && json.data) {
+          setStats(json.data as PublicPlatformStats)
+        }
+      })
+      .catch(() => {})
+    return () => controller.abort()
+  }, [])
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-12 sm:px-6 lg:px-8 space-y-16">
@@ -46,7 +49,7 @@ export default function AboutPage() {
       <div className="grid grid-cols-1 gap-6 sm:grid-cols-3">
         <div className="rounded-3xl border border-border bg-card p-6 shadow-sm space-y-3">
           <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-geo-100 text-geo-700 dark:bg-geo-950 dark:text-geo-300">
-            <Globe className="h-6 w-6" />
+            <Globe className="h-6 w-6" aria-hidden="true" />
           </div>
           <h2 className="text-lg font-bold text-foreground">
             {isAr ? 'الوصول المفتوح الحر' : 'Accès Libre et Universel'}
@@ -60,7 +63,7 @@ export default function AboutPage() {
 
         <div className="rounded-3xl border border-border bg-card p-6 shadow-sm space-y-3">
           <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-mineral-100 text-mineral-700 dark:bg-mineral-950 dark:text-mineral-300">
-            <GraduationCap className="h-6 w-6" />
+            <GraduationCap className="h-6 w-6" aria-hidden="true" />
           </div>
           <h2 className="text-lg font-bold text-foreground">
             {isAr ? 'التوافق مع نظام LMD' : 'Conformité Cursus LMD'}
@@ -74,7 +77,7 @@ export default function AboutPage() {
 
         <div className="rounded-3xl border border-border bg-card p-6 shadow-sm space-y-3">
           <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-earth-100 text-earth-700 dark:bg-earth-950 dark:text-earth-300">
-            <Layers className="h-6 w-6" />
+            <Layers className="h-6 w-6" aria-hidden="true" />
           </div>
           <h2 className="text-lg font-bold text-foreground">
             {isAr ? 'حفظ الذاكرة المنجمية' : 'Patrimoine Minier'}
@@ -87,7 +90,7 @@ export default function AboutPage() {
         </div>
       </div>
 
-      {/* History and Context */}
+      {/* History and Context (real DB numbers when available) */}
       <div className="rounded-3xl border border-border bg-muted/30 p-8 sm:p-12 space-y-6">
         <h2 className="text-2xl font-bold text-foreground">
           {isAr ? 'سياق المشروع وتطوره' : 'Du Site Original à GeoRecherche 2.0'}
@@ -95,12 +98,14 @@ export default function AboutPage() {
         <div className="space-y-4 text-xs sm:text-sm text-muted-foreground leading-relaxed">
           <p>
             {isAr
-              ? 'بدأ هذا العمل التوثيقي بمبادرة طلابية تطوعية عبر Google Sites لجمع المقررات والمذكرات ومشاركتها مع دفعات الطلاب المتعاقبة. ومن أجل ضمان استدامة هذه الثروة المعرفية وتحسين جودة البحث والتحميل، تمت إعادة هندسة وتطوير GeoRecherche وفق أعلى المعايير التكنولوجية الحديثة.'
-              : 'Initié comme une bibliothèque collaborative pour les étudiants de géologie à Nouakchott, le projet GeoRecherche a permis de rassembler plus de 188 documents, 2 cartes géologiques haute fidélité et 11 modules de formation SIG.'}
+              ? 'بدأ هذا العمل التوثيقي بمبادرة طلابية تطوعية لجمع المقررات والمذكرات ومشاركتها مع دفعات الطلاب المتعاقبة. ومن أجل ضمان استدامة هذه الثروة المعرفية وتحسين جودة البحث والتحميل، تمت إعادة هندسة وتطوير GeoRecherche على قاعدة بيانات مركزية حديثة.'
+              : stats
+              ? `Initié comme une bibliothèque collaborative pour les étudiants de géologie à Nouakchott, GeoRecherche rassemble actuellement ${stats.totalDocuments.toLocaleString('fr-FR')} document(s) publié(s) réparti(s) dans ${stats.totalCategories} catégorie(s) active(s).`
+              : 'Initié comme une bibliothèque collaborative pour les étudiants de géologie à Nouakchott, GeoRecherche centralise les ouvrages, cartes géologiques, supports de cours et formations SIG au sein d’une plateforme unique.'}
           </p>
           <p>
             {isAr
-              ? 'تعتمد المنصة اليوم على بنية متكاملة توفر التصفح ثنائي اللغة (العربية والفرنسية)، والبحث الفوري المتقدم، وتوافقاً كاملاً مع الهواتف الذكية مع سرعة تنزيل فائقة.'
+              ? 'تعتمد المنصة اليوم على بنية متكاملة توفر التصفح ثنائي اللغة (العربية والفرنسية)، والبحث الفوري المتقدم، وتوافقاً كاملاً مع الهواتف الذكية.'
               : 'La nouvelle architecture garantit un hébergement sécurisé, un support bilingue intégral français/arabe, ainsi qu’une interface optimisée pour ordinateurs et mobiles.'}
           </p>
         </div>
