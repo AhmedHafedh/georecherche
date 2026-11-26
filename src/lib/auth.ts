@@ -3,6 +3,7 @@ import { cookies } from 'next/headers'
 import { createClient, isSupabaseConfigured } from '@/lib/supabase/server'
 import {
   LOCAL_AUTH_COOKIE_NAME,
+  isLocalAuthAllowed,
   toLocalSupabaseUser,
   verifyLocalSessionToken,
 } from '@/lib/local-auth'
@@ -18,6 +19,15 @@ export interface AuthContext {
 
 export async function getAuthContext(): Promise<AuthContext> {
   if (!isSupabaseConfigured()) {
+    if (!isLocalAuthAllowed()) {
+      return {
+        user: null,
+        profile: null,
+        isAuthenticated: false,
+        isActive: false,
+        isAdmin: false,
+      }
+    }
     try {
       const cookieStore = await cookies()
       const token = cookieStore.get(LOCAL_AUTH_COOKIE_NAME)?.value

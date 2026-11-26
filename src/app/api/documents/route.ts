@@ -1,12 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
-import { createClient, isSupabaseConfigured } from '@/lib/supabase/server'
+import { createClient, createStorageClient, isSupabaseConfigured } from '@/lib/supabase/server'
 import { getAuthContext } from '@/lib/auth'
+import { MAX_FILE_SIZE, STORAGE_BUCKET_DOCUMENTS } from '@/lib/constants'
 import {
   isUuid,
   sanitizePostgrestSearch,
   isSafeHttpUrl,
+  extractSafeDocumentsBucketPath,
   parsePagination,
   safeJsonBody,
   mapSupabaseError,
@@ -17,24 +19,33 @@ import { NO_CACHE_HEADERS, resolveCanonicalCategorySlug } from '@/lib/categories
 
 export const dynamic = 'force-dynamic'
 
-const safeOptionalUrl = z
-  .string()
-  .trim()
-  .max(2048)
-  .refine((val) => isSafeHttpUrl(val), 'URL must use http(s)')
-  .nullable()
-  .optional()
+const emptyToNull = (val: unknown) =>
+  typeof val === 'string' && val.trim() === '' ? null : val
 
-const safeFileUrlOrPath = z
-  .string()
-  .trim()
-  .max(2048)
-  .refine(
-    (val) => isSafeHttpUrl(val) || (!val.includes('..') && /^[a-zA-Z0-9/_\-.]+$/.test(val)),
-    'Invalid file URL or storage path'
-  )
-  .nullable()
-  .optional()
+const safeOptionalUrl = z.preprocess(
+  emptyToNull,
+  z
+    .string()
+    .trim()
+    .max(2048)
+    .refine((val) => isSafeHttpUrl(val), 'URL must use http(s)')
+    .nullable()
+    .optional()
+)
+
+const safeFileUrlOrPath = z.preprocess(
+  emptyToNull,
+  z
+    .string()
+    .trim()
+    .max(2048)
+    .refine(
+      (val) => isSafeHttpUrl(val) || (!val.includes('..') && /^[a-zA-Z0-9/_\-.]+$/.test(val)),
+      'Invalid file URL or storage path'
+    )
+    .nullable()
+    .optional()
+)
 
 const createDocumentSchema = z.object({
   title: z.string().trim().min(1, 'Title is required').max(300),
@@ -48,15 +59,21 @@ const createDocumentSchema = z.object({
     .max(120)
     .regex(/^[a-z0-9-]+$/i, 'Slug must contain only letters, numbers, and hyphens')
     .optional(),
-  category_id: z.string().refine(isUuid, 'Invalid category_id UUID').nullable().optional(),
-  module_id: z.string().refine(isUuid, 'Invalid module_id UUID').nullable().optional(),
+  category_id: z.preprocess(
+    emptyToNull,
+    z.string().refine(isUuid, 'Invalid category_id UUID').nullable().optional()
+  ),
+  module_id: z.preprocess(
+    emptyToNull,
+    z.string().refine(isUuid, 'Invalid module_id UUID').nullable().optional()
+  ),
   status: z.enum(['draft', 'published', 'archived']).default('published'),
   source: z.enum(['local', 'gdrive', 'external']).default('local'),
   file_url: safeFileUrlOrPath,
-  file_name: z.string().trim().max(300).nullable().optional(),
-  file_size: z.coerce.number().int().min(0).max(500_000_000).nullable().optional(),
-  file_type: z.string().trim().max(150).nullable().optional(),
-  gdrive_id: z.string().trim().max(128).nullable().optional(),
+  file_name: z.preprocess(emptyToNull, z.string().trim().max(300).nullable().optional()),
+  file_size: z.coerce.number().int().min(0).max(Math.max(MAX_FILE_SIZE, 500_000_000)).nullable().optional(),
+  file_type: z.preprocess(emptyToNull, z.string().trim().max(150).nullable().optional()),
+  gdrive_id: z.preprocess(emptyToNull, z.string().trim().max(128).nullable().optional()),
   gdrive_view_url: safeOptionalUrl,
   gdrive_download_url: safeOptionalUrl,
   external_url: safeOptionalUrl,
@@ -69,8 +86,47 @@ const createDocumentSchema = z.object({
   is_free: z.boolean().default(true),
 })
 
-function maskAnonymousDocument<T extends Record<string, unknown>>(doc: T, isAuthenticated: boolean): T {
-  if (isAuthenticated) return doc
+function buildFormatOrFilter(rawFormat: string): string | null {
+  const clean = sanitizePostgrestSearch(rawFormat.toLowerCase().replace(/^\./, ''), 30)
+  if (!clean) return null
+
+  switch (clean) {
+    case 'pdf':
+      return 'file_type.ilike.%pdf%,file_name.ilike.%.pdf'
+    case 'image':
+    case 'images':
+    case 'jpg':
+    case 'jpeg':
+      return 'file_type.ilike.image/%,file_name.ilike.%.jpg,file_name.ilike.%.jpeg,file_name.ilike.%.png,file_name.ilike.%.webp'
+    case 'png':
+      return 'file_type.ilike.%png%,file_name.ilike.%.png'
+    case 'webp':
+      return 'file_type.ilike.%webp%,file_name.ilike.%.webp'
+    case 'ppt':
+    case 'pptx':
+    case 'presentation':
+      return 'file_type.ilike.%powerpoint%,file_type.ilike.%presentation%,file_type.ilike.%ppt%,file_name.ilike.%.ppt,file_name.ilike.%.pptx'
+    case 'doc':
+    case 'docx':
+    case 'word':
+      return 'file_type.ilike.%word%,file_type.ilike.%msword%,file_name.ilike.%.doc,file_name.ilike.%.docx'
+    case 'xls':
+    case 'xlsx':
+    case 'excel':
+    case 'spreadsheet':
+      return 'file_type.ilike.%excel%,file_type.ilike.%spreadsheet%,file_name.ilike.%.xls,file_name.ilike.%.xlsx'
+    case 'zip':
+      return 'file_type.ilike.%zip%,file_name.ilike.%.zip'
+    default:
+      return `file_type.ilike.%${clean}%,file_name.ilike.%.${clean}%`
+  }
+}
+
+function maskAnonymousDocument<T extends Record<string, unknown>>(
+  doc: T,
+  isActiveAuthenticated: boolean
+): T {
+  if (isActiveAuthenticated) return doc
   return {
     ...doc,
     file_url: null,
@@ -117,6 +173,12 @@ export async function GET(request: NextRequest) {
         { status: 400, headers: NO_CACHE_HEADERS }
       )
     }
+    if (status && !['draft', 'published', 'archived'].includes(status)) {
+      return NextResponse.json(
+        { success: false, error: 'Invalid status filter' },
+        { status: 400, headers: NO_CACHE_HEADERS }
+      )
+    }
 
     if (!isSupabaseConfigured()) {
       return NextResponse.json(
@@ -129,14 +191,9 @@ export async function GET(request: NextRequest) {
           page,
           pageSize: limit,
           totalPages: 0,
+          pagination: { page, limit, pageSize: limit, total: 0, totalPages: 0 },
         },
         { status: 503, headers: NO_CACHE_HEADERS }
-      )
-    }
-    if (status && !['draft', 'published', 'archived'].includes(status)) {
-      return NextResponse.json(
-        { success: false, error: 'Invalid status filter' },
-        { status: 400, headers: NO_CACHE_HEADERS }
       )
     }
 
@@ -146,6 +203,15 @@ export async function GET(request: NextRequest) {
     let resolvedCategoryIds: string[] | null = null
     if (categoryId) {
       resolvedCategoryIds = [categoryId]
+      if (includeChildren) {
+        const { data: childCats } = await supabase
+          .from('categories')
+          .select('id')
+          .eq('parent_id', categoryId)
+        for (const child of childCats || []) {
+          resolvedCategoryIds.push(child.id)
+        }
+      }
     } else if (categorySlug) {
       const canonical = resolveCanonicalCategorySlug(categorySlug)
       const { data: catRow } = await supabase
@@ -163,6 +229,7 @@ export async function GET(request: NextRequest) {
             page,
             pageSize: limit,
             totalPages: 0,
+            pagination: { page, limit, pageSize: limit, total: 0, totalPages: 0 },
           },
           { headers: NO_CACHE_HEADERS }
         )
@@ -211,9 +278,9 @@ export async function GET(request: NextRequest) {
       query = query.eq('module_id', moduleId)
     }
     if (format) {
-      const safeFormat = sanitizePostgrestSearch(format, 40)
-      if (safeFormat) {
-        query = query.ilike('file_type', `%${safeFormat}%`)
+      const formatFilter = buildFormatOrFilter(format)
+      if (formatFilter) {
+        query = query.or(formatFilter)
       }
     }
     if (source) {
@@ -240,12 +307,33 @@ export async function GET(request: NextRequest) {
     if (error) {
       console.error('Error fetching documents:', error)
       const mapped = mapSupabaseError(error)
-      return NextResponse.json({ success: false, error: mapped.message }, { status: mapped.status })
+      return NextResponse.json(
+        { success: false, error: mapped.message },
+        { status: mapped.status, headers: NO_CACHE_HEADERS }
+      )
     }
 
-    const maskedData = (data || []).map((doc) =>
-      maskAnonymousDocument(doc as Record<string, unknown>, ctx.isAuthenticated)
-    )
+    const docs = (data || []) as Array<Record<string, unknown>>
+    const isActiveAuthenticated = ctx.isAuthenticated && ctx.isActive
+
+    // Batch-fetch favorites for authenticated active user in a single query
+    const favoritedIds = new Set<string>()
+    if (isActiveAuthenticated && ctx.user && docs.length > 0) {
+      const docIds = docs.map((d) => String(d.id))
+      const { data: favRows } = await supabase
+        .from('favorites')
+        .select('document_id')
+        .eq('user_id', ctx.user.id)
+        .in('document_id', docIds)
+      for (const row of favRows || []) {
+        favoritedIds.add(String((row as { document_id: string }).document_id))
+      }
+    }
+
+    const maskedData = docs.map((doc) => ({
+      ...maskAnonymousDocument(doc, isActiveAuthenticated),
+      is_favorited: favoritedIds.has(String(doc.id)),
+    }))
     const total = count || 0
     const totalPages = Math.ceil(total / limit)
 
@@ -257,6 +345,13 @@ export async function GET(request: NextRequest) {
         page,
         pageSize: limit,
         totalPages,
+        pagination: {
+          page,
+          limit,
+          pageSize: limit,
+          total,
+          totalPages,
+        },
       },
       { headers: NO_CACHE_HEADERS }
     )
@@ -273,28 +368,79 @@ export async function POST(request: NextRequest) {
   try {
     const ctx = await getAuthContext()
     if (!ctx.isAuthenticated || !ctx.user) {
-      return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 })
+      return NextResponse.json(
+        { success: false, error: 'Unauthorized' },
+        { status: 401, headers: NO_CACHE_HEADERS }
+      )
     }
     if (!ctx.isAdmin) {
-      return NextResponse.json({ success: false, error: 'Forbidden: Admin access required' }, { status: 403 })
+      return NextResponse.json(
+        { success: false, error: 'Forbidden: Admin access required' },
+        { status: 403, headers: NO_CACHE_HEADERS }
+      )
+    }
+    if (!isSupabaseConfigured()) {
+      return NextResponse.json(
+        { success: false, error: 'Base de données Supabase non configurée' },
+        { status: 503, headers: NO_CACHE_HEADERS }
+      )
     }
 
     const parsedBody = await safeJsonBody(request)
     if (!parsedBody.ok) {
-      return NextResponse.json({ success: false, error: parsedBody.error }, { status: 400 })
+      return NextResponse.json(
+        { success: false, error: parsedBody.error },
+        { status: 400, headers: NO_CACHE_HEADERS }
+      )
     }
 
     const parsed = createDocumentSchema.safeParse(parsedBody.data)
     if (!parsed.success) {
       return NextResponse.json(
         { success: false, error: parsed.error.issues[0]?.message || 'Invalid document payload' },
-        { status: 400 }
+        { status: 400, headers: NO_CACHE_HEADERS }
       )
     }
 
     const v = parsed.data
-    const finalSlug = v.slug || generateSafeSlug(v.title, 'doc')
+    const finalSlug = v.slug ? v.slug.toLowerCase() : generateSafeSlug(v.title, 'doc')
     const supabase = await createClient()
+
+    // Duplicate guard: same title (case-insensitive) + category_id + file_name + file_size on active docs
+    let dupQuery = supabase
+      .from('documents')
+      .select('id, title')
+      .eq('is_deleted', false)
+
+    if (v.category_id) {
+      dupQuery = dupQuery.eq('category_id', v.category_id)
+    } else {
+      dupQuery = dupQuery.is('category_id', null)
+    }
+
+    if (v.file_name) {
+      dupQuery = dupQuery.eq('file_name', v.file_name)
+    } else {
+      dupQuery = dupQuery.is('file_name', null)
+    }
+
+    if (v.file_size !== null && v.file_size !== undefined) {
+      dupQuery = dupQuery.eq('file_size', v.file_size)
+    } else {
+      dupQuery = dupQuery.is('file_size', null)
+    }
+
+    const { data: candidates } = await dupQuery.limit(20)
+    const normalizedTitle = v.title.trim().toLowerCase()
+    const hasDuplicate = (candidates || []).some(
+      (row) => String((row as { title?: string }).title || '').trim().toLowerCase() === normalizedTitle
+    )
+    if (hasDuplicate) {
+      return NextResponse.json(
+        { success: false, error: 'Une ressource identique existe déjà dans cette catégorie.' },
+        { status: 409, headers: NO_CACHE_HEADERS }
+      )
+    }
 
     const { data: document, error } = await supabase
       .from('documents')
@@ -332,7 +478,10 @@ export async function POST(request: NextRequest) {
     if (error) {
       console.error('Error inserting document:', error)
       const mapped = mapSupabaseError(error)
-      return NextResponse.json({ success: false, error: mapped.message }, { status: mapped.status })
+      return NextResponse.json(
+        { success: false, error: mapped.message },
+        { status: mapped.status, headers: NO_CACHE_HEADERS }
+      )
     }
 
     try {
@@ -375,6 +524,12 @@ export async function DELETE(request: NextRequest) {
         { status: 403, headers: NO_CACHE_HEADERS }
       )
     }
+    if (!isSupabaseConfigured()) {
+      return NextResponse.json(
+        { success: false, error: 'Base de données Supabase non configurée' },
+        { status: 503, headers: NO_CACHE_HEADERS }
+      )
+    }
 
     const { searchParams } = new URL(request.url)
     if (searchParams.get('emptyTrash') !== 'true') {
@@ -389,7 +544,7 @@ export async function DELETE(request: NextRequest) {
       .from('documents')
       .delete()
       .eq('is_deleted', true)
-      .select('id')
+      .select('id, source, file_url')
 
     if (error) {
       const mapped = mapSupabaseError(error)
@@ -399,14 +554,40 @@ export async function DELETE(request: NextRequest) {
       )
     }
 
-    const count = (deletedRows || []).length
+    const rows = (deletedRows || []) as Array<{
+      id: string
+      source?: string | null
+      file_url?: string | null
+    }>
+
+    // Remove associated files from private Supabase Storage bucket (only local managed objects)
+    const storagePaths = rows
+      .filter((r) => r.source !== 'gdrive' && r.source !== 'external')
+      .map((r) => extractSafeDocumentsBucketPath(r.file_url))
+      .filter((p): p is string => Boolean(p))
+
+    if (storagePaths.length > 0) {
+      try {
+        const { client: storageClient } = await createStorageClient()
+        const { error: removeError } = await storageClient.storage
+          .from(STORAGE_BUCKET_DOCUMENTS)
+          .remove(storagePaths)
+        if (removeError) {
+          console.error('Failed to remove emptied trash files from Storage:', removeError)
+        }
+      } catch (storageErr) {
+        console.error('Storage cleanup error on emptyTrash:', storageErr)
+      }
+    }
+
+    const count = rows.length
     try {
       await supabase.from('activity_logs').insert({
         user_id: ctx.user.id,
         action: 'empty_trash',
         resource_type: 'trash',
         ip_address: getClientIp(request),
-        metadata: { count },
+        metadata: { count, removedStorageFiles: storagePaths.length },
       })
     } catch {}
 

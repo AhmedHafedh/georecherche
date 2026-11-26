@@ -29,6 +29,42 @@ function emptySearchResponse(page: number, limit: number, q: string) {
   )
 }
 
+function buildSearchFormatOrFilter(rawFormat: string): string | null {
+  const clean = sanitizePostgrestSearch(rawFormat.toLowerCase().replace(/^\./, ''), 30)
+  if (!clean) return null
+
+  switch (clean) {
+    case 'pdf':
+      return 'file_type.ilike.%pdf%,file_name.ilike.%.pdf'
+    case 'image':
+    case 'images':
+    case 'jpg':
+    case 'jpeg':
+      return 'file_type.ilike.image/%,file_name.ilike.%.jpg,file_name.ilike.%.jpeg,file_name.ilike.%.png,file_name.ilike.%.webp'
+    case 'png':
+      return 'file_type.ilike.%png%,file_name.ilike.%.png'
+    case 'webp':
+      return 'file_type.ilike.%webp%,file_name.ilike.%.webp'
+    case 'ppt':
+    case 'pptx':
+    case 'presentation':
+      return 'file_type.ilike.%powerpoint%,file_type.ilike.%presentation%,file_type.ilike.%ppt%,file_name.ilike.%.ppt,file_name.ilike.%.pptx'
+    case 'doc':
+    case 'docx':
+    case 'word':
+      return 'file_type.ilike.%word%,file_type.ilike.%msword%,file_name.ilike.%.doc,file_name.ilike.%.docx'
+    case 'xls':
+    case 'xlsx':
+    case 'excel':
+    case 'spreadsheet':
+      return 'file_type.ilike.%excel%,file_type.ilike.%spreadsheet%,file_name.ilike.%.xls,file_name.ilike.%.xlsx'
+    case 'zip':
+      return 'file_type.ilike.%zip%,file_name.ilike.%.zip'
+    default:
+      return `file_type.ilike.%${clean}%,file_name.ilike.%.${clean}%`
+  }
+}
+
 export async function GET(request: NextRequest) {
   try {
     const ip = getClientIp(request)
@@ -36,7 +72,7 @@ export async function GET(request: NextRequest) {
     if (!rate.allowed) {
       return NextResponse.json(
         { success: false, error: 'Too many search requests. Please try again shortly.' },
-        { status: 429, headers: { 'Retry-After': String(rate.retryAfterSeconds) } }
+        { status: 429, headers: { ...NO_CACHE_HEADERS, 'Retry-After': String(rate.retryAfterSeconds) } }
       )
     }
 
@@ -50,16 +86,24 @@ export async function GET(request: NextRequest) {
     const dateFromRaw = searchParams.get('date_from') || searchParams.get('dateFrom')
     const dateToRaw = searchParams.get('date_to') || searchParams.get('dateTo')
     const sort = searchParams.get('sort') || 'recent'
+    const localeParam = searchParams.get('locale')
+    const searchLocale = localeParam === 'ar' ? 'ar' : 'fr'
 
     const { page, limit, offset } = parsePagination(searchParams, { page: 1, limit: 12, maxLimit: 100 })
 
     const parsedDateFrom = parseSafeIsoDate(dateFromRaw)
     if (!parsedDateFrom.valid) {
-      return NextResponse.json({ success: false, error: 'Invalid date_from parameter' }, { status: 400 })
+      return NextResponse.json(
+        { success: false, error: 'Invalid date_from parameter' },
+        { status: 400, headers: NO_CACHE_HEADERS }
+      )
     }
     const parsedDateTo = parseSafeIsoDate(dateToRaw)
     if (!parsedDateTo.valid) {
-      return NextResponse.json({ success: false, error: 'Invalid date_to parameter' }, { status: 400 })
+      return NextResponse.json(
+        { success: false, error: 'Invalid date_to parameter' },
+        { status: 400, headers: NO_CACHE_HEADERS }
+      )
     }
 
     if (!isSupabaseConfigured()) {
@@ -69,11 +113,12 @@ export async function GET(request: NextRequest) {
     const supabase = await createClient()
     const ctx = await getAuthContext()
 
-    // Resolve optional category filter (with canonical slug alias normalization)
-    let resolvedCategoryId: string | null = null
+    // Resolve optional category filter (with canonical slug alias normalization + subcategories)
+    let resolvedCategoryIds: string[] | null = null
     if (category) {
+      let baseCategoryId: string | null = null
       if (isUuid(category)) {
-        resolvedCategoryId = category
+        baseCategoryId = category
       } else {
         const canonicalSlug = resolveCanonicalCategorySlug(category)
         const { data: cat } = await supabase
@@ -85,7 +130,19 @@ export async function GET(request: NextRequest) {
         if (!cat) {
           return emptySearchResponse(page, limit, rawQ)
         }
-        resolvedCategoryId = cat.id
+        baseCategoryId = cat.id
+      }
+
+      if (baseCategoryId) {
+        resolvedCategoryIds = [baseCategoryId]
+        const { data: childCats } = await supabase
+          .from('categories')
+          .select('id')
+          .eq('parent_id', baseCategoryId)
+          .eq('is_active', true)
+        for (const child of childCats || []) {
+          resolvedCategoryIds.push(child.id)
+        }
       }
     }
 
@@ -162,8 +219,10 @@ export async function GET(request: NextRequest) {
       )
     }
 
-    if (resolvedCategoryId) {
-      query = query.eq('category_id', resolvedCategoryId)
+    if (resolvedCategoryIds && resolvedCategoryIds.length === 1) {
+      query = query.eq('category_id', resolvedCategoryIds[0])
+    } else if (resolvedCategoryIds && resolvedCategoryIds.length > 1) {
+      query = query.in('category_id', resolvedCategoryIds)
     }
 
     if (allowedModuleIds) {
@@ -171,9 +230,9 @@ export async function GET(request: NextRequest) {
     }
 
     if (format) {
-      const cleanFormat = sanitizePostgrestSearch(format.toLowerCase().replace(/^\./, ''), 30)
-      if (cleanFormat) {
-        query = query.or(`file_type.ilike.%${cleanFormat}%,file_name.ilike.%.${cleanFormat}%`)
+      const formatFilter = buildSearchFormatOrFilter(format)
+      if (formatFilter) {
+        query = query.or(formatFilter)
       }
     }
 
@@ -211,19 +270,39 @@ export async function GET(request: NextRequest) {
     if (error) {
       console.error('Search error:', error)
       const mapped = mapSupabaseError(error)
-      return NextResponse.json({ success: false, error: mapped.message }, { status: mapped.status })
+      return NextResponse.json(
+        { success: false, error: mapped.message },
+        { status: mapped.status, headers: NO_CACHE_HEADERS }
+      )
     }
 
     const total = count || 0
     const totalPages = Math.ceil(total / limit)
+    const docs = (data || []) as Array<Record<string, unknown>>
+    const isActiveAuthenticated = ctx.isAuthenticated && ctx.isActive
 
-    const maskedData = (data || []).map((doc) =>
-      ctx.isAuthenticated
-        ? doc
+    // Batch-fetch favorites for authenticated active user
+    const favoritedIds = new Set<string>()
+    if (isActiveAuthenticated && ctx.user && docs.length > 0) {
+      const docIds = docs.map((d) => String(d.id))
+      const { data: favRows } = await supabase
+        .from('favorites')
+        .select('document_id')
+        .eq('user_id', ctx.user.id)
+        .in('document_id', docIds)
+      for (const row of favRows || []) {
+        favoritedIds.add(String((row as { document_id: string }).document_id))
+      }
+    }
+
+    const maskedData = docs.map((doc) =>
+      isActiveAuthenticated
+        ? { ...doc, is_favorited: favoritedIds.has(String(doc.id)) }
         : {
             ...doc,
             file_url: null,
             gdrive_download_url: null,
+            is_favorited: false,
           }
     )
 
@@ -231,6 +310,7 @@ export async function GET(request: NextRequest) {
       try {
         await supabase.from('search_queries').insert({
           query: safeQ,
+          locale: searchLocale,
           results_count: total,
           user_id: ctx.user?.id || null,
           ip_address: ip,
@@ -252,6 +332,9 @@ export async function GET(request: NextRequest) {
     )
   } catch (err) {
     console.error('Search route error:', err)
-    return NextResponse.json({ success: false, error: 'Internal server error' }, { status: 500 })
+    return NextResponse.json(
+      { success: false, error: 'Internal server error' },
+      { status: 500, headers: NO_CACHE_HEADERS }
+    )
   }
 }

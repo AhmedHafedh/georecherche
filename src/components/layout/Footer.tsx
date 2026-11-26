@@ -14,10 +14,11 @@ import { useCategories } from '@/hooks/useCategories'
 import { FORMATION_CATEGORY_SLUGS, getCategoryPublicHref } from '@/lib/categories'
 
 export function Footer() {
-  const pathname = usePathname()
-  const isAr = pathname?.startsWith('/ar')
-  const locale = isAr ? 'ar' : 'fr'
+  const pathname = usePathname() || '/'
+  const isAr = pathname === '/ar' || pathname.startsWith('/ar/')
   const prefix = isAr ? '/ar' : ''
+  const homeHref = prefix || '/'
+  const currentYear = new Date().getFullYear()
   const { categories } = useCategories()
 
   const formationCats = React.useMemo(
@@ -37,7 +38,7 @@ export function Footer() {
         <div className="grid grid-cols-1 gap-10 sm:grid-cols-2 lg:grid-cols-12">
           {/* Brand & Mission column (4 cols) */}
           <div className="sm:col-span-2 lg:col-span-4 space-y-4">
-            <Link href={`/${locale}`} className="flex items-center gap-3">
+            <Link href={homeHref} className="flex items-center gap-3">
               <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-geo-600 to-mineral-600 text-white shadow-md">
                 <svg
                   viewBox="0 0 24 24"
@@ -129,27 +130,27 @@ export function Footer() {
             </h3>
             <ul className="space-y-2.5 text-sm text-slate-400">
               <li>
-                <Link href={`/${locale}/a-propos`} className="hover:text-white transition-colors">
+                <Link href={`${prefix}/a-propos`} className="hover:text-white transition-colors">
                   {isAr ? 'عن مبادرة GeoRecherche' : 'À propos du projet'}
                 </Link>
               </li>
               <li>
-                <Link href={`/${locale}/cgu`} className="hover:text-white transition-colors">
+                <Link href={`${prefix}/cgu`} className="hover:text-white transition-colors">
                   {isAr ? 'شروط الاستخدام الأكاديمي' : 'Conditions Générales'}
                 </Link>
               </li>
               <li>
-                <Link href={`/${locale}/confidentialite`} className="hover:text-white transition-colors">
+                <Link href={`${prefix}/confidentialite`} className="hover:text-white transition-colors">
                   {isAr ? 'سياسة الخصوصية' : 'Politique de confidentialité'}
                 </Link>
               </li>
               <li>
-                <Link href={`/${locale}/faq`} className="hover:text-white transition-colors">
+                <Link href={`${prefix}/faq`} className="hover:text-white transition-colors">
                   {isAr ? 'الأسئلة الشائعة (FAQ)' : 'Foire aux Questions'}
                 </Link>
               </li>
               <li>
-                <Link href={`/${locale}/contact`} className="hover:text-white transition-colors">
+                <Link href={`${prefix}/contact`} className="hover:text-white transition-colors">
                   {isAr ? 'اتصل بالمشرفين' : 'Contact & Assistance'}
                 </Link>
               </li>
@@ -163,8 +164,8 @@ export function Footer() {
         <div className="w-full max-w-7xl mx-auto flex flex-col items-center justify-between gap-4 px-4 sm:flex-row sm:px-6 lg:px-8 xl:px-10 text-xs text-slate-400">
           <p className="text-center sm:text-start">
             {isAr
-              ? '© 2025 GeoRecherche — جامعة نواكشوط (موريتانيا). جميع الحقوق محفوظة.'
-              : '© 2025 GeoRecherche — Université de Nouakchott (Mauritanie). Tous droits réservés.'}
+              ? `© ${currentYear} GeoRecherche — جامعة نواكشوط (موريتانيا). جميع الحقوق محفوظة.`
+              : `© ${currentYear} GeoRecherche — Université de Nouakchott (Mauritanie). Tous droits réservés.`}
           </p>
 
           <div className="flex items-center gap-2 text-slate-300">

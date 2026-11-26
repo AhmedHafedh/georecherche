@@ -1,27 +1,52 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
 import {
   GOOGLE_FOLDER_MIME_TYPE,
   getValidAccessToken,
   downloadOrExportDriveFile,
-  isSupabaseServiceRoleConfigured,
   isValidDriveFileId,
   getGoogleWorkspaceExternalUrls,
 } from '@/lib/gdrive'
-import { createClient, createAdminClient, isSupabaseConfigured } from '@/lib/supabase/server'
+import {
+  createClient,
+  createStorageClient,
+  isSupabaseConfigured,
+} from '@/lib/supabase/server'
 import { getAuthContext } from '@/lib/auth'
-import { MAX_FILE_SIZE } from '@/lib/constants'
+import { MAX_FILE_SIZE, STORAGE_BUCKET_DOCUMENTS } from '@/lib/constants'
 import {
   isUuid,
   isSafeHttpUrl,
   safeJsonBody,
   generateSafeSlug,
   getClientIp,
+  EXTENSION_TO_MIME,
+  getCanonicalMime,
+  validateFileMagicBytes,
+  sanitizeStorageFilename,
 } from '@/lib/security'
+import { NO_CACHE_HEADERS } from '@/lib/categories'
 
 export const dynamic = 'force-dynamic'
 
 const MAX_BATCH_FILES = 20
+
+const ALLOWED_GOOGLE_DRIVE_HOSTS = new Set([
+  'drive.google.com',
+  'docs.google.com',
+  'drive.usercontent.google.com',
+])
+
+function isAllowedGoogleDriveUrl(url: string): boolean {
+  if (!isSafeHttpUrl(url)) return false
+  try {
+    const parsed = new URL(url.trim())
+    return ALLOWED_GOOGLE_DRIVE_HOSTS.has(parsed.hostname.toLowerCase())
+  } catch {
+    return false
+  }
+}
 
 const driveFileImportSchema = z.object({
   id: z.string().refine(isValidDriveFileId, 'Invalid Google Drive file ID'),
@@ -32,12 +57,12 @@ const driveFileImportSchema = z.object({
   webViewLink: z
     .string()
     .trim()
-    .refine((v) => isSafeHttpUrl(v), 'Invalid webViewLink')
+    .refine(isAllowedGoogleDriveUrl, 'webViewLink must point to drive.google.com or docs.google.com')
     .optional(),
   webContentLink: z
     .string()
     .trim()
-    .refine((v) => isSafeHttpUrl(v), 'Invalid webContentLink')
+    .refine(isAllowedGoogleDriveUrl, 'webContentLink must point to Google Drive')
     .optional(),
   category_id: z.string().refine(isUuid, 'Invalid category_id UUID').nullable().optional(),
   category_slug: z.string().trim().max(120).nullable().optional(),
@@ -60,16 +85,27 @@ function parseOptionalSize(raw: string | number | null | undefined): number | nu
   return Number.isFinite(num) && num >= 0 ? num : null
 }
 
+function inferExtensionFromMime(mimeType: string): string {
+  const lower = mimeType.toLowerCase().trim()
+  for (const [ext, mimes] of Object.entries(EXTENSION_TO_MIME)) {
+    if (mimes.includes(lower)) return ext
+  }
+  return ''
+}
+
 export async function POST(request: NextRequest) {
   try {
     const ctx = await getAuthContext()
     if (!ctx.isAuthenticated || !ctx.user) {
-      return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 })
+      return NextResponse.json(
+        { success: false, error: 'Unauthorized' },
+        { status: 401, headers: NO_CACHE_HEADERS }
+      )
     }
     if (!ctx.isAdmin) {
       return NextResponse.json(
         { success: false, error: 'Forbidden: Admin access required' },
-        { status: 403 }
+        { status: 403, headers: NO_CACHE_HEADERS }
       )
     }
 
@@ -79,40 +115,32 @@ export async function POST(request: NextRequest) {
           success: false,
           error: 'Supabase n’est pas configuré sur le serveur. Impossible d’enregistrer les documents importés.',
         },
-        { status: 503 }
+        { status: 503, headers: NO_CACHE_HEADERS }
       )
     }
 
     const parsedBody = await safeJsonBody(request)
     if (!parsedBody.ok) {
-      return NextResponse.json({ success: false, error: parsedBody.error }, { status: 400 })
+      return NextResponse.json(
+        { success: false, error: parsedBody.error },
+        { status: 400, headers: NO_CACHE_HEADERS }
+      )
     }
 
     const parsed = importPayloadSchema.safeParse(parsedBody.data)
     if (!parsed.success) {
       return NextResponse.json(
         { success: false, error: parsed.error.issues[0]?.message || 'Invalid import payload' },
-        { status: 400 }
+        { status: 400, headers: NO_CACHE_HEADERS }
       )
     }
 
     const { files, mode } = parsed.data
 
     let accessToken = ''
-    let adminStorage: ReturnType<typeof createAdminClient> | null = null
+    let storageCtx: Awaited<ReturnType<typeof createStorageClient>> | null = null
 
     if (mode === 'copy') {
-      if (!isSupabaseServiceRoleConfigured()) {
-        return NextResponse.json(
-          {
-            success: false,
-            error:
-              'Le mode « Copie vers Supabase Storage » nécessite la variable serveur SUPABASE_SERVICE_ROLE_KEY. Configurez-la ou utilisez le mode « Lien externe Google Drive ».',
-          },
-          { status: 400 }
-        )
-      }
-
       try {
         accessToken = await getValidAccessToken(ctx.user.id)
       } catch (tokenErr) {
@@ -120,40 +148,31 @@ export async function POST(request: NextRequest) {
         const msg =
           code === 'GOOGLE_DRIVE_REAUTH_REQUIRED'
             ? 'Votre session Google Drive a expiré ou a été révoquée. Veuillez reconnecter votre compte.'
-            : code || 'Google Drive non connecté'
-        return NextResponse.json({ success: false, error: msg }, { status: 400 })
-      }
-
-      adminStorage = createAdminClient()
-
-      // Ensure private 'documents' bucket exists before processing batch
-      const { data: buckets, error: listError } = await adminStorage.storage.listBuckets()
-      if (listError) {
-        console.error('Storage listBuckets error:', listError)
+            : 'Google Drive non connecté. Veuillez connecter votre compte Google.'
         return NextResponse.json(
-          { success: false, error: 'Service de stockage Supabase indisponible' },
-          { status: 500 }
+          { success: false, error: msg },
+          { status: 400, headers: NO_CACHE_HEADERS }
         )
       }
-      if (!buckets?.some((b) => b.name === 'documents')) {
-        const { error: createBucketError } = await adminStorage.storage.createBucket('documents', {
-          public: false,
-          fileSizeLimit: MAX_FILE_SIZE,
-        })
-        if (
-          createBucketError &&
-          !createBucketError.message?.toLowerCase().includes('already exists')
-        ) {
-          console.error('Storage createBucket error:', createBucketError)
-          return NextResponse.json(
-            { success: false, error: 'Impossible d’initialiser le bucket de stockage documents' },
-            { status: 500 }
-          )
-        }
-      }
+
+      storageCtx = await createStorageClient()
     }
 
     const supabase = await createClient()
+
+    // Check already imported active documents by gdrive_id to prevent duplicates
+    const incomingDriveIds = Array.from(new Set(files.map((f) => f.id)))
+    const existingDriveIds = new Set<string>()
+    if (incomingDriveIds.length > 0) {
+      const { data: existingDocs } = await supabase
+        .from('documents')
+        .select('gdrive_id')
+        .in('gdrive_id', incomingDriveIds)
+        .eq('is_deleted', false)
+      for (const row of existingDocs || []) {
+        if (row.gdrive_id) existingDriveIds.add(String(row.gdrive_id))
+      }
+    }
 
     // Resolve any category_slug values to real Supabase category UUIDs once
     const slugsToResolve = Array.from(
@@ -176,6 +195,7 @@ export async function POST(request: NextRequest) {
 
     const results: Array<{ id: string; success: boolean; document?: unknown; error?: string }> = []
     const createdDocuments: unknown[] = []
+    const seenInBatch = new Set<string>()
 
     for (const file of files) {
       let uploadedStoragePath: string | null = null
@@ -183,6 +203,10 @@ export async function POST(request: NextRequest) {
       try {
         if (file.mimeType === GOOGLE_FOLDER_MIME_TYPE) {
           throw new Error('Les dossiers ne peuvent pas être importés directement.')
+        }
+
+        if (existingDriveIds.has(file.id) || seenInBatch.has(file.id)) {
+          throw new Error('Ce fichier Google Drive a déjà été importé.')
         }
 
         const declaredSize = parseOptionalSize(file.size)
@@ -210,7 +234,7 @@ export async function POST(request: NextRequest) {
           published_at: file.status === 'published' ? new Date().toISOString() : null,
         }
 
-        if (mode === 'copy' && adminStorage) {
+        if (mode === 'copy' && storageCtx) {
           const exported = await downloadOrExportDriveFile(
             accessToken,
             file.id,
@@ -219,17 +243,45 @@ export async function POST(request: NextRequest) {
             MAX_FILE_SIZE
           )
 
-          const cleanFileName = exported.fileName.replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 120)
-          const storagePath = `gdrive_imports/${Date.now()}_${Math.random().toString(36).slice(2, 8)}_${cleanFileName}`
+          const ext = (exported.extension || inferExtensionFromMime(exported.mimeType)).toLowerCase()
+          const canonicalMime = ext ? getCanonicalMime(ext) : null
+          if (!ext || !canonicalMime || !EXTENSION_TO_MIME[ext]) {
+            throw new Error("Ce format de fichier n'est pas pris en charge.")
+          }
+          if (!validateFileMagicBytes(exported.buffer, ext)) {
+            throw new Error('Le contenu binaire du fichier ne correspond pas à son format déclaré.')
+          }
 
-          const { error: uploadError } = await adminStorage.storage
-            .from('documents')
+          const safeFileName = sanitizeStorageFilename(exported.fileName, ext)
+          const storagePath = `gdrive_imports/${Date.now()}_${Math.random().toString(36).slice(2, 8)}_${safeFileName}`
+
+          let { error: uploadError } = await storageCtx.client.storage
+            .from(STORAGE_BUCKET_DOCUMENTS)
             .upload(storagePath, exported.buffer, {
-              contentType: exported.mimeType,
+              contentType: canonicalMime,
               upsert: false,
             })
 
+          if (
+            uploadError &&
+            storageCtx.isServiceRole &&
+            uploadError.message?.toLowerCase().includes('bucket not found')
+          ) {
+            await storageCtx.client.storage.createBucket(STORAGE_BUCKET_DOCUMENTS, {
+              public: false,
+              fileSizeLimit: MAX_FILE_SIZE,
+            })
+            const retryRes = await storageCtx.client.storage
+              .from(STORAGE_BUCKET_DOCUMENTS)
+              .upload(storagePath, exported.buffer, {
+                contentType: canonicalMime,
+                upsert: false,
+              })
+            uploadError = retryRes.error
+          }
+
           if (uploadError) {
+            console.error('GDrive copy storage upload error:', uploadError)
             throw new Error('Échec de l’envoi vers le stockage privé')
           }
 
@@ -241,16 +293,22 @@ export async function POST(request: NextRequest) {
             file_url: storagePath,
             file_name: exported.fileName,
             file_size: exported.buffer.length,
-            file_type: exported.mimeType,
+            file_type: canonicalMime,
             gdrive_id: file.id,
           }
         } else {
           const { viewUrl, downloadUrl } = getGoogleWorkspaceExternalUrls(
             file.id,
             file.mimeType,
-            file.webViewLink,
-            file.webContentLink
+            file.webViewLink && isAllowedGoogleDriveUrl(file.webViewLink) ? file.webViewLink : undefined,
+            file.webContentLink && isAllowedGoogleDriveUrl(file.webContentLink)
+              ? file.webContentLink
+              : undefined
           )
+
+          if (!isAllowedGoogleDriveUrl(viewUrl) || !isAllowedGoogleDriveUrl(downloadUrl)) {
+            throw new Error('URL Google Drive non autorisée.')
+          }
 
           documentPayload = {
             ...documentPayload,
@@ -274,15 +332,20 @@ export async function POST(request: NextRequest) {
 
         if (docError) {
           // Clean up orphaned file in Storage if DB insert fails
-          if (uploadedStoragePath && adminStorage) {
+          if (uploadedStoragePath && storageCtx) {
             try {
-              await adminStorage.storage.from('documents').remove([uploadedStoragePath])
+              await storageCtx.client.storage
+                .from(STORAGE_BUCKET_DOCUMENTS)
+                .remove([uploadedStoragePath])
             } catch (cleanupErr) {
               console.error('Failed to clean up orphaned Storage file:', uploadedStoragePath, cleanupErr)
             }
           }
           throw new Error('Échec de l’enregistrement du document en base')
         }
+
+        seenInBatch.add(file.id)
+        existingDriveIds.add(file.id)
 
         const { error: importLogError } = await supabase.from('document_imports').insert({
           document_id: newDoc.id,
@@ -344,6 +407,12 @@ export async function POST(request: NextRequest) {
       })
     } catch {}
 
+    if (successCount > 0) {
+      try {
+        revalidatePath('/', 'layout')
+      } catch {}
+    }
+
     const allFailed = successCount === 0 && failCount > 0
     return NextResponse.json(
       {
@@ -356,10 +425,13 @@ export async function POST(request: NextRequest) {
         results,
         ...(allFailed ? { error: results[0]?.error || 'Aucun fichier n’a pu être importé' } : {}),
       },
-      { status: allFailed ? 400 : 200 }
+      { status: allFailed ? 400 : 200, headers: NO_CACHE_HEADERS }
     )
   } catch (err) {
     console.error('Google Drive Import error:', err)
-    return NextResponse.json({ success: false, error: 'Internal server error' }, { status: 500 })
+    return NextResponse.json(
+      { success: false, error: 'Internal server error' },
+      { status: 500, headers: NO_CACHE_HEADERS }
+    )
   }
 }

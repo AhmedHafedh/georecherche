@@ -57,7 +57,9 @@ export function ReportDialog({
   locale,
 }: ReportDialogProps) {
   const pathname = usePathname()
-  const isAr = locale === 'ar' || pathname === '/ar' || pathname?.startsWith('/ar/')
+  const isAr = locale
+    ? locale === 'ar'
+    : pathname === '/ar' || pathname?.startsWith('/ar/')
 
   const [open, setOpen] = React.useState(false)
   const [reason, setReason] = React.useState('broken_link')
@@ -87,12 +89,18 @@ export function ReportDialog({
         }),
       })
 
-      const data = await res.json()
+      const data = await res.json().catch(() => ({}))
 
       if (!res.ok || !data.success) {
+        if (res.status === 429) {
+          throw new Error(
+            isAr
+              ? 'تم إرسال عدد كبير من البلاغات. يرجى المحاولة لاحقاً.'
+              : 'Trop de signalements envoyés. Veuillez réessayer plus tard.'
+          )
+        }
         throw new Error(
-          data.error ||
-            (isAr ? 'حدث خطأ أثناء إرسال البلاغ' : 'Erreur lors de l’envoi du signalement')
+          isAr ? 'تعذر إرسال البلاغ حالياً. يرجى المحاولة لاحقاً.' : 'Impossible d’envoyer le signalement pour le moment.'
         )
       }
 
@@ -108,9 +116,13 @@ export function ReportDialog({
       setOpen(false)
       setDescription('')
       setReason('broken_link')
-    } catch (err: any) {
+    } catch (err: unknown) {
+      const safeMessage =
+        err instanceof Error && !/Unexpected token|JSON|fetch/i.test(err.message)
+          ? err.message
+          : ''
       toast.error(
-        err.message ||
+        safeMessage ||
           (isAr ? 'تعذر إرسال البلاغ حالياً' : 'Impossible d’envoyer le signalement')
       )
     } finally {

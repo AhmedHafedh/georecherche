@@ -3,8 +3,23 @@ import type { Profile } from '@/types/database'
 
 export const LOCAL_AUTH_COOKIE_NAME = 'gr_local_session'
 
-const LOCAL_AUTH_SECRET =
-  process.env.LOCAL_AUTH_SECRET || 'georecherche-local-dev-session-secret-v1'
+/**
+ * Local fallback authentication is strictly disabled in production environments.
+ */
+export function isLocalAuthAllowed(): boolean {
+  return process.env.NODE_ENV !== 'production'
+}
+
+function getLocalAuthSecret(): string | null {
+  if (!isLocalAuthAllowed()) {
+    return null
+  }
+  const configured = process.env.LOCAL_AUTH_SECRET?.trim()
+  if (configured && configured.length >= 16) {
+    return configured
+  }
+  return 'georecherche-local-dev-session-secret-v1'
+}
 
 interface LocalUserRecord {
   salt: string
@@ -95,10 +110,12 @@ function fromBase64Url(input: string): string {
   return new TextDecoder().decode(bytes)
 }
 
-async function signPayload(encodedPayload: string): Promise<string> {
+async function signPayload(encodedPayload: string): Promise<string | null> {
+  const secret = getLocalAuthSecret()
+  if (!secret) return null
   const key = await crypto.subtle.importKey(
     'raw',
-    new TextEncoder().encode(LOCAL_AUTH_SECRET),
+    new TextEncoder().encode(secret),
     { name: 'HMAC', hash: 'SHA-256' },
     false,
     ['sign']
@@ -111,6 +128,7 @@ export async function verifyLocalCredentials(
   email: string,
   password: string
 ): Promise<Profile | null> {
+  if (!isLocalAuthAllowed()) return null
   const normalizedEmail = email.trim().toLowerCase()
   const record = LOCAL_USERS.find((u) => u.profile.email.toLowerCase() === normalizedEmail)
   if (!record) return null
@@ -127,6 +145,9 @@ export async function verifyLocalCredentials(
 }
 
 export async function createLocalSessionToken(profile: Profile): Promise<string> {
+  if (!isLocalAuthAllowed()) {
+    throw new Error('Local authentication is disabled in production')
+  }
   const payload = {
     sub: profile.id,
     email: profile.email,
@@ -135,11 +156,14 @@ export async function createLocalSessionToken(profile: Profile): Promise<string>
   }
   const encoded = toBase64Url(JSON.stringify(payload))
   const signature = await signPayload(encoded)
+  if (!signature) {
+    throw new Error('Local authentication secret unavailable')
+  }
   return `${encoded}.${signature}`
 }
 
 export async function verifyLocalSessionToken(token: string | undefined): Promise<Profile | null> {
-  if (!token) return null
+  if (!isLocalAuthAllowed() || !token) return null
   const parts = token.split('.')
   if (parts.length !== 2) return null
 
@@ -148,7 +172,7 @@ export async function verifyLocalSessionToken(token: string | undefined): Promis
 
   try {
     const expectedSig = await signPayload(encoded)
-    if (!constantTimeEqual(signature, expectedSig)) return null
+    if (!expectedSig || !constantTimeEqual(signature, expectedSig)) return null
 
     const parsed = JSON.parse(fromBase64Url(encoded)) as {
       sub?: string

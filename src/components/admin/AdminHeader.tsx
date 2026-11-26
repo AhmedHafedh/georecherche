@@ -1,6 +1,6 @@
 'use client'
 
-import React from 'react'
+import React, { useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import {
@@ -12,6 +12,7 @@ import {
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { isSupabaseConfiguredClient } from '@/lib/supabase/client'
+import { ADMIN_DATA_CHANGED_EVENT } from '@/lib/admin-data'
 
 interface AdminHeaderProps {
   locale: string
@@ -23,6 +24,32 @@ export function AdminHeader({ locale }: AdminHeaderProps) {
   const dbConfigured = isSupabaseConfiguredClient()
   const normalizedPath = pathname.replace(/^\/(fr|ar)(?=\/|$)/, '') || '/dashboard'
   const otherPathname = isAr ? normalizedPath : `/ar${normalizedPath}`
+  const [pendingReportsCount, setPendingReportsCount] = useState(0)
+
+  const fetchPendingReports = useCallback(async () => {
+    try {
+      const res = await fetch('/api/reports?status=pending&limit=1', { cache: 'no-store' })
+      if (!res.ok) return
+      const json = await res.json().catch(() => ({}))
+      if (json?.success) {
+        setPendingReportsCount(Number(json.pagination?.total ?? json.total ?? 0))
+      }
+    } catch {
+      // Non-blocking
+    }
+  }, [])
+
+  useEffect(() => {
+    fetchPendingReports()
+  }, [fetchPendingReports, normalizedPath])
+
+  useEffect(() => {
+    const onDataChanged = () => {
+      fetchPendingReports()
+    }
+    window.addEventListener(ADMIN_DATA_CHANGED_EVENT, onDataChanged)
+    return () => window.removeEventListener(ADMIN_DATA_CHANGED_EVENT, onDataChanged)
+  }, [fetchPendingReports])
 
   const getSectionTitle = () => {
     if (normalizedPath.startsWith('/resources'))
@@ -35,6 +62,8 @@ export function AdminHeader({ locale }: AdminHeaderProps) {
       return isAr ? 'سجل النشاطات والأمان' : "Journal d'Activité"
     if (normalizedPath.startsWith('/announcements'))
       return isAr ? 'الإعلانات والتعميمات' : 'Gestion des Annonces'
+    if (normalizedPath.startsWith('/reports'))
+      return isAr ? 'إدارة البلاغات' : 'Gestion des Signalements'
     if (normalizedPath.startsWith('/trash'))
       return isAr ? 'سلة المحذوفات' : 'Corbeille & Restauration'
     return isAr ? 'لوحة القيادة والمؤشرات' : 'Tableau de bord'
@@ -97,7 +126,7 @@ export function AdminHeader({ locale }: AdminHeaderProps) {
           </Link>
         </Button>
 
-        {/* Activity & Notifications shortcut */}
+        {/* Activity & Pending Reports shortcut */}
         <div className="relative">
           <Button
             asChild
@@ -106,17 +135,35 @@ export function AdminHeader({ locale }: AdminHeaderProps) {
             className="h-9 w-9 text-slate-300 hover:text-white hover:bg-slate-800"
           >
             <Link
-              href={`/${locale}/logs`}
-              aria-label={isAr ? 'عرض سجل النشاطات والإشعارات' : "Voir le journal d'activité et notifications"}
-              title={isAr ? 'سجل النشاطات' : "Journal d'activité"}
+              href={pendingReportsCount > 0 ? `/${locale}/reports` : `/${locale}/logs`}
+              aria-label={
+                pendingReportsCount > 0
+                  ? isAr
+                    ? `عرض ${pendingReportsCount} بلاغ(ات) قيد الانتظار`
+                    : `Voir ${pendingReportsCount} signalement(s) en attente`
+                  : isAr
+                  ? 'عرض سجل النشاطات'
+                  : "Voir le journal d'activité"
+              }
+              title={
+                pendingReportsCount > 0
+                  ? isAr
+                    ? `${pendingReportsCount} بلاغ قيد الانتظار`
+                    : `${pendingReportsCount} signalement(s) en attente`
+                  : isAr
+                  ? 'سجل النشاطات'
+                  : "Journal d'activité"
+              }
             >
               <Bell className="h-4 w-4" aria-hidden="true" />
             </Link>
           </Button>
-          <span className="pointer-events-none absolute top-2 end-2 flex h-2 w-2" aria-hidden="true">
-            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-sky-400 opacity-75" />
-            <span className="relative inline-flex rounded-full h-2 w-2 bg-sky-500" />
-          </span>
+          {pendingReportsCount > 0 && (
+            <span className="pointer-events-none absolute top-1.5 end-1.5 flex h-2.5 w-2.5" aria-hidden="true">
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75" />
+              <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-amber-500" />
+            </span>
+          )}
         </div>
       </div>
     </header>

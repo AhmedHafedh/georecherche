@@ -1,7 +1,7 @@
 'use client'
 
 import * as React from 'react'
-import { useParams, useSearchParams } from 'next/navigation'
+import { useParams, usePathname, useRouter, useSearchParams } from 'next/navigation'
 import {
   Search,
   Filter,
@@ -22,23 +22,49 @@ import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { DocumentCard } from '@/components/documents/DocumentCard'
 import { useCategories } from '@/hooks/useCategories'
+import { useFavorites } from '@/hooks/useFavorites'
 import { resolveCanonicalCategorySlug } from '@/lib/categories'
 import type { Document } from '@/types/database'
 
 function SearchPageContent() {
   const params = useParams()
+  const router = useRouter()
+  const pathname = usePathname() || '/recherche'
   const searchParams = useSearchParams()
 
   const locale = (params?.locale as string) || 'fr'
   const isAr = locale === 'ar'
 
   const { categories: liveCategories } = useCategories()
+  const { isFavorite } = useFavorites()
 
-  const [query, setQuery] = React.useState('')
-  const [selectedCategory, setSelectedCategory] = React.useState('all')
-  const [selectedFormat, setSelectedFormat] = React.useState('all')
-  const [sortBy, setSortBy] = React.useState<'recent' | 'downloads' | 'title'>('recent')
-  const [page, setPage] = React.useState(1)
+  const parseFormat = (raw: string | null) => {
+    if (!raw || raw === 'all') return 'all'
+    if (raw === 'jpg' || raw === 'jpeg' || raw === 'png') return 'image'
+    return raw
+  }
+
+  const parseSort = (raw: string | null): 'recent' | 'downloads' | 'title' => {
+    if (raw === 'downloads' || raw === 'popular') return 'downloads'
+    if (raw === 'title') return 'title'
+    return 'recent'
+  }
+
+  const [query, setQuery] = React.useState(() => searchParams?.get('q') || '')
+  const [selectedCategory, setSelectedCategory] = React.useState(() => {
+    const rawCat = searchParams?.get('category') || searchParams?.get('program')
+    return rawCat ? resolveCanonicalCategorySlug(rawCat) : 'all'
+  })
+  const [selectedFormat, setSelectedFormat] = React.useState(() =>
+    parseFormat(searchParams?.get('format') ?? null)
+  )
+  const [sortBy, setSortBy] = React.useState<'recent' | 'downloads' | 'title'>(() =>
+    parseSort(searchParams?.get('sort') ?? null)
+  )
+  const [page, setPage] = React.useState(() => {
+    const p = Number.parseInt(searchParams?.get('page') || '1', 10)
+    return Number.isFinite(p) && p >= 1 ? p : 1
+  })
   const [mobileFiltersOpen, setMobileFiltersOpen] = React.useState(false)
 
   const [results, setResults] = React.useState<Document[]>([])
@@ -47,25 +73,46 @@ function SearchPageContent() {
   const [isSearchingApi, setIsSearchingApi] = React.useState(true)
   const [errorMessage, setErrorMessage] = React.useState<string | null>(null)
 
-  // Sync state whenever URL searchParams change
+  const lastUrlQueryRef = React.useRef<string>(searchParams?.toString() || '')
+
+  // Sync state whenever URL searchParams change externally (e.g. from Header search or Back button)
   React.useEffect(() => {
+    const currentUrlStr = searchParams?.toString() || ''
+    if (currentUrlStr === lastUrlQueryRef.current) return
+    lastUrlQueryRef.current = currentUrlStr
+
     const qParam = searchParams?.get('q') || ''
     const rawCat = searchParams?.get('category') || searchParams?.get('program')
-    const fmtParam = searchParams?.get('format') || 'all'
-    const sortParam = searchParams?.get('sort')
+    const fmtParam = parseFormat(searchParams?.get('format') ?? null)
+    const sortParam = parseSort(searchParams?.get('sort') ?? null)
+    const pageParam = Number.parseInt(searchParams?.get('page') || '1', 10)
 
     setQuery(qParam)
     setSelectedCategory(rawCat ? resolveCanonicalCategorySlug(rawCat) : 'all')
     setSelectedFormat(fmtParam)
-    if (sortParam === 'downloads' || sortParam === 'popular') {
-      setSortBy('downloads')
-    } else if (sortParam === 'title') {
-      setSortBy('title')
-    } else {
-      setSortBy('recent')
-    }
-    setPage(1)
+    setSortBy(sortParam)
+    setPage(Number.isFinite(pageParam) && pageParam >= 1 ? pageParam : 1)
   }, [searchParams])
+
+  // Sync active filters/search/sort/page back to URL (debounced with query)
+  React.useEffect(() => {
+    const timer = setTimeout(() => {
+      const nextParams = new URLSearchParams()
+      if (query.trim()) nextParams.set('q', query.trim())
+      if (selectedCategory !== 'all') nextParams.set('category', selectedCategory)
+      if (selectedFormat !== 'all') nextParams.set('format', selectedFormat)
+      if (sortBy !== 'recent') nextParams.set('sort', sortBy)
+      if (page > 1) nextParams.set('page', String(page))
+
+      const nextStr = nextParams.toString()
+      if (nextStr !== lastUrlQueryRef.current) {
+        lastUrlQueryRef.current = nextStr
+        router.replace(nextStr ? `${pathname}?${nextStr}` : pathname, { scroll: false })
+      }
+    }, 300)
+
+    return () => clearTimeout(timer)
+  }, [query, selectedCategory, selectedFormat, sortBy, page, pathname, router])
 
   // Query live /api/search strictly from centralized DB (never fallback to fake catalog)
   React.useEffect(() => {
@@ -92,8 +139,7 @@ function SearchPageContent() {
         const json = await res.json().catch(() => ({}))
         if (!res.ok || !json?.success) {
           setErrorMessage(
-            json?.error ||
-              (isAr ? 'تعذر تنفيذ البحث حالياً' : 'Erreur lors de la recherche dans la base de données')
+            isAr ? 'تعذر تنفيذ البحث حالياً' : 'Erreur lors de la recherche dans la base de données'
           )
           setResults([])
           setTotal(0)
@@ -223,7 +269,7 @@ function SearchPageContent() {
             <span>{isAr ? 'الفلاتر' : 'Filtres'}</span>
           </Button>
 
-          <div className="flex items-center gap-1.5 rounded-xl border border-border px-3 py-1.5 text-xs bg-card">
+          <div className="flex items-center gap-1.5 rounded-xl border border-border px-3 py-1.5 text-xs bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100">
             <ArrowUpDown className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
             <label htmlFor="search-sort" className="text-muted-foreground">
               {isAr ? 'الترتيب :' : 'Trier :'}
@@ -235,11 +281,17 @@ function SearchPageContent() {
                 setSortBy(e.target.value as 'recent' | 'downloads' | 'title')
                 setPage(1)
               }}
-              className="bg-transparent font-medium text-foreground outline-none cursor-pointer"
+              className="bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 font-medium outline-none cursor-pointer"
             >
-              <option value="recent">{isAr ? 'الأحدث' : 'Plus récents'}</option>
-              <option value="downloads">{isAr ? 'الأكثر تحميلاً' : 'Téléchargements'}</option>
-              <option value="title">{isAr ? 'أبجدياً' : 'Alphabétique (A-Z)'}</option>
+              <option value="recent" className="bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100">
+                {isAr ? 'الأحدث' : 'Plus récents'}
+              </option>
+              <option value="downloads" className="bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100">
+                {isAr ? 'الأكثر تحميلاً' : 'Téléchargements'}
+              </option>
+              <option value="title" className="bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100">
+                {isAr ? 'أبجدياً' : 'Alphabétique (A-Z)'}
+              </option>
             </select>
           </div>
         </div>
@@ -331,7 +383,7 @@ function SearchPageContent() {
                 { id: 'all', fr: 'Tous les formats', ar: 'كل الصيغ' },
                 { id: 'pdf', fr: 'Documents PDF', ar: 'مستندات PDF' },
                 { id: 'ppt', fr: 'Diaporamas PPT', ar: 'عروض PowerPoint' },
-                { id: 'jpg', fr: 'Cartes & Images', ar: 'خرائط وصور' },
+                { id: 'image', fr: 'Cartes & Images', ar: 'خرائط وصور' },
               ].map((fmt) => (
                 <button
                   key={fmt.id}
@@ -373,6 +425,7 @@ function SearchPageContent() {
                     locale={locale}
                     document={{
                       ...doc,
+                      is_favorited: Boolean(doc.is_favorited) || isFavorite(doc.id),
                       category_name: isAr
                         ? doc.category?.name_ar || doc.category?.name_fr
                         : doc.category?.name_fr,

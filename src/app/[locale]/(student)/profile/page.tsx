@@ -3,7 +3,7 @@
 import * as React from 'react'
 import { useParams } from 'next/navigation'
 import { useAuth } from '@/hooks/useAuth'
-import { updateProfileAction } from '@/app/actions/auth'
+import { resetPasswordAction, updateProfileAction } from '@/app/actions/auth'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import {
@@ -19,16 +19,25 @@ import {
 } from 'lucide-react'
 import { toast } from 'sonner'
 
+const FIELD_OPTIONS = [
+  { value: 'Biologie-Géologie', fr: 'Biologie - Géologie (BG)', ar: 'البيولوجيا والجيولوجيا (BG)' },
+  { value: 'Géologie', fr: 'Licence Géologie', ar: 'ليسانس الجيولوجيا' },
+  { value: 'Géosciences', fr: 'Licence Géosciences', ar: 'ليسانس علوم الأرض' },
+  { value: 'GéoMine', fr: 'Licence Pro GéoMine', ar: 'الليسانس المهني جيومين (GéoMine)' },
+  { value: 'Master 1 Géosciences', fr: 'Master 1 Géosciences', ar: 'ماستر 1 علوم الأرض' },
+  { value: 'Master 2 Recherche', fr: 'Master 2 Recherche', ar: 'ماستر 2 بحث علمي' },
+] as const
+
 export default function StudentProfilePage() {
   const params = useParams()
   const routeLocale = (params?.locale as string) || 'fr'
   const isAr = routeLocale === 'ar'
 
-  const { user, profile, resetPassword } = useAuth()
+  const { user, profile, refreshAuth } = useAuth()
 
   const [fullName, setFullName] = React.useState(profile?.full_name || '')
   const [university, setUniversity] = React.useState(
-    profile?.university || 'Université de Nouakchott'
+    profile?.university || (isAr ? 'جامعة نواكشوط' : 'Université de Nouakchott')
   )
   const [fieldOfStudy, setFieldOfStudy] = React.useState(profile?.field_of_study || 'Géosciences')
   const [yearOfStudy, setYearOfStudy] = React.useState(profile?.year_of_study?.toString() || '3')
@@ -42,12 +51,18 @@ export default function StudentProfilePage() {
   React.useEffect(() => {
     if (profile) {
       setFullName(profile.full_name || '')
-      setUniversity(profile.university || 'Université de Nouakchott')
+      setUniversity(profile.university || (isAr ? 'جامعة نواكشوط' : 'Université de Nouakchott'))
       setFieldOfStudy(profile.field_of_study || 'Géosciences')
       setYearOfStudy(profile.year_of_study?.toString() || '3')
-      setPreferredLocale(profile.preferred_locale || 'fr')
+      setPreferredLocale(profile.preferred_locale || (isAr ? 'ar' : 'fr'))
     }
-  }, [profile])
+  }, [profile, isAr])
+
+  const displayFieldOfStudy = React.useMemo(() => {
+    const match = FIELD_OPTIONS.find((opt) => opt.value === fieldOfStudy)
+    if (!match) return fieldOfStudy
+    return isAr ? match.ar : match.fr
+  }, [fieldOfStudy, isAr])
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -70,12 +85,14 @@ export default function StudentProfilePage() {
         )
       }
 
+      await refreshAuth()
       toast.success(
         isAr ? 'تم تحديث الملف الشخصي بنجاح' : 'Profil mis à jour avec succès'
       )
-    } catch (err: any) {
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : ''
       toast.error(
-        err.message ||
+        msg ||
           (isAr ? 'تعذر تحديث الملف الشخصي' : 'Impossible de mettre à jour le profil')
       )
     } finally {
@@ -87,8 +104,10 @@ export default function StudentProfilePage() {
     if (!user?.email) return
     setIsResettingPassword(true)
     try {
-      const redirectUrl = `${window.location.origin}/${routeLocale}/reset-password`
-      const res = await resetPassword(user.email, redirectUrl)
+      const res = await resetPasswordAction({
+        email: user.email,
+        locale: isAr ? 'ar' : 'fr',
+      })
       if (res.success) {
         toast.success(
           isAr
@@ -98,9 +117,10 @@ export default function StudentProfilePage() {
       } else {
         throw new Error(res.error)
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : ''
       toast.error(
-        err.message ||
+        msg ||
           (isAr ? 'تعذر إرسال رسالة إعادة التعيين' : 'Erreur lors de l’envoi de l’email')
       )
     } finally {
@@ -147,7 +167,7 @@ export default function StudentProfilePage() {
             </div>
             <div className="flex justify-between gap-2 text-muted-foreground">
               <span>{isAr ? 'الشعبة :' : 'Filière :'}</span>
-              <span className="text-foreground font-medium text-end">{fieldOfStudy}</span>
+              <span className="text-foreground font-medium text-end">{displayFieldOfStudy}</span>
             </div>
             <div className="flex justify-between gap-2 text-muted-foreground">
               <span>{isAr ? 'المستوى :' : 'Niveau :'}</span>
@@ -259,14 +279,17 @@ export default function StudentProfilePage() {
                     id="profile-field"
                     value={fieldOfStudy}
                     onChange={(e) => setFieldOfStudy(e.target.value)}
-                    className="w-full bg-background border border-input text-foreground rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+                    className="w-full bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 border border-input rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
                   >
-                    <option value="Biologie-Géologie">Biologie - Géologie (BG)</option>
-                    <option value="Géologie">Licence Géologie</option>
-                    <option value="Géosciences">Licence Géosciences</option>
-                    <option value="GéoMine">Licence Pro GéoMine</option>
-                    <option value="Master 1 Géosciences">Master 1 Géosciences</option>
-                    <option value="Master 2 Recherche">Master 2 Recherche</option>
+                    {FIELD_OPTIONS.map((opt) => (
+                      <option
+                        key={opt.value}
+                        value={opt.value}
+                        className="bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100"
+                      >
+                        {isAr ? opt.ar : opt.fr}
+                      </option>
+                    ))}
                   </select>
                 </div>
 
@@ -282,13 +305,23 @@ export default function StudentProfilePage() {
                     id="profile-year"
                     value={yearOfStudy}
                     onChange={(e) => setYearOfStudy(e.target.value)}
-                    className="w-full bg-background border border-input text-foreground rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+                    className="w-full bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 border border-input rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
                   >
-                    <option value="1">{isAr ? 'السنة 1 (ليسانس 1)' : 'Année 1 (L1)'}</option>
-                    <option value="2">{isAr ? 'السنة 2 (ليسانس 2)' : 'Année 2 (L2)'}</option>
-                    <option value="3">{isAr ? 'السنة 3 (ليسانس 3)' : 'Année 3 (L3)'}</option>
-                    <option value="4">{isAr ? 'السنة 4 (ماستر 1)' : 'Année 4 (M1)'}</option>
-                    <option value="5">{isAr ? 'السنة 5 (ماستر 2)' : 'Année 5 (M2)'}</option>
+                    <option value="1" className="bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100">
+                      {isAr ? 'السنة 1 (ليسانس 1)' : 'Année 1 (L1)'}
+                    </option>
+                    <option value="2" className="bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100">
+                      {isAr ? 'السنة 2 (ليسانس 2)' : 'Année 2 (L2)'}
+                    </option>
+                    <option value="3" className="bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100">
+                      {isAr ? 'السنة 3 (ليسانس 3)' : 'Année 3 (L3)'}
+                    </option>
+                    <option value="4" className="bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100">
+                      {isAr ? 'السنة 4 (ماستر 1)' : 'Année 4 (M1)'}
+                    </option>
+                    <option value="5" className="bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100">
+                      {isAr ? 'السنة 5 (ماستر 2)' : 'Année 5 (M2)'}
+                    </option>
                   </select>
                 </div>
 
@@ -304,10 +337,14 @@ export default function StudentProfilePage() {
                     id="profile-locale"
                     value={preferredLocale}
                     onChange={(e) => setPreferredLocale(e.target.value as 'fr' | 'ar')}
-                    className="w-full bg-background border border-input text-foreground rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+                    className="w-full bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 border border-input rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
                   >
-                    <option value="fr">Français (FR)</option>
-                    <option value="ar">العربية (AR)</option>
+                    <option value="fr" className="bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100">
+                      Français (FR)
+                    </option>
+                    <option value="ar" className="bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100">
+                      العربية (AR)
+                    </option>
                   </select>
                 </div>
               </div>

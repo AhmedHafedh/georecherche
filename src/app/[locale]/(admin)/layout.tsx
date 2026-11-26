@@ -42,7 +42,7 @@ export default async function AdminLayout({ children, params }: AdminLayoutProps
         {/* Main Content Area */}
         <div className="flex-1 flex flex-col min-w-0 lg:ps-64">
           <AdminHeader locale={safeLocale} />
-          <main className="flex-1 p-4 md:p-8 max-w-7xl w-full mx-auto space-y-6">
+          <main id="main-content" className="flex-1 p-4 md:p-8 max-w-7xl w-full mx-auto space-y-6">
             {children}
           </main>
         </div>

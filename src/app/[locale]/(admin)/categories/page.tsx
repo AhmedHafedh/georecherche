@@ -29,6 +29,8 @@ import {
   Cpu,
   Globe,
   CornerDownRight,
+  Landmark,
+  AlertTriangle,
 } from 'lucide-react'
 import { toast } from 'sonner'
 import {
@@ -42,21 +44,26 @@ import {
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { emitAdminDataChanged } from '@/lib/admin-data'
+import { DEDICATED_CATEGORY_ROUTES } from '@/lib/categories'
 import { Category } from '@/types/database'
 
 const ICON_OPTIONS = [
   { value: 'BookOpen', label: 'Livre (BookOpen)' },
+  { value: 'Landmark', label: 'Monument / Patrimoine (Landmark)' },
   { value: 'Layers', label: 'Couches géologiques (Layers)' },
   { value: 'Mountain', label: 'Montagne / Relief (Mountain)' },
   { value: 'Pickaxe', label: 'Mines / Marteau (Pickaxe)' },
   { value: 'Map', label: 'Carte (Map)' },
+  { value: 'MapPin', label: 'Repère SIG (MapPin)' },
   { value: 'GraduationCap', label: 'Diplôme (GraduationCap)' },
   { value: 'Compass', label: 'Boussole (Compass)' },
   { value: 'Presentation', label: 'Diaporama (Presentation)' },
   { value: 'Award', label: 'Distinction / Master (Award)' },
   { value: 'FlaskConical', label: 'Recherche (FlaskConical)' },
   { value: 'Tent', label: 'Terrain (Tent)' },
+  { value: 'Footprints', label: 'Excursion terrain (Footprints)' },
   { value: 'MonitorPlay', label: 'Logiciels SIG (MonitorPlay)' },
+  { value: 'Cpu', label: 'Télédétection / Calcul (Cpu)' },
   { value: 'Flame', label: 'Flamme / Culture (Flame)' },
   { value: 'Globe', label: 'Globe (Globe)' },
   { value: 'FileText', label: 'Document (FileText)' },
@@ -154,6 +161,8 @@ export default function AdminCategoriesPage() {
     switch (iconName) {
       case 'BookOpen':
         return <BookOpen className="h-5 w-5 text-sky-400" />
+      case 'Landmark':
+        return <Landmark className="h-5 w-5 text-amber-400" />
       case 'Compass':
         return <Compass className="h-5 w-5 text-teal-400" />
       case 'GraduationCap':
@@ -755,12 +764,23 @@ export default function AdminCategoriesPage() {
       </Dialog>
 
       {/* Edit Category Modal */}
-      {editingCategory && (
+      {editingCategory && (() => {
+        const editingHasChildren = categories.some((c) => c.parent_id === editingCategory.id)
+        const isSystemCategory = Object.prototype.hasOwnProperty.call(
+          DEDICATED_CATEGORY_ROUTES,
+          editingCategory.slug
+        )
+        const slugChanged = slugifyCategory(formData.slug) !== editingCategory.slug
+        const selectableParents = rootCategories.filter(
+          (c) => c.id !== editingCategory.id && !c.parent_id
+        )
+
+        return (
         <Dialog
           open={!!editingCategory}
           onOpenChange={(open) => !isSubmitting && !open && setEditingCategory(null)}
         >
-          <DialogContent className="dark max-w-lg bg-slate-950 border-slate-800 text-slate-100">
+          <DialogContent className="dark max-w-lg max-h-[90vh] overflow-y-auto bg-slate-950 border-slate-800 text-slate-100">
             <DialogHeader>
               <DialogTitle className="text-base font-bold text-white">
                 Modifier la catégorie
@@ -821,23 +841,39 @@ export default function AdminCategoriesPage() {
                 </div>
               </div>
 
+              {isSystemCategory && slugChanged && (
+                <div className="flex items-start gap-2 rounded-lg border border-amber-800/70 bg-amber-950/30 px-3 py-2 text-[11px] text-amber-200">
+                  <AlertTriangle className="h-4 w-4 text-amber-400 shrink-0 mt-0.5" aria-hidden="true" />
+                  <span>
+                    Attention : <code className="font-mono text-amber-300">{editingCategory.slug}</code> est un
+                    slug système lié à une page dédiée du site public. Sa modification peut interrompre le lien
+                    public correspondant.
+                  </span>
+                </div>
+              )}
+
               <div className="grid grid-cols-3 gap-3">
                 <div className="space-y-1">
                   <label className="text-xs font-medium text-slate-300">Parent</label>
                   <select
                     value={formData.parent_id}
+                    disabled={editingHasChildren}
                     onChange={(e) => setFormData({ ...formData, parent_id: e.target.value })}
-                    className="w-full rounded-md border border-slate-700 bg-slate-900 px-2.5 py-2 text-xs text-slate-100 focus:outline-none focus:ring-2 focus:ring-sky-500"
+                    className="w-full rounded-md border border-slate-700 bg-slate-900 px-2.5 py-2 text-xs text-slate-100 focus:outline-none focus:ring-2 focus:ring-sky-500 disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     <option value="">Aucun (principale)</option>
-                    {rootCategories
-                      .filter((c) => c.id !== editingCategory.id)
-                      .map((c) => (
+                    {!editingHasChildren &&
+                      selectableParents.map((c) => (
                         <option key={c.id} value={c.id}>
                           {c.name_fr}
                         </option>
                       ))}
                   </select>
+                  {editingHasChildren && (
+                    <p className="text-[10px] text-slate-400">
+                      Contient des sous-catégories (max 2 niveaux).
+                    </p>
+                  )}
                 </div>
 
                 <div className="space-y-1">
@@ -924,7 +960,8 @@ export default function AdminCategoriesPage() {
             </form>
           </DialogContent>
         </Dialog>
-      )}
+        )
+      })()}
 
       {/* Delete Confirmation Modal */}
       {categoryToDelete && (

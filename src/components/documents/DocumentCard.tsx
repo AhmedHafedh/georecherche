@@ -13,6 +13,7 @@ import {
   HardDrive,
   BookOpen,
   MapPin,
+  ExternalLink,
 } from 'lucide-react'
 import { cn, formatBytes } from '@/lib/utils'
 import { isSafeHttpUrl } from '@/lib/security'
@@ -55,7 +56,14 @@ export interface DocumentCardProps {
   }
   locale?: string
   isLoggedIn?: boolean
-  onFavoriteToggle?: (id: string, isFav: boolean) => void
+  onFavoriteToggle?: (
+    id: string,
+    isFav: boolean
+  ) =>
+    | void
+    | boolean
+    | { success: boolean; error?: string }
+    | Promise<void | boolean | { success: boolean; error?: string }>
 }
 
 export const DocumentCard = React.memo(function DocumentCard({
@@ -67,6 +75,7 @@ export const DocumentCard = React.memo(function DocumentCard({
   const router = useRouter()
   const { isAuthenticated } = useAuth()
   const isAr = locale === 'ar'
+  const prefix = isAr ? '/ar' : ''
   const effectiveLoggedIn = isLoggedIn !== undefined ? isLoggedIn : isAuthenticated
 
   const [isFavorited, setIsFavorited] = React.useState(Boolean(document.is_favorited))
@@ -146,10 +155,18 @@ export const DocumentCard = React.memo(function DocumentCard({
     }
 
     // Default geological illustration pattern
+    const lowerType = (document.file_type || '').toLowerCase()
+    const lowerTitle = document.title.toLowerCase()
     const isPpt =
-      document.file_type?.includes('ppt') || document.title.toLowerCase().endsWith('.ppt')
+      lowerType.includes('ppt') ||
+      lowerType.includes('presentation') ||
+      lowerTitle.endsWith('.ppt') ||
+      lowerTitle.endsWith('.pptx')
     const isMap =
-      document.category_id === 'cartes' || document.title.toLowerCase().includes('carte')
+      document.category?.slug === 'cartes' ||
+      lowerType.startsWith('image/') ||
+      lowerTitle.includes('carte') ||
+      (document.title_ar || '').includes('خريطة')
 
     return (
       <div
@@ -193,42 +210,39 @@ export const DocumentCard = React.memo(function DocumentCard({
           ? 'يرجى تسجيل الدخول لحفظ المستند في المفضلة'
           : 'Connectez-vous pour ajouter ce document aux favoris'
       )
-      router.push(`/${locale}/login?redirect=${encodeURIComponent(window.location.pathname)}`)
+      router.push(`${prefix}/login?redirect=${encodeURIComponent(window.location.pathname)}`)
       return
     }
 
     if (favoriteBusy) return
     const nextState = !isFavorited
     setIsFavorited(nextState)
-
-    if (onFavoriteToggle) {
-      onFavoriteToggle(document.id, nextState)
-      toast.success(
-        nextState
-          ? isAr
-            ? 'تمت إضافة المستند إلى المفضلة'
-            : 'Document ajouté aux favoris'
-          : isAr
-          ? 'تمت إزالة المستند من المفضلة'
-          : 'Document retiré des favoris'
-      )
-      return
-    }
-
     setFavoriteBusy(true)
-    try {
-      const res = nextState
-        ? await fetch('/api/favorites', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ document_id: document.id }),
-          })
-        : await fetch(`/api/favorites?document_id=${encodeURIComponent(document.id)}`, {
-            method: 'DELETE',
-          })
 
-      if (!res.ok) {
-        throw new Error('Favorite API error')
+    try {
+      if (onFavoriteToggle) {
+        const result = await onFavoriteToggle(document.id, nextState)
+        if (
+          result === false ||
+          (typeof result === 'object' && result !== null && result.success === false)
+        ) {
+          throw new Error('Favorite toggle failed')
+        }
+      } else {
+        const res = nextState
+          ? await fetch('/api/favorites', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ document_id: document.id }),
+            })
+          : await fetch(`/api/favorites?document_id=${encodeURIComponent(document.id)}`, {
+              method: 'DELETE',
+            })
+
+        const payload = await res.json().catch(() => ({}))
+        if (!res.ok || payload?.success === false) {
+          throw new Error('Favorite API error')
+        }
       }
 
       toast.success(
@@ -262,7 +276,8 @@ export const DocumentCard = React.memo(function DocumentCard({
           ? 'يرجى تسجيل الدخول للتحميل'
           : 'Veuillez vous connecter pour télécharger cette ressource'
       )
-      router.push(`/${locale}/login?redirect=${encodeURIComponent(window.location.pathname)}`)
+      setPreviewOpen(false)
+      router.push(`${prefix}/login?redirect=${encodeURIComponent(window.location.pathname)}`)
       return
     }
 
@@ -271,9 +286,11 @@ export const DocumentCard = React.memo(function DocumentCard({
       let targetUrl: string | null = null
 
       try {
-        const res = await fetch(`/api/download/${encodeURIComponent(document.id)}`)
+        const res = await fetch(`/api/download/${encodeURIComponent(document.id)}`, {
+          cache: 'no-store',
+        })
         if (res.ok) {
-          const data = await res.json()
+          const data = await res.json().catch(() => ({}))
           if (data?.success && typeof data.downloadUrl === 'string') {
             targetUrl = data.downloadUrl
           }
@@ -293,11 +310,15 @@ export const DocumentCard = React.memo(function DocumentCard({
           null
       }
 
-      if (targetUrl && (targetUrl.startsWith('/') || isSafeHttpUrl(targetUrl))) {
+      if (
+        targetUrl &&
+        ((targetUrl.startsWith('/') && !targetUrl.startsWith('//')) || isSafeHttpUrl(targetUrl))
+      ) {
         window.open(targetUrl, '_blank', 'noopener,noreferrer')
         toast.success(isAr ? 'بدأ التحميل بنجاح !' : 'Téléchargement démarré !')
       } else {
-        router.push(`/${locale}/documents/${document.id}`)
+        setPreviewOpen(false)
+        router.push(`${prefix}/documents/${document.id}`)
       }
     } catch {
       toast.error(isAr ? 'فشل التحميل' : 'Erreur lors du téléchargement')
@@ -380,7 +401,7 @@ export const DocumentCard = React.memo(function DocumentCard({
 
             {/* Document Title */}
             <Link
-              href={`/${locale}/documents/${document.id}`}
+              href={`${prefix}/documents/${document.id}`}
               className="text-base font-bold leading-snug text-foreground transition-colors group-hover:text-geo-600 dark:group-hover:text-geo-400 line-clamp-2 break-words"
             >
               {title}
@@ -400,7 +421,13 @@ export const DocumentCard = React.memo(function DocumentCard({
             <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-border/50 pt-3 text-[11px] text-muted-foreground">
               <div className="flex items-center gap-1.5">
                 <HardDrive className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                <span>{document.file_size ? formatBytes(document.file_size) : 'PDF Web'}</span>
+                <span>
+                  {document.file_size
+                    ? formatBytes(document.file_size)
+                    : isAr
+                    ? 'متاح عبر الإنترنت'
+                    : 'En ligne'}
+                </span>
               </div>
               <div className="flex items-center gap-1.5">
                 <Download
@@ -474,10 +501,12 @@ export const DocumentCard = React.memo(function DocumentCard({
             </div>
             <div className="flex justify-between gap-2 py-1 border-b border-border/40">
               <span className="text-muted-foreground">
-                {isAr ? 'المستوى :' : 'Cycle / Semestre :'}
+                {isAr ? 'القسم / المستوى :' : 'Catégorie / Cycle :'}
               </span>
-              <span className="font-medium">
-                {document.semester_name || (isAr ? 'ليسانس علوم الأرض' : 'Licence Géosciences')}
+              <span className="font-medium truncate">
+                {document.semester_name ||
+                  document.category_name ||
+                  (isAr ? 'مورد جامعي' : 'Ressource universitaire')}
               </span>
             </div>
             <div className="flex justify-between gap-2 py-1">
@@ -488,14 +517,27 @@ export const DocumentCard = React.memo(function DocumentCard({
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center justify-end gap-2 sm:gap-3 pt-3">
-            <Button variant="outline" size="sm" onClick={() => setPreviewOpen(false)}>
-              {isAr ? 'إغلاق' : 'Fermer'}
+          <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-3 pt-3">
+            <Button
+              asChild
+              variant="outline"
+              size="sm"
+              onClick={() => setPreviewOpen(false)}
+            >
+              <Link href={`${prefix}/documents/${document.id}`}>
+                <ExternalLink className="h-4 w-4 me-1.5" aria-hidden="true" />
+                <span>{isAr ? 'عرض الصفحة الكاملة' : 'Voir la fiche complète'}</span>
+              </Link>
             </Button>
-            <Button variant="geo" size="sm" onClick={handleDownload} disabled={downloading}>
-              <Download className="h-4 w-4 me-1.5" aria-hidden="true" />
-              <span>{isAr ? 'تحميل الملف كاملاً' : 'Télécharger le fichier'}</span>
-            </Button>
+            <div className="flex flex-wrap items-center gap-2">
+              <Button variant="ghost" size="sm" onClick={() => setPreviewOpen(false)}>
+                {isAr ? 'إغلاق' : 'Fermer'}
+              </Button>
+              <Button variant="geo" size="sm" onClick={handleDownload} disabled={downloading}>
+                <Download className="h-4 w-4 me-1.5" aria-hidden="true" />
+                <span>{isAr ? 'تحميل الملف كاملاً' : 'Télécharger le fichier'}</span>
+              </Button>
+            </div>
           </div>
         </DialogContent>
       </Dialog>

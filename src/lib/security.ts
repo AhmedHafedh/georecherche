@@ -53,6 +53,86 @@ export function isSafeHttpUrl(url: string | null | undefined): boolean {
 }
 
 /**
+ * Normalize a user-supplied filename into a safe ASCII Supabase Storage filename.
+ * Handles spaces, French accents, Arabic names, consecutive dots (`..`), and path separators.
+ */
+export function sanitizeStorageFilename(originalName: string, extension: string): string {
+  const safeExt = extension.toLowerCase().replace(/[^a-z0-9]/g, '')
+  const baseOnly = originalName
+    .split(/[\\/]/)
+    .pop() || 'document'
+
+  const withoutExt = safeExt && baseOnly.toLowerCase().endsWith(`.${safeExt}`)
+    ? baseOnly.slice(0, -(safeExt.length + 1))
+    : baseOnly.replace(/\.[^.]+$/, '')
+
+  const normalized = withoutExt
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-zA-Z0-9_-]+/g, '_')
+    .replace(/_+/g, '_')
+    .replace(/^[_.-]+|[_.-]+$/g, '')
+    .slice(0, 80)
+
+  const stem = normalized || 'document'
+  return safeExt ? `${stem}.${safeExt}` : stem
+}
+
+/**
+ * Validate and extract a safe relative object path inside the `documents` Supabase Storage bucket.
+ * Rejects path traversal (`..`, `%2e`), backslashes, null bytes, and absolute paths.
+ */
+export function extractSafeDocumentsBucketPath(raw: string | null | undefined): string | null {
+  if (!raw || typeof raw !== 'string') return null
+  const trimmed = raw.trim()
+  if (!trimmed || trimmed.includes('\0')) return null
+
+  let candidate: string | null = null
+
+  if (/^https?:\/\//i.test(trimmed)) {
+    const storageMatch = trimmed.match(/\/storage\/v1\/object\/(?:public|sign|authenticated)\/documents\/([^?#]+)/i)
+    if (!storageMatch?.[1]) return null
+    try {
+      candidate = decodeURIComponent(storageMatch[1])
+    } catch {
+      return null
+    }
+  } else {
+    try {
+      candidate = decodeURIComponent(trimmed.replace(/^\/+/, ''))
+    } catch {
+      candidate = trimmed.replace(/^\/+/, '')
+    }
+  }
+
+  if (!candidate) return null
+  // Reject traversal, backslashes, control chars, or double slashes
+  if (
+    candidate.includes('..') ||
+    candidate.includes('\\') ||
+    candidate.includes('\0') ||
+    candidate.startsWith('/') ||
+    /[\r\n]/.test(candidate)
+  ) {
+    return null
+  }
+
+  const segments = candidate.split('/').filter(Boolean)
+  if (segments.length === 0) return null
+  if (segments.some((seg) => seg === '.' || seg === '..' || seg.includes('..'))) {
+    return null
+  }
+
+  // Only allow objects under known managed prefixes
+  const allowedPrefixes = new Set(['uploads', 'gdrive_imports'])
+  if (!allowedPrefixes.has(segments[0])) {
+    return null
+  }
+
+  return segments.join('/')
+}
+
+/**
  * Safe pagination parser that never returns NaN and enforces upper bounds.
  */
 export function parsePagination(
@@ -109,21 +189,21 @@ export function mapSupabaseError(error: { code?: string; message?: string } | nu
   status: number
   message: string
 } {
-  if (!error) return { status: 500, message: 'Internal server error' }
+  if (!error) return { status: 500, message: 'Une erreur interne est survenue.' }
   switch (error.code) {
     case '23505':
-      return { status: 409, message: 'Resource already exists (duplicate conflict)' }
+      return { status: 409, message: 'Cette ressource existe déjà.' }
     case '22P02':
     case '23503':
     case '23514':
     case '23502':
-      return { status: 400, message: 'Invalid input or reference' }
+      return { status: 400, message: 'Les données fournies sont invalides.' }
     case 'PGRST116':
-      return { status: 404, message: 'Resource not found' }
+      return { status: 404, message: 'Ressource introuvable.' }
     case '42501':
-      return { status: 403, message: 'Forbidden' }
+      return { status: 403, message: 'Accès refusé.' }
     default:
-      return { status: 500, message: 'Internal server error' }
+      return { status: 500, message: 'Une erreur interne est survenue.' }
   }
 }
 
@@ -157,6 +237,7 @@ export const EXTENSION_TO_MIME: Record<string, string[]> = {
   jpg: ['image/jpeg'],
   jpeg: ['image/jpeg'],
   png: ['image/png'],
+  webp: ['image/webp'],
   zip: ['application/zip', 'application/x-zip-compressed'],
 }
 
@@ -173,9 +254,11 @@ export function validateFileMagicBytes(buffer: Buffer, extension: string): boole
   const ext = extension.toLowerCase()
 
   switch (ext) {
-    case 'pdf':
-      // %PDF-
-      return buffer[0] === 0x25 && buffer[1] === 0x50 && buffer[2] === 0x44 && buffer[3] === 0x46
+    case 'pdf': {
+      // PDF spec allows %PDF- header anywhere within the first 1024 bytes (BOM/preamble tolerant)
+      const head = buffer.subarray(0, Math.min(buffer.length, 1024))
+      return head.includes(Buffer.from('%PDF-'))
+    }
     case 'png':
       // 89 50 4E 47 0D 0A 1A 0A
       return (
@@ -189,6 +272,19 @@ export function validateFileMagicBytes(buffer: Buffer, extension: string): boole
     case 'jpeg':
       // FF D8 FF
       return buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff
+    case 'webp':
+      // RIFF....WEBP
+      return (
+        buffer.length >= 12 &&
+        buffer[0] === 0x52 &&
+        buffer[1] === 0x49 &&
+        buffer[2] === 0x46 &&
+        buffer[3] === 0x46 &&
+        buffer[8] === 0x57 &&
+        buffer[9] === 0x45 &&
+        buffer[10] === 0x42 &&
+        buffer[11] === 0x50
+      )
     case 'zip':
     case 'docx':
     case 'pptx':
@@ -230,12 +326,13 @@ export function getClientIp(request: NextRequest): string {
   return 'unknown'
 }
 
-// Lightweight in-memory sliding-window rate limiter (per server instance)
+// Lightweight in-memory sliding-window rate limiter (per server instance, bounded size)
 interface RateBucket {
   count: number
   resetAt: number
 }
 
+const MAX_RATE_BUCKETS = 5000
 const rateBuckets = new Map<string, RateBucket>()
 let lastCleanup = Date.now()
 
@@ -247,13 +344,23 @@ export function checkRateLimit(
   const now = Date.now()
 
   // Periodic cleanup to prevent unbounded memory growth
-  if (now - lastCleanup > 60_000) {
+  if (now - lastCleanup > 60_000 || rateBuckets.size > MAX_RATE_BUCKETS) {
     lastCleanup = now
     rateBuckets.forEach((bucket, k) => {
       if (bucket.resetAt <= now) {
         rateBuckets.delete(k)
       }
     })
+    // Hard cap eviction of oldest entries if still above limit
+    if (rateBuckets.size > MAX_RATE_BUCKETS) {
+      const overflow = rateBuckets.size - MAX_RATE_BUCKETS
+      let removed = 0
+      for (const k of rateBuckets.keys()) {
+        rateBuckets.delete(k)
+        removed += 1
+        if (removed >= overflow) break
+      }
+    }
   }
 
   const existing = rateBuckets.get(key)

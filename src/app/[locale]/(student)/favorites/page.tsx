@@ -3,7 +3,7 @@
 import * as React from 'react'
 import Link from 'next/link'
 import { useParams } from 'next/navigation'
-import { Heart, Search, BookOpen, RefreshCw } from 'lucide-react'
+import { Heart, Search, BookOpen, RefreshCw, AlertCircle } from 'lucide-react'
 import { useFavorites } from '@/hooks/useFavorites'
 import { DocumentCard } from '@/components/documents/DocumentCard'
 import { Input } from '@/components/ui/input'
@@ -13,7 +13,7 @@ export default function StudentFavoritesPage() {
   const params = useParams()
   const locale = (params?.locale as string) || 'fr'
   const isAr = locale === 'ar'
-  const { favorites, isLoading, refetch, toggleFavorite } = useFavorites()
+  const { favorites, isLoading, error, refetch, toggleFavorite } = useFavorites()
   const [searchTerm, setSearchTerm] = React.useState('')
 
   const filteredFavorites = React.useMemo(() => {
@@ -81,6 +81,24 @@ export default function StudentFavoritesPage() {
             {isAr ? 'جاري تحميل مكتبتك...' : 'Chargement de votre bibliothèque...'}
           </p>
         </div>
+      ) : error ? (
+        <div className="bg-card border border-destructive/40 rounded-2xl p-10 text-center max-w-lg mx-auto space-y-4">
+          <div className="w-14 h-14 rounded-full bg-destructive/10 border border-destructive/20 flex items-center justify-center text-destructive mx-auto">
+            <AlertCircle className="w-7 h-7" aria-hidden="true" />
+          </div>
+          <h2 className="text-lg font-bold text-foreground">
+            {isAr ? 'تعذر تحميل المفضلة' : 'Impossible de charger vos favoris'}
+          </h2>
+          <p className="text-sm text-muted-foreground">
+            {isAr
+              ? 'حدث خطأ أثناء الاتصال بالخادم. يرجى إعادة المحاولة.'
+              : 'Une erreur est survenue lors de la récupération de vos favoris. Veuillez réessayer.'}
+          </p>
+          <Button type="button" variant="outline" size="sm" onClick={() => refetch()} className="gap-2">
+            <RefreshCw className="w-4 h-4" aria-hidden="true" />
+            <span>{isAr ? 'إعادة المحاولة' : 'Réessayer'}</span>
+          </Button>
+        </div>
       ) : filteredFavorites.length === 0 ? (
         <div className="bg-card border border-dashed border-border rounded-2xl p-10 sm:p-12 text-center max-w-lg mx-auto">
           <div className="w-16 h-16 rounded-full bg-rose-500/10 border border-rose-500/20 flex items-center justify-center text-rose-500 mx-auto mb-4">
@@ -119,7 +137,7 @@ export default function StudentFavoritesPage() {
               locale={locale}
               isLoggedIn={true}
               onFavoriteToggle={async (docId) => {
-                await toggleFavorite(docId)
+                return await toggleFavorite(docId)
               }}
               document={{
                 ...fav.document,

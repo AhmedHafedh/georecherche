@@ -7,6 +7,7 @@ import { createClient, isSupabaseConfigured } from '@/lib/supabase/server'
 import { getAuthContext } from '@/lib/auth'
 import {
   LOCAL_AUTH_COOKIE_NAME,
+  isLocalAuthAllowed,
   createLocalSessionToken,
   verifyLocalCredentials,
 } from '@/lib/local-auth'
@@ -54,11 +55,41 @@ async function getActionClientKey(action: string): Promise<string> {
   }
 }
 
-function getSafeAppOrigin(): string {
+async function getSafeAppOrigin(): Promise<string> {
   const configured = process.env.NEXT_PUBLIC_APP_URL?.trim()
   if (configured && /^https?:\/\/.+/.test(configured)) {
     return configured.replace(/\/+$/, '')
   }
+
+  const vercelUrl = process.env.VERCEL_URL?.trim()
+  if (vercelUrl) {
+    const cleanHost = vercelUrl.replace(/^https?:\/\//, '').replace(/\/+$/, '')
+    if (cleanHost) {
+      return `https://${cleanHost}`
+    }
+  }
+
+  try {
+    const hdrs = await headers()
+    const originHeader = hdrs.get('origin')?.trim()
+    if (originHeader && /^https?:\/\/.+/.test(originHeader)) {
+      return originHeader.replace(/\/+$/, '')
+    }
+    const host = (hdrs.get('x-forwarded-host') || hdrs.get('host') || '').split(',')[0]?.trim()
+    if (host && /^[a-zA-Z0-9.-]+(:\d+)?$/.test(host)) {
+      const protoHeader = hdrs.get('x-forwarded-proto')?.split(',')[0]?.trim()
+      const proto =
+        protoHeader === 'http' || protoHeader === 'https'
+          ? protoHeader
+          : process.env.NODE_ENV === 'production'
+            ? 'https'
+            : 'http'
+      return `${proto}://${host}`
+    }
+  } catch {
+    // Outside request headers context
+  }
+
   return 'http://localhost:3000'
 }
 
@@ -84,6 +115,9 @@ export async function signInAction(formData: FormData | { email: string; passwor
   }
 
   if (!isSupabaseConfigured()) {
+    if (!isLocalAuthAllowed()) {
+      return { success: false, error: "Service d'authentification temporairement indisponible" }
+    }
     const localProfile = await verifyLocalCredentials(parsed.data.email, parsed.data.password)
     if (!localProfile) {
       return { success: false, error: 'Identifiants incorrects' }
@@ -96,7 +130,7 @@ export async function signInAction(formData: FormData | { email: string; passwor
     cookieStore.set(LOCAL_AUTH_COOKIE_NAME, token, {
       httpOnly: true,
       sameSite: 'lax',
-      secure: process.env.NODE_ENV === 'production',
+      secure: (process.env.NODE_ENV as string) === 'production',
       path: '/',
       maxAge: 60 * 60 * 24 * 7,
     })
@@ -115,14 +149,14 @@ export async function signInAction(formData: FormData | { email: string; passwor
       return { success: false, error: 'Identifiants incorrects' }
     }
 
-    // Verify the profile is active
-    const { data: profile } = await supabase
+    // Fail-closed: verify profile exists and is active
+    const { data: profile, error: profileError } = await supabase
       .from('profiles')
       .select('is_active')
       .eq('id', data.user.id)
       .single()
 
-    if (profile && profile.is_active === false) {
+    if (profileError || !profile || profile.is_active === false) {
       await supabase.auth.signOut()
       return { success: false, error: 'Ce compte est actuellement suspendu' }
     }
@@ -173,7 +207,7 @@ export async function signUpAction(
   try {
     const supabase = await createClient()
     const locale = parsed.data.preferredLocale || 'fr'
-    const origin = getSafeAppOrigin()
+    const origin = await getSafeAppOrigin()
 
     // Note: role is intentionally never sent from client/metadata; DB trigger enforces 'student'
     const normalizedEmail = parsed.data.email.trim().toLowerCase()
@@ -289,7 +323,7 @@ export async function resetPasswordAction(
   try {
     const supabase = await createClient()
     const locale = parsed.data.locale || 'fr'
-    const origin = getSafeAppOrigin()
+    const origin = await getSafeAppOrigin()
     const redirectTo = `${origin}/${locale}/auth/callback?next=${encodeURIComponent(`/${locale}/reset-password`)}`
 
     const { error } = await supabase.auth.resetPasswordForEmail(parsed.data.email, {

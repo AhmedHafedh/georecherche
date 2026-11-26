@@ -118,6 +118,12 @@ export async function POST(request: NextRequest) {
     if (!parsedEnds.valid) {
       return NextResponse.json({ success: false, error: 'Date ends_at invalide' }, { status: 400 })
     }
+    if (parsedStarts.iso && parsedEnds.iso && new Date(parsedEnds.iso) < new Date(parsedStarts.iso)) {
+      return NextResponse.json(
+        { success: false, error: 'La date de fin doit être postérieure ou égale à la date de début.' },
+        { status: 400 }
+      )
+    }
 
     if (!isSupabaseConfigured()) {
       return NextResponse.json({ success: false, error: 'Database not configured' }, { status: 503 })
@@ -153,6 +159,7 @@ export async function POST(request: NextRequest) {
         resource_type: 'announcement',
         resource_id: announcement.id,
         ip_address: getClientIp(request),
+        metadata: { title: announcement.title_fr, type: announcement.type },
       })
     } catch {}
 
@@ -220,13 +227,38 @@ export async function PUT(request: NextRequest) {
       return NextResponse.json({ success: false, error: 'Aucun champ valide à mettre à jour' }, { status: 400 })
     }
 
-    updatePayload.updated_at = new Date().toISOString()
-
     if (!isSupabaseConfigured()) {
       return NextResponse.json({ success: false, error: 'Database not configured' }, { status: 503 })
     }
 
     const supabase = await createClient()
+
+    if ('starts_at' in updatePayload || 'ends_at' in updatePayload) {
+      const { data: existing } = await supabase
+        .from('announcements')
+        .select('starts_at, ends_at')
+        .eq('id', id)
+        .maybeSingle()
+
+      const effectiveStart =
+        'starts_at' in updatePayload
+          ? (updatePayload.starts_at as string | null)
+          : (existing?.starts_at ?? null)
+      const effectiveEnd =
+        'ends_at' in updatePayload
+          ? (updatePayload.ends_at as string | null)
+          : (existing?.ends_at ?? null)
+
+      if (effectiveStart && effectiveEnd && new Date(effectiveEnd) < new Date(effectiveStart)) {
+        return NextResponse.json(
+          { success: false, error: 'La date de fin doit être postérieure ou égale à la date de début.' },
+          { status: 400 }
+        )
+      }
+    }
+
+    updatePayload.updated_at = new Date().toISOString()
+
     const { data: announcement, error } = await supabase
       .from('announcements')
       .update(updatePayload)
@@ -246,6 +278,7 @@ export async function PUT(request: NextRequest) {
         resource_type: 'announcement',
         resource_id: id,
         ip_address: getClientIp(request),
+        metadata: { title: announcement.title_fr, type: announcement.type },
       })
     } catch {}
 
@@ -293,7 +326,7 @@ export async function DELETE(request: NextRequest) {
       .from('announcements')
       .delete()
       .eq('id', id)
-      .select('id')
+      .select('id, title_fr, type')
       .maybeSingle()
 
     if (error) {
@@ -312,6 +345,7 @@ export async function DELETE(request: NextRequest) {
         resource_type: 'announcement',
         resource_id: id,
         ip_address: getClientIp(request),
+        metadata: { title: deleted.title_fr, type: deleted.type },
       })
     } catch {}
 

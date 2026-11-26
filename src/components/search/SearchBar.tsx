@@ -173,6 +173,10 @@ export function SearchBar({
     if (!isFocused) return
 
     if (e.key === 'Escape') {
+      if (query.trim().length >= 2) {
+        e.preventDefault()
+        e.stopPropagation()
+      }
       setIsFocused(false)
       setActiveIndex(-1)
       return
@@ -348,7 +352,7 @@ export function SearchBar({
               { id: 'all', fr: 'Tous formats', ar: 'جميع الصيغ' },
               { id: 'pdf', fr: 'PDF', ar: 'PDF' },
               { id: 'ppt', fr: 'PowerPoint', ar: 'PowerPoint' },
-              { id: 'jpg', fr: 'Cartes & Images', ar: 'خرائط وصور' },
+              { id: 'image', fr: 'Cartes & Images', ar: 'خرائط وصور' },
             ].map((fmt) => (
               <button
                 key={fmt.id}
@@ -396,7 +400,8 @@ export function SearchBar({
                     role="option"
                     aria-selected={idx === activeIndex}
                     type="button"
-                    onMouseDown={() => handleSuggestionClick(item)}
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={() => handleSuggestionClick(item)}
                     className={cn(
                       'flex w-full items-center justify-between gap-2 px-4 py-3 text-start transition-colors hover:bg-accent/60 group',
                       idx === activeIndex && 'bg-accent/80'
@@ -428,7 +433,8 @@ export function SearchBar({
               <div className="border-t border-border px-4 py-2.5 bg-muted/30">
                 <button
                   type="button"
-                  onMouseDown={() => handleSearchSubmit()}
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => handleSearchSubmit()}
                   className="flex items-center justify-center gap-2 w-full text-xs font-medium text-geo-600 dark:text-geo-400 hover:underline"
                 >
                   <Search className="h-3.5 w-3.5" aria-hidden="true" />

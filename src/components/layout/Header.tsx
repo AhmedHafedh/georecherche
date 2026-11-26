@@ -21,6 +21,7 @@ import {
   Shield,
   FileText,
   Bookmark,
+  Download,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
@@ -65,7 +66,7 @@ interface HeaderProps {
 export function Header({ user: propUser }: HeaderProps) {
   const pathname = usePathname() || '/'
   const router = useRouter()
-  const { theme, setTheme } = useTheme()
+  const { resolvedTheme, setTheme } = useTheme()
   const { user: authUser, profile, signOut } = useAuth()
   const { categories: liveCategories } = useCategories()
 
@@ -110,6 +111,18 @@ export function Header({ user: propUser }: HeaderProps) {
     setSearchOverlayOpen(false)
   }, [pathname])
 
+  // Close mobile menu on Escape key
+  React.useEffect(() => {
+    if (!mobileMenuOpen) return
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setMobileMenuOpen(false)
+      }
+    }
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [mobileMenuOpen])
+
   // Language switch helper compatible with localePrefix: 'as-needed'
   const handleLocaleChange = (targetLocale: 'fr' | 'ar') => {
     if (targetLocale === locale) return
@@ -126,6 +139,7 @@ export function Header({ user: propUser }: HeaderProps) {
   }
 
   const localePrefix = isAr ? '/ar' : ''
+  const homeHref = localePrefix || '/'
 
   // Dynamic LMD formation categories from centralized DB
   const formationItems = React.useMemo(() => {
@@ -198,9 +212,16 @@ export function Header({ user: propUser }: HeaderProps) {
 
   const isHomeActive = normalizedPath === '/'
   const isFormationsActive = normalizedPath.startsWith('/formations')
-  const isResourcesActive = ['/livres', '/cartes', '/ppt', '/fichiers-ppt', '/recherches'].some((p) =>
-    normalizedPath.startsWith(p)
-  )
+  const isResourcesActive = [
+    '/livres',
+    '/cartes',
+    '/ppt',
+    '/fichiers-ppt',
+    '/recherches',
+    '/manara',
+    '/manara-al-muqawama',
+    '/categorie/',
+  ].some((p) => normalizedPath.startsWith(p))
   const isTerrainActive =
     normalizedPath.startsWith('/terrain') || normalizedPath.startsWith('/ecole-de-terrain')
   const isGeoFormationActive = normalizedPath.startsWith('/geoformation')
@@ -220,7 +241,7 @@ export function Header({ user: propUser }: HeaderProps) {
         <div className="mx-auto flex h-16 sm:h-20 w-full max-w-7xl items-center justify-between gap-1.5 sm:gap-2 2xl:gap-3 px-2.5 sm:px-5 xl:px-4 2xl:px-8">
           {/* Logo Brand */}
           <Link
-            href={`/${locale}`}
+            href={homeHref}
             className="flex items-center gap-1.5 sm:gap-3 min-w-0 shrink sm:shrink-0 group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-geo-500 rounded-xl"
           >
             {/* Geology Crest Emblem */}
@@ -266,7 +287,7 @@ export function Header({ user: propUser }: HeaderProps) {
           >
             {/* 1. Accueil */}
             <Link
-              href={`/${locale}`}
+              href={homeHref}
               className={cn(
                 'whitespace-nowrap rounded-xl px-2 2xl:px-3 py-2 text-[13px] 2xl:text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                 isHomeActive
@@ -397,7 +418,7 @@ export function Header({ user: propUser }: HeaderProps) {
 
             {/* 4. École de terrain */}
             <Link
-              href={`/${locale}/terrain`}
+              href={`${localePrefix}/ecole-de-terrain`}
               className={cn(
                 'whitespace-nowrap rounded-xl px-2 2xl:px-3 py-2 text-[13px] 2xl:text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                 isTerrainActive
@@ -410,7 +431,7 @@ export function Header({ user: propUser }: HeaderProps) {
 
             {/* 5. GeoFormation (SIG) */}
             <Link
-              href={`/${locale}/geoformation`}
+              href={`${localePrefix}/geoformation`}
               className={cn(
                 'flex items-center gap-1 whitespace-nowrap rounded-xl px-2 2xl:px-3 py-2 text-[13px] 2xl:text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                 isGeoFormationActive
@@ -426,7 +447,7 @@ export function Header({ user: propUser }: HeaderProps) {
 
             {/* 6. À propos */}
             <Link
-              href={`/${locale}/a-propos`}
+              href={`${localePrefix}/a-propos`}
               className={cn(
                 'whitespace-nowrap rounded-xl px-2 2xl:px-3 py-2 text-[13px] 2xl:text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                 isAboutActive
@@ -494,11 +515,11 @@ export function Header({ user: propUser }: HeaderProps) {
             <Button
               variant="ghost"
               size="icon"
-              onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
+              onClick={() => setTheme(resolvedTheme === 'dark' ? 'light' : 'dark')}
               className="h-8 w-8 sm:h-9 sm:w-9 rounded-xl text-foreground/80 hover:text-earth-600 hover:bg-accent transition-colors"
               title={isAr ? 'تبديل المظهر' : 'Changer de thème'}
               aria-label={
-                theme === 'dark'
+                resolvedTheme === 'dark'
                   ? isAr
                     ? 'التبديل إلى الوضع الفاتح'
                     : 'Passer au thème clair'
@@ -507,7 +528,7 @@ export function Header({ user: propUser }: HeaderProps) {
                   : 'Passer au thème sombre'
               }
             >
-              {theme === 'dark' ? (
+              {resolvedTheme === 'dark' ? (
                 <Sun
                   className="h-[18px] w-[18px] text-amber-400 transition-transform hover:rotate-45"
                   aria-hidden="true"
@@ -560,7 +581,7 @@ export function Header({ user: propUser }: HeaderProps) {
                   {effectiveUser.role === 'admin' && (
                     <DropdownMenuItem asChild>
                       <Link
-                        href={`/${locale}/dashboard`}
+                        href={`${localePrefix}/dashboard`}
                         className="cursor-pointer flex items-center gap-2 text-earth-700 dark:text-earth-400 font-medium"
                       >
                         <Shield className="h-4 w-4" aria-hidden="true" />
@@ -570,7 +591,7 @@ export function Header({ user: propUser }: HeaderProps) {
                   )}
                   <DropdownMenuItem asChild>
                     <Link
-                      href={`/${locale}/profile`}
+                      href={`${localePrefix}/profile`}
                       className="cursor-pointer flex items-center gap-2"
                     >
                       <User className="h-4 w-4" aria-hidden="true" />
@@ -579,11 +600,20 @@ export function Header({ user: propUser }: HeaderProps) {
                   </DropdownMenuItem>
                   <DropdownMenuItem asChild>
                     <Link
-                      href={`/${locale}/favorites`}
+                      href={`${localePrefix}/favorites`}
                       className="cursor-pointer flex items-center gap-2"
                     >
                       <Bookmark className="h-4 w-4" aria-hidden="true" />
                       <span>{isAr ? 'مستنداتي المفضلة' : 'Mes favoris'}</span>
+                    </Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem asChild>
+                    <Link
+                      href={`${localePrefix}/downloads`}
+                      className="cursor-pointer flex items-center gap-2"
+                    >
+                      <Download className="h-4 w-4" aria-hidden="true" />
+                      <span>{isAr ? 'سجل التحميلات' : 'Mes téléchargements'}</span>
                     </Link>
                   </DropdownMenuItem>
                   <DropdownMenuSeparator />
@@ -597,14 +627,14 @@ export function Header({ user: propUser }: HeaderProps) {
                 </DropdownMenuContent>
               </DropdownMenu>
             ) : (
-              <div className="hidden sm:flex items-center gap-2">
+              <div className="hidden md:flex items-center gap-2">
                 <Button
                   variant="outline"
                   size="sm"
                   asChild
                   className="rounded-xl border-border hover:border-geo-500 font-semibold px-3 h-9 text-xs"
                 >
-                  <Link href={`/${locale}/login`}>
+                  <Link href={`${localePrefix}/login`}>
                     {isAr ? 'تسجيل الدخول' : 'Connexion'}
                   </Link>
                 </Button>
@@ -614,7 +644,7 @@ export function Header({ user: propUser }: HeaderProps) {
                   asChild
                   className="rounded-xl font-semibold shadow-sm hover:shadow px-3.5 h-9 text-xs whitespace-nowrap bg-gradient-to-r from-geo-800 via-geo-700 to-mineral-700 hover:from-geo-900 hover:to-mineral-800 text-white"
                 >
-                  <Link href={`/${locale}/register`}>
+                  <Link href={`${localePrefix}/register`}>
                     {isAr ? 'إنشاء حساب' : 'Inscription'}
                   </Link>
                 </Button>
@@ -657,7 +687,7 @@ export function Header({ user: propUser }: HeaderProps) {
           >
             <div className="flex flex-col space-y-1">
               <Link
-                href={`/${locale}`}
+                href={homeHref}
                 onClick={() => setMobileMenuOpen(false)}
                 className="rounded-lg px-3 py-2.5 text-base font-semibold text-foreground hover:bg-accent"
               >
@@ -743,21 +773,21 @@ export function Header({ user: propUser }: HeaderProps) {
               </div>
 
               <Link
-                href={`/${locale}/terrain`}
+                href={`${localePrefix}/ecole-de-terrain`}
                 onClick={() => setMobileMenuOpen(false)}
                 className="rounded-lg px-3 py-2.5 text-base font-medium text-foreground hover:bg-accent"
               >
                 {isAr ? 'المدرسة الحقلية' : 'École de terrain'}
               </Link>
               <Link
-                href={`/${locale}/geoformation`}
+                href={`${localePrefix}/geoformation`}
                 onClick={() => setMobileMenuOpen(false)}
                 className="rounded-lg px-3 py-2.5 text-base font-medium text-foreground hover:bg-accent"
               >
                 {isAr ? 'تكوينات البرمجيات (SIG)' : 'GeoFormation (SIG)'}
               </Link>
               <Link
-                href={`/${locale}/a-propos`}
+                href={`${localePrefix}/a-propos`}
                 onClick={() => setMobileMenuOpen(false)}
                 className="rounded-lg px-3 py-2.5 text-base font-medium text-foreground hover:bg-accent"
               >
@@ -768,7 +798,7 @@ export function Header({ user: propUser }: HeaderProps) {
               {!effectiveUser && (
                 <div className="flex flex-col gap-2 pt-4 border-t border-border">
                   <Button asChild variant="outline" className="w-full justify-center rounded-xl">
-                    <Link href={`/${locale}/login`} onClick={() => setMobileMenuOpen(false)}>
+                    <Link href={`${localePrefix}/login`} onClick={() => setMobileMenuOpen(false)}>
                       {isAr ? 'تسجيل الدخول' : 'Connexion'}
                     </Link>
                   </Button>
@@ -777,7 +807,7 @@ export function Header({ user: propUser }: HeaderProps) {
                     variant="geo"
                     className="w-full justify-center rounded-xl bg-gradient-to-r from-geo-800 to-mineral-700 text-white"
                   >
-                    <Link href={`/${locale}/register`} onClick={() => setMobileMenuOpen(false)}>
+                    <Link href={`${localePrefix}/register`} onClick={() => setMobileMenuOpen(false)}>
                       {isAr ? 'إنشاء حساب جديد' : 'Créer un compte'}
                     </Link>
                   </Button>

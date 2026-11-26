@@ -2,12 +2,11 @@
 
 import React, { useState, useMemo, useCallback, useEffect } from 'react'
 import dynamic from 'next/dynamic'
-import { useParams } from 'next/navigation'
+import { useParams, usePathname, useRouter } from 'next/navigation'
 import {
   ColumnDef,
   flexRender,
   getCoreRowModel,
-  getPaginationRowModel,
   getSortedRowModel,
   useReactTable,
   SortingState,
@@ -62,8 +61,12 @@ const QuickEditModal = dynamic(
   { ssr: false }
 )
 
+const RESOURCES_PAGE_SIZE = 25
+
 export default function AdminResourcesPage() {
   const params = useParams()
+  const router = useRouter()
+  const pathname = usePathname()
   const locale = (params?.locale as string) || 'fr'
 
   // Modals state
@@ -71,11 +74,13 @@ export default function AdminResourcesPage() {
   const [isDriveImportOpen, setIsDriveImportOpen] = useState(false)
   const [editingDoc, setEditingDoc] = useState<Document | null>(null)
 
-  // Filters state
+  // Filters & server pagination state
   const [searchFilter, setSearchFilter] = useState('')
   const [categoryFilter, setCategoryFilter] = useState('all')
   const [sourceFilter, setSourceFilter] = useState('all')
   const [statusFilter, setStatusFilter] = useState('all')
+  const [page, setPage] = useState(1)
+  const [totalPages, setTotalPages] = useState(1)
   const [sorting, setSorting] = useState<SortingState>([])
 
   // Live DB data
@@ -86,6 +91,38 @@ export default function AdminResourcesPage() {
   const [isRefreshing, setIsRefreshing] = useState(false)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
   const [busyDocId, setBusyDocId] = useState<string | null>(null)
+
+  // Handle Google Drive OAuth callback query params (?gdrive=connected / ?gdrive_error=...)
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    const sp = new URLSearchParams(window.location.search)
+    const gdriveStatus = sp.get('gdrive')
+    const gdriveError = sp.get('gdrive_error')
+
+    if (!gdriveStatus && !gdriveError) return
+
+    if (gdriveStatus === 'connected') {
+      toast.success('Compte Google Drive connecté avec succès !')
+      setIsDriveImportOpen(true)
+    } else if (gdriveError) {
+      const errorMessages: Record<string, string> = {
+        oauth_denied: "Autorisation Google Drive annulée par l'utilisateur.",
+        invalid_state: 'Session OAuth expirée ou invalide. Veuillez réessayer.',
+        user_mismatch: 'Votre session GeoRecherche a changé pendant la connexion Google.',
+        token_storage_failed: "Impossible d'enregistrer les jetons Google Drive dans Supabase.",
+        supabase_not_configured: "Supabase n'est pas configuré sur le serveur.",
+        no_code_provided: "Aucun code d'autorisation Google reçu.",
+        oauth_failed: 'Erreur lors de la connexion à Google Drive. Vérifiez la configuration OAuth.',
+      }
+      toast.error(errorMessages[gdriveError] || 'Erreur lors de la connexion Google Drive.')
+    }
+
+    sp.delete('gdrive')
+    sp.delete('gdrive_error')
+    const remaining = sp.toString()
+    const cleanTarget = remaining ? `${pathname}?${remaining}` : pathname
+    router.replace(cleanTarget, { scroll: false })
+  }, [pathname, router])
 
   const fetchCategories = useCallback(async () => {
     try {
@@ -114,7 +151,10 @@ export default function AdminResourcesPage() {
       setErrorMessage(null)
 
       try {
-        const query = new URLSearchParams({ limit: '100', page: '1' })
+        const query = new URLSearchParams({
+          limit: String(RESOURCES_PAGE_SIZE),
+          page: String(page),
+        })
         if (categoryFilter !== 'all') query.set('categoryId', categoryFilter)
         if (sourceFilter !== 'all') query.set('source', sourceFilter)
         if (statusFilter !== 'all') query.set('status', statusFilter)
@@ -131,8 +171,21 @@ export default function AdminResourcesPage() {
         }
 
         const list = Array.isArray(json.data) ? (json.data as Document[]) : []
+        const total = Number(json.pagination?.total ?? json.total ?? list.length)
+        const pages = Math.max(
+          1,
+          Number(
+            json.pagination?.totalPages ??
+              json.totalPages ??
+              Math.ceil(total / RESOURCES_PAGE_SIZE)
+          )
+        )
         setDocuments(list)
-        setTotalCount(Number(json.total ?? list.length))
+        setTotalCount(total)
+        setTotalPages(pages)
+        if (page > pages) {
+          setPage(pages)
+        }
       } catch {
         const msg = 'Erreur réseau lors du chargement des ressources.'
         setErrorMessage(msg)
@@ -142,7 +195,7 @@ export default function AdminResourcesPage() {
         setIsRefreshing(false)
       }
     },
-    [categoryFilter, sourceFilter, statusFilter, searchFilter]
+    [page, categoryFilter, sourceFilter, statusFilter, searchFilter]
   )
 
   useEffect(() => {
@@ -450,8 +503,8 @@ export default function AdminResourcesPage() {
     onSortingChange: setSorting,
     getCoreRowModel: getCoreRowModel(),
     getSortedRowModel: getSortedRowModel(),
-    getPaginationRowModel: getPaginationRowModel(),
-    initialState: { pagination: { pageSize: 15 } },
+    manualPagination: true,
+    pageCount: totalPages,
   })
 
   return (
@@ -535,7 +588,10 @@ export default function AdminResourcesPage() {
               type="text"
               placeholder="Rechercher par titre..."
               value={searchFilter}
-              onChange={(e) => setSearchFilter(e.target.value)}
+              onChange={(e) => {
+                setSearchFilter(e.target.value)
+                setPage(1)
+              }}
               className="w-full rounded-md border border-slate-700 bg-slate-900/80 ps-9 pe-3 py-2 text-xs text-slate-100 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-sky-500"
             />
           </div>
@@ -543,7 +599,10 @@ export default function AdminResourcesPage() {
           <div>
             <select
               value={categoryFilter}
-              onChange={(e) => setCategoryFilter(e.target.value)}
+              onChange={(e) => {
+                setCategoryFilter(e.target.value)
+                setPage(1)
+              }}
               className="w-full rounded-md border border-slate-700 bg-slate-900/80 px-3 py-2 text-xs text-slate-100 focus:outline-none focus:ring-2 focus:ring-sky-500"
             >
               <option value="all">Toutes les catégories</option>
@@ -558,7 +617,10 @@ export default function AdminResourcesPage() {
           <div>
             <select
               value={sourceFilter}
-              onChange={(e) => setSourceFilter(e.target.value)}
+              onChange={(e) => {
+                setSourceFilter(e.target.value)
+                setPage(1)
+              }}
               className="w-full rounded-md border border-slate-700 bg-slate-900/80 px-3 py-2 text-xs text-slate-100 focus:outline-none focus:ring-2 focus:ring-sky-500"
             >
               <option value="all">Toutes les sources</option>
@@ -571,7 +633,10 @@ export default function AdminResourcesPage() {
           <div>
             <select
               value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value)}
+              onChange={(e) => {
+                setStatusFilter(e.target.value)
+                setPage(1)
+              }}
               className="w-full rounded-md border border-slate-700 bg-slate-900/80 px-3 py-2 text-xs text-slate-100 focus:outline-none focus:ring-2 focus:ring-sky-500"
             >
               <option value="all">Tous les statuts</option>
@@ -584,7 +649,7 @@ export default function AdminResourcesPage() {
 
         <div className="flex items-center justify-between text-xs text-slate-400 pt-1">
           <span>
-            {documents.length} affiché(s) sur {totalCount} document(s) trouvé(s)
+            {documents.length} affiché(s) sur {totalCount.toLocaleString('fr-FR')} document(s) trouvé(s)
           </span>
           {(searchFilter || categoryFilter !== 'all' || sourceFilter !== 'all' || statusFilter !== 'all') && (
             <button
@@ -594,6 +659,7 @@ export default function AdminResourcesPage() {
                 setCategoryFilter('all')
                 setSourceFilter('all')
                 setStatusFilter('all')
+                setPage(1)
               }}
               className="text-sky-400 hover:underline"
             >
@@ -651,18 +717,18 @@ export default function AdminResourcesPage() {
           </table>
         </div>
 
-        {/* Pagination controls */}
-        <div className="flex items-center justify-between border-t border-slate-800 px-4 py-3 bg-slate-950/60">
+        {/* Server-side pagination controls */}
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-800 px-4 py-3 bg-slate-950/60">
           <div className="text-xs text-slate-400">
-            Page {table.getState().pagination.pageIndex + 1} sur {table.getPageCount() || 1}
+            Page {page} sur {totalPages} ({totalCount.toLocaleString('fr-FR')} document(s) au total)
           </div>
           <div className="flex items-center gap-2">
             <Button
               type="button"
               variant="outline"
               size="sm"
-              onClick={() => table.previousPage()}
-              disabled={!table.getCanPreviousPage()}
+              onClick={() => setPage((p) => Math.max(p - 1, 1))}
+              disabled={page <= 1 || isLoading}
               className="h-7 text-xs border-slate-700 bg-slate-900 text-slate-200 hover:bg-slate-800 hover:text-white"
             >
               Précédent
@@ -671,8 +737,8 @@ export default function AdminResourcesPage() {
               type="button"
               variant="outline"
               size="sm"
-              onClick={() => table.nextPage()}
-              disabled={!table.getCanNextPage()}
+              onClick={() => setPage((p) => Math.min(p + 1, totalPages))}
+              disabled={page >= totalPages || isLoading}
               className="h-7 text-xs border-slate-700 bg-slate-900 text-slate-200 hover:bg-slate-800 hover:text-white"
             >
               Suivant
@@ -683,7 +749,7 @@ export default function AdminResourcesPage() {
 
       {/* Local Upload Modal */}
       <Dialog open={isLocalUploadOpen} onOpenChange={setIsLocalUploadOpen}>
-        <DialogContent className="dark max-w-2xl bg-slate-950 border-slate-800 text-slate-100">
+        <DialogContent className="dark max-w-2xl max-h-[90vh] overflow-y-auto bg-slate-950 border-slate-800 text-slate-100">
           <DialogHeader>
             <DialogTitle className="text-base font-bold text-white">
               Téléverser des documents depuis l&apos;ordinateur
@@ -705,7 +771,7 @@ export default function AdminResourcesPage() {
 
       {/* Google Drive Import Modal */}
       <Dialog open={isDriveImportOpen} onOpenChange={setIsDriveImportOpen}>
-        <DialogContent className="dark max-w-3xl bg-slate-950 border-slate-800 text-slate-100">
+        <DialogContent className="dark max-w-3xl max-h-[90vh] overflow-y-auto bg-slate-950 border-slate-800 text-slate-100">
           <DialogHeader>
             <DialogTitle className="text-base font-bold text-white flex items-center gap-2">
               <Cloud className="h-5 w-5 text-emerald-400" aria-hidden="true" /> Importer depuis Google Drive

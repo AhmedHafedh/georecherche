@@ -10,6 +10,7 @@ import {
 import { getAuthContext } from '@/lib/auth'
 import { createClient, isSupabaseConfigured } from '@/lib/supabase/server'
 import { getClientIp, sanitizeRedirectPath } from '@/lib/security'
+import { NO_CACHE_HEADERS } from '@/lib/categories'
 
 export const dynamic = 'force-dynamic'
 
@@ -124,19 +125,22 @@ export async function DELETE(request: NextRequest) {
       } catch {}
     }
 
-    return NextResponse.json({
-      success: true,
-      disconnected: result.disconnected,
-      revokedWithGoogle: result.revokedWithGoogle,
-    })
+    return NextResponse.json(
+      {
+        success: true,
+        disconnected: result.disconnected,
+        revokedWithGoogle: result.revokedWithGoogle,
+      },
+      { headers: NO_CACHE_HEADERS }
+    )
   } catch (err) {
     console.error('Google Drive Auth DELETE error:', err)
     return NextResponse.json(
       {
         success: false,
-        error: err instanceof Error ? err.message : 'Impossible de déconnecter Google Drive',
+        error: 'Impossible de déconnecter Google Drive',
       },
-      { status: 500 }
+      { status: 500, headers: NO_CACHE_HEADERS }
     )
   }
 }

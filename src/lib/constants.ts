@@ -36,7 +36,12 @@ export const ROLES = {
   ADMIN: 'admin',
 } as const
 
-export const MAX_FILE_SIZE = 100 * 1024 * 1024 // 100MB
+// Aligned with Supabase Storage Free tier (50 MB max per object)
+export const MAX_FILE_SIZE = 50 * 1024 * 1024 // 50 MB
+// Safely below Vercel's 4.5 MB Serverless Function payload limit
+export const SERVERLESS_UPLOAD_LIMIT = 4 * 1024 * 1024 // 4 MB
+export const STORAGE_BUCKET_DOCUMENTS = 'documents'
+
 export const ALLOWED_FILE_TYPES = [
   'application/pdf',
   'application/vnd.ms-powerpoint',
@@ -47,6 +52,7 @@ export const ALLOWED_FILE_TYPES = [
   'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
   'image/jpeg',
   'image/png',
+  'image/webp',
   'application/zip',
   'application/x-zip-compressed',
 ] as const
@@ -62,5 +68,6 @@ export const ALLOWED_FILE_EXTENSIONS = [
   'jpg',
   'jpeg',
   'png',
+  'webp',
   'zip',
 ] as const

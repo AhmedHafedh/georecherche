@@ -229,11 +229,12 @@ export interface Document {
   published_at: string | null
   created_at: string
   updated_at: string
-  // Relations
+  // Relations & computed URLs
   category?: Category | null
   module?: Module | null
   author?: Profile | null
   is_favorited?: boolean
+  preview_url?: string | null
 }
 
 export interface DocumentInsert {

@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import { createAdminClient, createClient, isSupabaseConfigured } from '@/lib/supabase/server'
+import { createClient, isSupabaseConfigured } from '@/lib/supabase/server'
 import { NO_CACHE_HEADERS } from '@/lib/categories'
 import type { PublicPlatformStats } from '@/lib/admin-data'
 
@@ -14,79 +14,7 @@ export async function GET() {
       )
     }
 
-    // 1. Prefer server-side service role aggregation when configured (returns ONLY aggregate numbers, zero PII)
-    const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY || ''
-    if (serviceKey && !serviceKey.includes('your-service-role-key') && serviceKey.length > 20) {
-      try {
-        const admin = createAdminClient()
-        const [
-          docsRes,
-          rootCatsRes,
-          allCatsRes,
-          programsRes,
-          usersRes,
-          studentsRes,
-          downloadsRes,
-          searchesRes,
-        ] = await Promise.all([
-          admin
-            .from('documents')
-            .select('view_count', { count: 'exact' })
-            .eq('status', 'published')
-            .eq('is_deleted', false),
-          admin
-            .from('categories')
-            .select('id', { count: 'exact', head: true })
-            .eq('is_active', true)
-            .is('parent_id', null),
-          admin.from('categories').select('id', { count: 'exact', head: true }).eq('is_active', true),
-          admin.from('programs').select('id', { count: 'exact', head: true }).eq('is_active', true),
-          admin.from('profiles').select('id', { count: 'exact', head: true }).eq('is_active', true),
-          admin
-            .from('profiles')
-            .select('id', { count: 'exact', head: true })
-            .eq('role', 'student')
-            .eq('is_active', true),
-          admin.from('downloads').select('id', { count: 'exact', head: true }),
-          admin.from('search_queries').select('id', { count: 'exact', head: true }),
-        ])
-
-        const firstErr =
-          docsRes.error ||
-          rootCatsRes.error ||
-          allCatsRes.error ||
-          programsRes.error ||
-          usersRes.error ||
-          studentsRes.error ||
-          downloadsRes.error ||
-          searchesRes.error
-
-        if (!firstErr) {
-          const totalViews = (docsRes.data || []).reduce(
-            (acc, row) => acc + Number((row as { view_count?: number }).view_count || 0),
-            0
-          )
-
-          const stats: PublicPlatformStats = {
-            totalDocuments: docsRes.count ?? 0,
-            totalCategories: rootCatsRes.count ?? 0,
-            totalAllCategories: allCatsRes.count ?? 0,
-            totalPrograms: programsRes.count ?? 0,
-            totalUsers: usersRes.count ?? 0,
-            totalStudents: studentsRes.count ?? 0,
-            totalDownloads: downloadsRes.count ?? 0,
-            totalViews,
-            totalSearches: searchesRes.count ?? 0,
-          }
-
-          return NextResponse.json({ success: true, data: stats }, { headers: NO_CACHE_HEADERS })
-        }
-      } catch (adminErr) {
-        console.warn('Public stats admin client fallback to RPC:', adminErr)
-      }
-    }
-
-    // 2. Standard anon/authenticated client via read-only aggregate RPC (zero PII)
+    // 1. Standard anon/authenticated client via read-only SQL aggregate RPC (zero PII, no 1000-row cap)
     const supabase = await createClient()
     const { data: rpcData, error: rpcError } = await supabase.rpc('get_public_platform_stats')
 

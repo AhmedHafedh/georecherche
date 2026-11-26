@@ -7,7 +7,7 @@ const cspDirectives = [
   "default-src 'self'",
   `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ''}`,
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob: https://drive.google.com https://lh3.googleusercontent.com https://*.supabase.co https://sites.google.com https://img.youtube.com https://images.unsplash.com",
+  "img-src 'self' data: blob: https://drive.google.com https://lh3.googleusercontent.com https://drive-thirdparty.googleusercontent.com https://*.supabase.co https://sites.google.com https://img.youtube.com https://images.unsplash.com",
   "font-src 'self' data: https://fonts.gstatic.com",
   "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://www.googleapis.com https://oauth2.googleapis.com",
   "frame-src 'self' https://drive.google.com https://docs.google.com https://www.youtube.com https://www.youtube-nocookie.com https://*.supabase.co",

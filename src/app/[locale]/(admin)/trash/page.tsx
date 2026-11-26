@@ -30,10 +30,15 @@ import { emitAdminDataChanged } from '@/lib/admin-data'
 import { formatBytes, formatDate } from '@/lib/utils'
 import { Document } from '@/types/database'
 
+const TRASH_PAGE_SIZE = 50
+
 export default function AdminTrashPage() {
   const params = useParams()
   const locale = (params?.locale as string) || 'fr'
   const [trashItems, setTrashItems] = useState<Document[]>([])
+  const [totalCount, setTotalCount] = useState(0)
+  const [page, setPage] = useState(1)
+  const [totalPages, setTotalPages] = useState(1)
   const [isLoading, setIsLoading] = useState(true)
   const [isRefreshing, setIsRefreshing] = useState(false)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
@@ -44,37 +49,61 @@ export default function AdminTrashPage() {
   const [docToDelete, setDocToDelete] = useState<Document | null>(null)
   const [isEmptyTrashOpen, setIsEmptyTrashOpen] = useState(false)
 
-  const fetchTrash = useCallback(async (options?: { silent?: boolean }) => {
-    if (options?.silent) {
-      setIsRefreshing(true)
-    } else {
-      setIsLoading(true)
-    }
-    setErrorMessage(null)
+  const fetchTrash = useCallback(
+    async (options?: { silent?: boolean }) => {
+      if (options?.silent) {
+        setIsRefreshing(true)
+      } else {
+        setIsLoading(true)
+      }
+      setErrorMessage(null)
 
-    try {
-      const res = await fetch('/api/documents?deletedOnly=true&limit=100', { cache: 'no-store' })
-      const json = await res.json().catch(() => ({}))
-      if (!res.ok || !json.success) {
-        const msg = json.error || 'Impossible de charger la corbeille depuis la base de données.'
+      try {
+        const sp = new URLSearchParams({
+          deletedOnly: 'true',
+          page: String(page),
+          limit: String(TRASH_PAGE_SIZE),
+        })
+        if (search.trim()) sp.set('q', search.trim())
+
+        const res = await fetch(`/api/documents?${sp.toString()}`, { cache: 'no-store' })
+        const json = await res.json().catch(() => ({}))
+        if (!res.ok || !json.success) {
+          const msg = json.error || 'Impossible de charger la corbeille depuis la base de données.'
+          setErrorMessage(msg)
+          toast.error(msg)
+          return
+        }
+        const list = Array.isArray(json.data) ? (json.data as Document[]) : []
+        const total = Number(json.pagination?.total ?? json.total ?? list.length)
+        const pages = Math.max(
+          1,
+          Number(json.pagination?.totalPages ?? json.totalPages ?? Math.ceil(total / TRASH_PAGE_SIZE))
+        )
+        setTrashItems(list)
+        setTotalCount(total)
+        setTotalPages(pages)
+        if (page > pages) {
+          setPage(pages)
+        }
+      } catch {
+        const msg = 'Erreur réseau lors du chargement de la corbeille.'
         setErrorMessage(msg)
         toast.error(msg)
-        return
+      } finally {
+        setIsLoading(false)
+        setIsRefreshing(false)
       }
-      setTrashItems(Array.isArray(json.data) ? (json.data as Document[]) : [])
-    } catch {
-      const msg = 'Erreur réseau lors du chargement de la corbeille.'
-      setErrorMessage(msg)
-      toast.error(msg)
-    } finally {
-      setIsLoading(false)
-      setIsRefreshing(false)
-    }
-  }, [])
+    },
+    [page, search]
+  )
 
   useEffect(() => {
-    fetchTrash()
-  }, [fetchTrash])
+    const timer = setTimeout(() => {
+      fetchTrash()
+    }, search ? 250 : 0)
+    return () => clearTimeout(timer)
+  }, [fetchTrash, search])
 
   const handleRestore = async (doc: Document) => {
     setBusyId(doc.id)
@@ -145,8 +174,9 @@ export default function AdminTrashPage() {
       }
       setIsEmptyTrashOpen(false)
       toast.success('Corbeille vidée avec succès', {
-        description: `${json.deletedCount ?? trashItems.length} document(s) supprimé(s) définitivement.`,
+        description: `${json.deletedCount ?? totalCount} document(s) supprimé(s) définitivement.`,
       })
+      setPage(1)
       await fetchTrash({ silent: true })
       emitAdminDataChanged('trash')
     } catch {
@@ -155,12 +185,6 @@ export default function AdminTrashPage() {
       setIsEmptying(false)
     }
   }
-
-  const filteredTrash = trashItems.filter(
-    (item) =>
-      item.title.toLowerCase().includes(search.toLowerCase()) ||
-      (item.title_ar && item.title_ar.toLowerCase().includes(search.toLowerCase()))
-  )
 
   return (
     <div className="space-y-6">
@@ -192,7 +216,7 @@ export default function AdminTrashPage() {
             />
             Actualiser
           </Button>
-          {trashItems.length > 0 && (
+          {totalCount > 0 && (
             <Button
               type="button"
               variant="destructive"
@@ -235,13 +259,16 @@ export default function AdminTrashPage() {
             aria-label="Rechercher dans la corbeille"
             placeholder="Rechercher dans la corbeille..."
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            onChange={(e) => {
+              setSearch(e.target.value)
+              setPage(1)
+            }}
             className="w-full rounded-md border border-slate-700 bg-slate-900/80 ps-10 pe-3 py-1.5 text-xs text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-sky-500"
           />
         </div>
 
         <div className="text-xs text-slate-400 flex items-center gap-2">
-          <span>{trashItems.length} élément(s) dans la corbeille</span>
+          <span>{totalCount.toLocaleString('fr-FR')} élément(s) dans la corbeille</span>
         </div>
       </div>
 
@@ -250,20 +277,24 @@ export default function AdminTrashPage() {
           <Loader2 className="h-4 w-4 animate-spin text-sky-400" aria-hidden="true" />
           <span>Chargement de la corbeille...</span>
         </div>
-      ) : filteredTrash.length === 0 ? (
+      ) : trashItems.length === 0 ? (
         <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-slate-800 bg-slate-900/30 p-12 text-center">
           <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-slate-800/80 text-slate-400 mb-3">
             <Archive className="h-8 w-8" aria-hidden="true" />
           </div>
-          <h3 className="text-base font-semibold text-slate-200">La corbeille est vide</h3>
+          <h3 className="text-base font-semibold text-slate-200">
+            {search.trim() ? 'Aucun document trouvé' : 'La corbeille est vide'}
+          </h3>
           <p className="text-xs text-slate-400 max-w-sm mt-1">
-            Aucun document supprimé. Lorsque vous déplacez une ressource dans la corbeille, elle
-            apparaît ici pour vous permettre de la restaurer à tout moment.
+            {search.trim()
+              ? 'Aucun document dans la corbeille ne correspond à votre recherche.'
+              : 'Aucun document supprimé. Lorsque vous déplacez une ressource dans la corbeille, elle apparaît ici pour vous permettre de la restaurer à tout moment.'}
           </p>
         </div>
       ) : (
+        <>
         <div className="grid grid-cols-1 gap-3">
-          {filteredTrash.map((item) => {
+          {trashItems.map((item) => {
             const isBusy = busyId === item.id
             return (
               <div
@@ -333,6 +364,37 @@ export default function AdminTrashPage() {
             )
           })}
         </div>
+
+        {totalPages > 1 && (
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-800 px-4 py-3 bg-slate-950/60">
+            <div className="text-xs text-slate-400">
+              Page {page} sur {totalPages} ({totalCount.toLocaleString('fr-FR')} élément(s) au total)
+            </div>
+            <div className="flex items-center gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setPage((p) => Math.max(p - 1, 1))}
+                disabled={page <= 1 || isLoading}
+                className="h-7 text-xs border-slate-700 bg-slate-900 text-slate-200 hover:bg-slate-800 hover:text-white"
+              >
+                Précédent
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setPage((p) => Math.min(p + 1, totalPages))}
+                disabled={page >= totalPages || isLoading}
+                className="h-7 text-xs border-slate-700 bg-slate-900 text-slate-200 hover:bg-slate-800 hover:text-white"
+              >
+                Suivant
+              </Button>
+            </div>
+          </div>
+        )}
+        </>
       )}
 
       {docToDelete && (
@@ -394,8 +456,8 @@ export default function AdminTrashPage() {
               </DialogTitle>
             </div>
             <DialogDescription className="text-xs text-slate-400">
-              Vous allez supprimer définitivement l&apos;ensemble des {trashItems.length} document(s)
-              présents dans la corbeille. Aucune récupération ne sera possible.
+              Vous allez supprimer définitivement l&apos;ensemble des {totalCount.toLocaleString('fr-FR')}{' '}
+              document(s) présents dans la corbeille. Aucune récupération ne sera possible.
             </DialogDescription>
           </DialogHeader>
 
@@ -418,7 +480,9 @@ export default function AdminTrashPage() {
               onClick={handleEmptyTrash}
               className="bg-red-600 hover:bg-red-500 text-white"
             >
-              {isEmptying ? 'Suppression...' : `Vider définitivement (${trashItems.length})`}
+              {isEmptying
+                ? 'Suppression...'
+                : `Vider définitivement (${totalCount.toLocaleString('fr-FR')})`}
             </Button>
           </DialogFooter>
         </DialogContent>

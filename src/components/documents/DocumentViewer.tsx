@@ -1,6 +1,7 @@
 'use client'
 
 import * as React from 'react'
+import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import {
   ZoomIn,
@@ -14,6 +15,7 @@ import {
   AlertCircle,
   RefreshCw,
   Share2,
+  Lock,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { toast } from 'sonner'
@@ -34,9 +36,21 @@ export interface DocumentViewerProps {
 }
 
 function isSafeViewerSource(url: string | null | undefined): boolean {
-  if (!url) return false
-  if (url.startsWith('/') && !url.startsWith('//')) return true
-  return isSafeHttpUrl(url)
+  if (!url || typeof url !== 'string') return false
+  const trimmed = url.trim()
+  if (!trimmed) return false
+  if (trimmed.startsWith('/') && !trimmed.startsWith('//')) return true
+  if (isSafeHttpUrl(trimmed)) return true
+  try {
+    const parsed = new URL(trimmed)
+    return parsed.protocol === 'https:' && parsed.hostname.endsWith('.supabase.co')
+  } catch {
+    return false
+  }
+}
+
+function getCleanPathLower(url: string): string {
+  return url.split(/[?#]/)[0].toLowerCase()
 }
 
 export function DocumentViewer({
@@ -45,12 +59,14 @@ export function DocumentViewer({
   fileType = 'application/pdf',
   gdriveId,
   externalUrl,
+  isAuthenticated,
   onDownload,
   className,
   locale,
 }: DocumentViewerProps) {
   const pathname = usePathname()
   const isAr = locale === 'ar' || pathname === '/ar' || pathname?.startsWith('/ar/')
+  const prefix = isAr ? '/ar' : ''
 
   const [zoom, setZoom] = React.useState<number>(100)
   const [rotation, setRotation] = React.useState<number>(0)
@@ -59,8 +75,8 @@ export function DocumentViewer({
   const [hasError, setHasError] = React.useState<boolean>(false)
   const containerRef = React.useRef<HTMLDivElement>(null)
 
-  const safeFileUrl = isSafeViewerSource(fileUrl) ? fileUrl! : ''
-  const safeExternalUrl = isSafeViewerSource(externalUrl) ? externalUrl! : ''
+  const safeFileUrl = isSafeViewerSource(fileUrl) ? fileUrl!.trim() : ''
+  const safeExternalUrl = isSafeViewerSource(externalUrl) ? externalUrl!.trim() : ''
 
   // Determine media category
   const isYouTube = React.useMemo(() => {
@@ -70,13 +86,13 @@ export function DocumentViewer({
 
   const isImage = React.useMemo(() => {
     const type = (fileType || '').toLowerCase()
-    const url = safeFileUrl.toLowerCase()
+    const cleanUrl = getCleanPathLower(safeFileUrl)
     return (
       type.startsWith('image/') ||
-      url.endsWith('.png') ||
-      url.endsWith('.jpg') ||
-      url.endsWith('.jpeg') ||
-      url.endsWith('.webp')
+      cleanUrl.endsWith('.png') ||
+      cleanUrl.endsWith('.jpg') ||
+      cleanUrl.endsWith('.jpeg') ||
+      cleanUrl.endsWith('.webp')
     )
   }, [fileType, safeFileUrl])
 
@@ -95,45 +111,47 @@ export function DocumentViewer({
   }, [isYouTube, safeExternalUrl, safeFileUrl])
 
   // Compute validated viewer source URL
-  const { viewerUrl, isTrustedGoogleEmbed } = React.useMemo(() => {
+  const { viewerUrl } = React.useMemo(() => {
     if (isYouTube && youtubeEmbedUrl) {
-      return { viewerUrl: youtubeEmbedUrl, isTrustedGoogleEmbed: true }
+      return { viewerUrl: youtubeEmbedUrl }
     }
 
     if (gdriveId && /^[a-zA-Z0-9_-]+$/.test(gdriveId)) {
       return {
         viewerUrl: `https://drive.google.com/file/d/${gdriveId}/preview`,
-        isTrustedGoogleEmbed: true,
       }
     }
 
     if (safeFileUrl) {
-      if (safeFileUrl.toLowerCase().endsWith('.pdf') || fileType?.includes('pdf')) {
-        return { viewerUrl: safeFileUrl, isTrustedGoogleEmbed: false }
+      const cleanUrl = getCleanPathLower(safeFileUrl)
+      const lowerType = (fileType || '').toLowerCase()
+      if (isImage || cleanUrl.endsWith('.pdf') || lowerType.includes('pdf')) {
+        return { viewerUrl: safeFileUrl }
       }
       return {
         viewerUrl: `https://docs.google.com/viewer?url=${encodeURIComponent(safeFileUrl)}&embedded=true`,
-        isTrustedGoogleEmbed: true,
       }
     }
 
     if (safeExternalUrl) {
-      return { viewerUrl: safeExternalUrl, isTrustedGoogleEmbed: false }
+      return { viewerUrl: safeExternalUrl }
     }
 
-    return { viewerUrl: '', isTrustedGoogleEmbed: false }
-  }, [isYouTube, youtubeEmbedUrl, gdriveId, safeFileUrl, fileType, safeExternalUrl])
+    return { viewerUrl: '' }
+  }, [isYouTube, youtubeEmbedUrl, gdriveId, safeFileUrl, isImage, fileType, safeExternalUrl])
 
-  // Immediately stop spinner and show error state when no valid viewer URL exists
+  const needsLoginPrompt = isAuthenticated === false && !viewerUrl
+
+  // Immediately stop spinner and show error/login state when no valid viewer URL exists
   React.useEffect(() => {
     if (!viewerUrl) {
       setIsLoading(false)
-      setHasError(true)
+      setHasError(!needsLoginPrompt)
     } else {
       setHasError(false)
       setIsLoading(true)
     }
-  }, [viewerUrl])
+  }, [viewerUrl, needsLoginPrompt])
 
   // Fullscreen handler with WebKit/iOS Safari guard
   const toggleFullscreen = () => {
@@ -221,6 +239,9 @@ export function DocumentViewer({
     }
   }
 
+  const canOpenInNewTab = Boolean(viewerUrl && isSafeViewerSource(viewerUrl))
+  const loginHref = `${prefix}/login?redirect=${encodeURIComponent(pathname || '/')}`
+
   return (
     <div
       ref={containerRef}
@@ -241,7 +262,7 @@ export function DocumentViewer({
 
         {/* Controls */}
         <div className="flex flex-wrap items-center gap-1 sm:gap-1.5 shrink-0">
-          {!isYouTube && !hasError && (
+          {!isYouTube && !hasError && !needsLoginPrompt && (
             <>
               <Button
                 variant="ghost"
@@ -288,6 +309,21 @@ export function DocumentViewer({
                 <RotateCw className="w-4 h-4" aria-hidden="true" />
               </Button>
             </>
+          )}
+
+          {canOpenInNewTab && (
+            <Button
+              variant="ghost"
+              size="icon"
+              asChild
+              className="text-foreground/80 hover:text-foreground hover:bg-accent h-8 w-8 sm:h-9 sm:w-9"
+              title={isAr ? 'فتح في علامة تبويب جديدة' : 'Ouvrir dans un nouvel onglet'}
+              aria-label={isAr ? 'فتح في علامة تبويب جديدة' : 'Ouvrir dans un nouvel onglet'}
+            >
+              <a href={viewerUrl} target="_blank" rel="noopener noreferrer">
+                <ExternalLink className="w-4 h-4" aria-hidden="true" />
+              </a>
+            </Button>
           )}
 
           <Button
@@ -347,7 +383,7 @@ export function DocumentViewer({
 
       {/* Main Viewer Body */}
       <div className="relative flex-1 bg-muted/30 dark:bg-slate-950 overflow-auto flex items-center justify-center p-2 sm:p-4 select-none">
-        {isLoading && !hasError && (
+        {isLoading && !hasError && !needsLoginPrompt && (
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-background/85 z-20">
             <RefreshCw className="w-8 h-8 text-emerald-500 animate-spin" aria-hidden="true" />
             <p className="text-sm text-muted-foreground">
@@ -356,7 +392,26 @@ export function DocumentViewer({
           </div>
         )}
 
-        {hasError || !viewerUrl ? (
+        {needsLoginPrompt ? (
+          <div className="flex flex-col items-center justify-center text-center p-6 sm:p-8 max-w-md rounded-xl border border-border bg-card/80 shadow-sm">
+            <div className="flex h-12 w-12 items-center justify-center rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 mb-3">
+              <Lock className="w-6 h-6" aria-hidden="true" />
+            </div>
+            <h3 className="text-base font-semibold text-foreground mb-1">
+              {isAr ? 'تسجيل الدخول مطلوب للمعاينة' : 'Connexion requise pour consulter ce document'}
+            </h3>
+            <p className="text-sm text-muted-foreground mb-4">
+              {isAr
+                ? 'يرجى تسجيل الدخول بحسابك الطلابي لمعاينة هذا المورد الأكاديمي وتحميله.'
+                : 'Connectez-vous à votre compte GeoRecherche pour prévisualiser et télécharger cette ressource académique.'}
+            </p>
+            <Button asChild className="bg-emerald-600 hover:bg-emerald-700 text-white">
+              <Link href={loginHref}>
+                {isAr ? 'تسجيل الدخول' : 'Se connecter'}
+              </Link>
+            </Button>
+          </div>
+        ) : hasError || !viewerUrl ? (
           <div className="flex flex-col items-center justify-center text-center p-6 sm:p-8 max-w-md">
             <AlertCircle className="w-12 h-12 text-rose-500 mb-3" aria-hidden="true" />
             <h3 className="text-base font-semibold text-foreground mb-1">
@@ -367,7 +422,7 @@ export function DocumentViewer({
                 ? 'لا يمكن عرض هذا المستند مباشرة في المتصفح حالياً أو لا يتوفر رابط معاينة صالح.'
                 : 'Ce document ne peut pas être prévisualisé directement dans le navigateur ou aucun lien d’aperçu valide n’est configuré.'}
             </p>
-            {viewerUrl && isSafeViewerSource(viewerUrl) && (
+            {canOpenInNewTab && (
               <a
                 href={viewerUrl}
                 target="_blank"
@@ -422,8 +477,6 @@ export function DocumentViewer({
                 zoom !== 100 || rotation !== 0
                   ? `scale(${zoom / 100}) rotate(${rotation}deg)`
                   : undefined,
-              height: zoom > 100 ? `${zoom}%` : '100%',
-              width: zoom > 100 ? `${zoom}%` : '100%',
             }}
           >
             <iframe
@@ -435,11 +488,7 @@ export function DocumentViewer({
                 setIsLoading(false)
                 setHasError(true)
               }}
-              sandbox={
-                isTrustedGoogleEmbed
-                  ? 'allow-scripts allow-same-origin allow-popups'
-                  : 'allow-scripts allow-popups'
-              }
+              sandbox="allow-scripts allow-same-origin allow-popups allow-downloads"
             />
           </div>
         )}

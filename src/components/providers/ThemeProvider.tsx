@@ -3,6 +3,7 @@
 import * as React from 'react'
 
 type Theme = 'dark' | 'light' | 'system'
+type ResolvedTheme = 'dark' | 'light'
 
 type ThemeProviderProps = {
   children: React.ReactNode
@@ -12,11 +13,13 @@ type ThemeProviderProps = {
 
 type ThemeProviderState = {
   theme: Theme
+  resolvedTheme: ResolvedTheme
   setTheme: (theme: Theme) => void
 }
 
 const initialState: ThemeProviderState = {
-  theme: 'system',
+  theme: 'light',
+  resolvedTheme: 'light',
   setTheme: () => null,
 }
 
@@ -28,25 +31,33 @@ export function ThemeProvider({
   storageKey = 'georecherche-theme',
   ...props
 }: ThemeProviderProps) {
-  const [theme, setTheme] = React.useState<Theme>(defaultTheme)
+  const [theme, setThemeState] = React.useState<Theme>(defaultTheme)
+  const [resolvedTheme, setResolvedTheme] = React.useState<ResolvedTheme>(
+    defaultTheme === 'dark' ? 'dark' : 'light'
+  )
+  const [mounted, setMounted] = React.useState(false)
 
   React.useEffect(() => {
     try {
       const savedTheme = localStorage.getItem(storageKey) as Theme | null
-      if (savedTheme) {
-        setTheme(savedTheme)
+      if (savedTheme === 'dark' || savedTheme === 'light' || savedTheme === 'system') {
+        setThemeState(savedTheme)
       }
     } catch {
-      // Ignore
+      // Ignore storage access errors
+    } finally {
+      setMounted(true)
     }
   }, [storageKey])
 
   React.useEffect(() => {
+    if (!mounted) return
     const root = window.document.documentElement
 
-    const applyTheme = (resolved: 'light' | 'dark') => {
+    const applyTheme = (resolved: ResolvedTheme) => {
       root.classList.remove('light', 'dark')
       root.classList.add(resolved)
+      setResolvedTheme(resolved)
     }
 
     if (theme === 'system') {
@@ -66,21 +77,22 @@ export function ThemeProvider({
     }
 
     applyTheme(theme)
-  }, [theme])
+  }, [theme, mounted])
 
   const value = React.useMemo(
     () => ({
       theme,
+      resolvedTheme,
       setTheme: (newTheme: Theme) => {
         try {
           localStorage.setItem(storageKey, newTheme)
         } catch {
-          // Ignore
+          // Ignore storage access errors
         }
-        setTheme(newTheme)
+        setThemeState(newTheme)
       },
     }),
-    [theme, storageKey]
+    [theme, resolvedTheme, storageKey]
   )
 
   return (

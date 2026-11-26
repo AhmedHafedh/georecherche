@@ -19,6 +19,7 @@ import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { DocumentCard } from '@/components/documents/DocumentCard'
+import { useFavorites } from '@/hooks/useFavorites'
 import { resolveCanonicalCategorySlug } from '@/lib/categories'
 import type { Category, Document } from '@/types/database'
 
@@ -48,6 +49,7 @@ export function CategoryCatalogView({
   const isAr = locale === 'ar'
   const prefix = isAr ? '/ar' : ''
   const canonicalSlug = resolveCanonicalCategorySlug(slug)
+  const { isFavorite } = useFavorites()
 
   const [category, setCategory] = React.useState<Category | null>(null)
   const [categoryNotFound, setCategoryNotFound] = React.useState(false)
@@ -97,10 +99,9 @@ export function CategoryCatalogView({
 
         if (!catRes.ok || !catJson.success) {
           setError(
-            catJson.error ||
-              (isAr
-                ? 'تعذر تحميل بيانات التصنيف من قاعدة البيانات'
-                : 'Impossible de charger cette catégorie depuis la base de données')
+            isAr
+              ? 'تعذر تحميل بيانات التصنيف من قاعدة البيانات'
+              : 'Impossible de charger cette catégorie depuis la base de données'
           )
           return
         }
@@ -112,10 +113,9 @@ export function CategoryCatalogView({
 
         if (!docsRes.ok || !docsJson.success) {
           setError(
-            docsJson.error ||
-              (isAr
-                ? 'تعذر تحميل الوثائق من قاعدة البيانات'
-                : 'Impossible de charger les documents depuis la base de données')
+            isAr
+              ? 'تعذر تحميل الوثائق من قاعدة البيانات'
+              : 'Impossible de charger les documents depuis la base de données'
           )
           return
         }
@@ -261,7 +261,7 @@ export function CategoryCatalogView({
             </div>
 
             <div className="flex items-center gap-3">
-              <div className="flex items-center gap-1.5 rounded-xl border border-border px-3 py-1.5 text-xs bg-background">
+              <div className="flex items-center gap-1.5 rounded-xl border border-border px-3 py-1.5 text-xs bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100">
                 <ArrowUpDown className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
                 <select
                   aria-label={isAr ? 'الترتيب' : 'Trier par'}
@@ -270,11 +270,17 @@ export function CategoryCatalogView({
                     setSortBy(e.target.value as 'created_at' | 'download_count' | 'title')
                     setPage(1)
                   }}
-                  className="bg-transparent font-medium text-foreground outline-none cursor-pointer"
+                  className="bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 font-medium outline-none cursor-pointer"
                 >
-                  <option value="created_at">{isAr ? 'الأحدث' : 'Plus récents'}</option>
-                  <option value="download_count">{isAr ? 'الأكثر تحميلاً' : 'Plus téléchargés'}</option>
-                  <option value="title">{isAr ? 'أبجدياً' : 'Alphabétique (A-Z)'}</option>
+                  <option value="created_at" className="bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100">
+                    {isAr ? 'الأحدث' : 'Plus récents'}
+                  </option>
+                  <option value="download_count" className="bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100">
+                    {isAr ? 'الأكثر تحميلاً' : 'Plus téléchargés'}
+                  </option>
+                  <option value="title" className="bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100">
+                    {isAr ? 'أبجدياً' : 'Alphabétique (A-Z)'}
+                  </option>
                 </select>
               </div>
 
@@ -301,6 +307,7 @@ export function CategoryCatalogView({
                     locale={locale}
                     document={{
                       ...doc,
+                      is_favorited: Boolean(doc.is_favorited) || isFavorite(doc.id),
                       category_name: isAr
                         ? doc.category?.name_ar || doc.category?.name_fr || title
                         : doc.category?.name_fr || title,

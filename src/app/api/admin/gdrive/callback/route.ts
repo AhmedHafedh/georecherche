@@ -80,8 +80,8 @@ export async function GET(request: NextRequest) {
       return redirectAndClearState(appendQueryParam(origin, returnTo, 'gdrive_error', 'invalid_state'))
     }
 
-    // Prevent cross-user OAuth binding if session changed mid-flow
-    if (stateUserId && stateUserId !== ctx.user.id) {
+    // Strictly enforce stateUserId presence and match to prevent cross-user OAuth binding
+    if (!stateUserId || stateUserId !== ctx.user.id) {
       return redirectAndClearState(appendQueryParam(origin, returnTo, 'gdrive_error', 'user_mismatch'))
     }
 

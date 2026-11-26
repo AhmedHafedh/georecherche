@@ -3,8 +3,9 @@
 import * as React from 'react'
 import Link from 'next/link'
 import { usePathname, useRouter, useParams } from 'next/navigation'
-import { User, Heart, Download, BookOpen, LogOut } from 'lucide-react'
+import { User, Heart, Download, BookOpen, LogOut, Shield, Globe, Sun, Moon } from 'lucide-react'
 import { useAuth } from '@/hooks/useAuth'
+import { useTheme } from '@/components/providers/ThemeProvider'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 
@@ -19,14 +20,17 @@ export default function StudentLayout({
   children: React.ReactNode
 }) {
   const { user, profile, isLoading, isAuthenticated, signOut } = useAuth()
+  const { resolvedTheme, setTheme } = useTheme()
   const pathname = usePathname() || '/'
   const router = useRouter()
   const params = useParams()
   const locale = (params?.locale as string) || 'fr'
   const isAr = locale === 'ar'
   const prefix = isAr ? '/ar' : ''
+  const [isSigningOut, setIsSigningOut] = React.useState(false)
 
   const normalizedPathname = stripLocalePrefix(pathname)
+  const otherLocaleHref = isAr ? normalizedPathname : `/ar${normalizedPathname}`
 
   React.useEffect(() => {
     if (!isLoading && !isAuthenticated) {
@@ -35,9 +39,15 @@ export default function StudentLayout({
   }, [isLoading, isAuthenticated, router, prefix, pathname])
 
   const handleSignOut = async () => {
-    await signOut()
-    router.push(isAr ? '/ar' : '/')
-    router.refresh()
+    if (isSigningOut) return
+    setIsSigningOut(true)
+    try {
+      await signOut()
+      router.push(isAr ? '/ar' : '/')
+      router.refresh()
+    } finally {
+      setIsSigningOut(false)
+    }
   }
 
   if (isLoading) {
@@ -97,7 +107,54 @@ export default function StudentLayout({
             </div>
           </div>
 
-          <div className="flex items-center gap-1.5 shrink-0">
+          <div className="flex items-center gap-1 shrink-0">
+            <Button asChild variant="ghost" size="sm" className="h-8 px-2 text-xs">
+              <Link
+                href={otherLocaleHref}
+                aria-label={isAr ? 'التبديل إلى الفرنسية' : 'Passer en arabe'}
+              >
+                <Globe className="w-3.5 h-3.5 me-1" aria-hidden="true" />
+                <span>{isAr ? 'FR' : 'AR'}</span>
+              </Link>
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              onClick={() => setTheme(resolvedTheme === 'dark' ? 'light' : 'dark')}
+              aria-label={
+                resolvedTheme === 'dark'
+                  ? isAr
+                    ? 'التبديل إلى الوضع الفاتح'
+                    : 'Passer au thème clair'
+                  : isAr
+                  ? 'التبديل إلى الوضع الداكن'
+                  : 'Passer au thème sombre'
+              }
+              className="h-8 w-8"
+            >
+              {resolvedTheme === 'dark' ? (
+                <Sun className="w-4 h-4 text-amber-400" aria-hidden="true" />
+              ) : (
+                <Moon className="w-4 h-4" aria-hidden="true" />
+              )}
+            </Button>
+            {profile?.role === 'admin' && (
+              <Button
+                asChild
+                variant="outline"
+                size="icon"
+                className="h-8 w-8 text-amber-600 dark:text-amber-400"
+              >
+                <Link
+                  href={`${prefix}/dashboard`}
+                  aria-label={isAr ? 'لوحة التحكم الإدارية' : 'Tableau de bord administrateur'}
+                  title={isAr ? 'لوحة التحكم' : 'Administration'}
+                >
+                  <Shield className="w-3.5 h-3.5" aria-hidden="true" />
+                </Link>
+              </Button>
+            )}
             <Button asChild variant="outline" size="sm" className="h-8 px-2.5 text-xs">
               <Link href={isAr ? '/ar' : '/'}>
                 <BookOpen className="w-3.5 h-3.5 me-1" aria-hidden="true" />
@@ -109,6 +166,7 @@ export default function StudentLayout({
               variant="ghost"
               size="icon"
               onClick={handleSignOut}
+              disabled={isSigningOut}
               aria-label={isAr ? 'تسجيل الخروج' : 'Déconnexion'}
               className="h-8 w-8 text-rose-600 dark:text-rose-400 hover:bg-rose-500/10"
             >
@@ -195,7 +253,16 @@ export default function StudentLayout({
               )
             })}
 
-            <div className="pt-4 border-t border-border mt-4">
+            <div className="pt-4 border-t border-border mt-4 space-y-1">
+              {profile?.role === 'admin' && (
+                <Link
+                  href={`${prefix}/dashboard`}
+                  className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-amber-700 dark:text-amber-400 hover:bg-amber-500/10 transition"
+                >
+                  <Shield className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  <span>{isAr ? 'لوحة التحكم الإدارية' : 'Tableau de bord'}</span>
+                </Link>
+              )}
               <Link
                 href={isAr ? '/ar' : '/'}
                 className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-muted-foreground hover:text-foreground hover:bg-muted transition"
@@ -207,15 +274,54 @@ export default function StudentLayout({
           </nav>
         </div>
 
-        <div className="p-6 border-t border-border">
+        <div className="p-6 border-t border-border space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <Button asChild variant="outline" size="sm" className="flex-1 h-9 text-xs gap-1.5">
+              <Link href={otherLocaleHref}>
+                <Globe className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>{isAr ? 'Français' : 'العربية'}</span>
+              </Link>
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="icon"
+              onClick={() => setTheme(resolvedTheme === 'dark' ? 'light' : 'dark')}
+              aria-label={
+                resolvedTheme === 'dark'
+                  ? isAr
+                    ? 'التبديل إلى الوضع الفاتح'
+                    : 'Passer au thème clair'
+                  : isAr
+                  ? 'التبديل إلى الوضع الداكن'
+                  : 'Passer au thème sombre'
+              }
+              className="h-9 w-9 shrink-0"
+            >
+              {resolvedTheme === 'dark' ? (
+                <Sun className="w-4 h-4 text-amber-400" aria-hidden="true" />
+              ) : (
+                <Moon className="w-4 h-4" aria-hidden="true" />
+              )}
+            </Button>
+          </div>
           <Button
             type="button"
             variant="ghost"
             onClick={handleSignOut}
+            disabled={isSigningOut}
             className="w-full justify-start text-rose-600 dark:text-rose-400 hover:text-rose-700 dark:hover:text-rose-300 hover:bg-rose-500/10 gap-3 px-3"
           >
             <LogOut className="w-4 h-4" aria-hidden="true" />
-            <span>{isAr ? 'تسجيل الخروج' : 'Déconnexion'}</span>
+            <span>
+              {isSigningOut
+                ? isAr
+                  ? 'جاري تسجيل الخروج...'
+                  : 'Déconnexion...'
+                : isAr
+                ? 'تسجيل الخروج'
+                : 'Déconnexion'}
+            </span>
           </Button>
         </div>
       </aside>

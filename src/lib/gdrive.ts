@@ -1,5 +1,11 @@
-import { createClient, isSupabaseConfigured } from '@/lib/supabase/server'
+import {
+  createClient,
+  isSupabaseConfigured,
+  isSupabaseServiceRoleConfigured,
+} from '@/lib/supabase/server'
 import { MAX_FILE_SIZE } from '@/lib/constants'
+
+export { isSupabaseServiceRoleConfigured }
 
 export const GOOGLE_FOLDER_MIME_TYPE = 'application/vnd.google-apps.folder'
 
@@ -91,6 +97,7 @@ const ALLOWED_EXACT_MIME_TYPES = new Set([
   'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
   'image/jpeg',
   'image/png',
+  'image/webp',
   'application/zip',
 ])
 
@@ -119,16 +126,6 @@ export function resolveAppOrigin(requestOrigin?: string): string {
     return reqOrigin
   }
   return 'http://localhost:3000'
-}
-
-export function isSupabaseServiceRoleConfigured(): boolean {
-  const url = (process.env.NEXT_PUBLIC_SUPABASE_URL || '').trim()
-  const serviceKey = (process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim()
-  if (!url || !serviceKey) return false
-  if (url.includes('your-project.supabase.co') || serviceKey.includes('your-service-role-key')) {
-    return false
-  }
-  return /^https?:\/\/.+/.test(url) && serviceKey.length > 20
 }
 
 export function getGoogleDriveConfigStatus(requestOrigin?: string): GoogleDriveConfigStatus {

@@ -11,6 +11,7 @@ import {
   ScrollText,
   Megaphone,
   Trash2,
+  Flag,
   Globe,
   LogOut,
   ChevronRight,
@@ -19,6 +20,7 @@ import {
   X,
   Compass,
 } from 'lucide-react'
+import { toast } from 'sonner'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { ADMIN_DATA_CHANGED_EVENT } from '@/lib/admin-data'
@@ -34,6 +36,7 @@ interface SidebarCounts {
   totalUsers: number | null
   totalActiveAnnouncements: number | null
   trashCount: number | null
+  pendingReports: number | null
 }
 
 export function AdminSidebar({ locale }: AdminSidebarProps) {
@@ -41,12 +44,14 @@ export function AdminSidebar({ locale }: AdminSidebarProps) {
   const router = useRouter()
   const { user, profile, signOut } = useAuth()
   const [mobileOpen, setMobileOpen] = useState(false)
+  const [isLoggingOut, setIsLoggingOut] = useState(false)
   const [counts, setCounts] = useState<SidebarCounts>({
     totalDocuments: null,
     totalCategories: null,
     totalUsers: null,
     totalActiveAnnouncements: null,
     trashCount: null,
+    pendingReports: null,
   })
   const isRtl = locale === 'ar'
 
@@ -54,17 +59,37 @@ export function AdminSidebar({ locale }: AdminSidebarProps) {
 
   const fetchCounts = useCallback(async () => {
     try {
-      const res = await fetch('/api/admin/stats', { cache: 'no-store' })
-      if (!res.ok) return
-      const json = await res.json().catch(() => ({}))
-      if (!json?.success || !json.data) return
-      setCounts({
-        totalDocuments: Number(json.data.totalDocuments ?? 0),
-        totalCategories: Number(json.data.totalCategories ?? 0),
-        totalUsers: Number(json.data.totalUsers ?? 0),
-        totalActiveAnnouncements: Number(json.data.totalActiveAnnouncements ?? 0),
-        trashCount: Number(json.data.trashCount ?? 0),
-      })
+      const [statsRes, reportsRes] = await Promise.allSettled([
+        fetch('/api/admin/stats', { cache: 'no-store' }),
+        fetch('/api/reports?status=pending&limit=1', { cache: 'no-store' }),
+      ])
+
+      let nextPartial: Partial<SidebarCounts> = {}
+
+      if (statsRes.status === 'fulfilled' && statsRes.value.ok) {
+        const json = await statsRes.value.json().catch(() => ({}))
+        if (json?.success && json.data) {
+          nextPartial = {
+            ...nextPartial,
+            totalDocuments: Number(json.data.totalDocuments ?? 0),
+            totalCategories: Number(json.data.totalCategories ?? 0),
+            totalUsers: Number(json.data.totalUsers ?? 0),
+            totalActiveAnnouncements: Number(json.data.totalActiveAnnouncements ?? 0),
+            trashCount: Number(json.data.trashCount ?? 0),
+          }
+        }
+      }
+
+      if (reportsRes.status === 'fulfilled' && reportsRes.value.ok) {
+        const repJson = await reportsRes.value.json().catch(() => ({}))
+        if (repJson?.success) {
+          nextPartial.pendingReports = Number(repJson.pagination?.total ?? repJson.total ?? 0)
+        }
+      }
+
+      if (Object.keys(nextPartial).length > 0) {
+        setCounts((prev) => ({ ...prev, ...nextPartial }))
+      }
     } catch {
       // Leave badges empty rather than displaying fake numbers
     }
@@ -81,6 +106,17 @@ export function AdminSidebar({ locale }: AdminSidebarProps) {
     window.addEventListener(ADMIN_DATA_CHANGED_EVENT, onDataChanged)
     return () => window.removeEventListener(ADMIN_DATA_CHANGED_EVENT, onDataChanged)
   }, [fetchCounts])
+
+  useEffect(() => {
+    if (!mobileOpen) return
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setMobileOpen(false)
+      }
+    }
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [mobileOpen])
 
   const displayName =
     profile?.full_name ||
@@ -146,6 +182,17 @@ export function AdminSidebar({ locale }: AdminSidebarProps) {
           : null,
     },
     {
+      title: isRtl ? 'البلاغات' : 'Signalements',
+      path: '/reports',
+      href: `/${locale}/reports`,
+      icon: Flag,
+      badge:
+        counts.pendingReports !== null && counts.pendingReports > 0
+          ? counts.pendingReports.toString()
+          : null,
+      badgeColor: 'bg-amber-950 text-amber-300 border-amber-800',
+    },
+    {
       title: isRtl ? 'سلة المحذوفات' : 'Corbeille',
       path: '/trash',
       href: `/${locale}/trash`,
@@ -156,12 +203,26 @@ export function AdminSidebar({ locale }: AdminSidebarProps) {
   ]
 
   const handleLogout = async () => {
+    if (isLoggingOut) return
+    setIsLoggingOut(true)
     try {
-      await signOut()
-    } finally {
+      const result = await signOut()
+      if (result && !result.success) {
+        toast.error(
+          result.error ||
+            (isRtl ? 'تعذر تسجيل الخروج. يرجى المحاولة مجدداً.' : 'Impossible de se déconnecter.')
+        )
+        return
+      }
       setMobileOpen(false)
       router.push(isRtl ? '/ar' : '/')
       router.refresh()
+    } catch {
+      toast.error(
+        isRtl ? 'حدث خطأ أثناء تسجيل الخروج.' : 'Erreur réseau lors de la déconnexion.'
+      )
+    } finally {
+      setIsLoggingOut(false)
     }
   }
 
@@ -295,7 +356,8 @@ export function AdminSidebar({ locale }: AdminSidebarProps) {
           <button
             type="button"
             onClick={handleLogout}
-            className="p-2 rounded-md text-slate-300 hover:text-red-400 hover:bg-slate-900 transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            disabled={isLoggingOut}
+            className="p-2 rounded-md text-slate-300 hover:text-red-400 hover:bg-slate-900 transition-colors shrink-0 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             title={isRtl ? 'تسجيل الخروج' : 'Se déconnecter'}
             aria-label={isRtl ? 'تسجيل الخروج' : 'Se déconnecter'}
           >

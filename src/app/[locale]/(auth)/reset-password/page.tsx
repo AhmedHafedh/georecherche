@@ -67,6 +67,9 @@ export default function ResetPasswordPage() {
   const router = useRouter()
   const locale = (params?.locale as string) === 'ar' ? 'ar' : 'fr'
   const isAr = locale === 'ar'
+  const prefix = isAr ? '/ar' : ''
+  const homeHref = prefix || '/'
+  const currentYear = new Date().getFullYear()
 
   const [showPassword, setShowPassword] = React.useState(false)
   const [showConfirm, setShowConfirm] = React.useState(false)
@@ -135,7 +138,7 @@ export default function ResetPasswordPage() {
       )
 
       setTimeout(() => {
-        router.push(`/${locale}/login`)
+        router.push(`${prefix}/login`)
       }, 2000)
     } catch {
       toast.error(
@@ -155,7 +158,7 @@ export default function ResetPasswordPage() {
         <div className="absolute -bottom-32 -end-32 h-96 w-96 rounded-full bg-geo-600/25 blur-3xl" />
 
         <div className="relative z-10 flex items-center justify-between">
-          <Link href={`/${locale}`} className="flex items-center gap-3">
+          <Link href={homeHref} className="flex items-center gap-3">
             <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-mineral-700 to-geo-700 text-white shadow-lg">
               <Compass className="h-6 w-6 text-emerald-300" />
             </div>
@@ -189,8 +192,8 @@ export default function ResetPasswordPage() {
         </div>
 
         <div className="relative z-10 flex items-center justify-between text-xs text-slate-400 border-t border-white/10 pt-6">
-          <span>© 2025 GeoRecherche</span>
-          <span>Université de Nouakchott</span>
+          <span>© {currentYear} GeoRecherche</span>
+          <span>{isAr ? 'جامعة نواكشوط' : 'Université de Nouakchott'}</span>
         </div>
       </div>
 
@@ -198,7 +201,7 @@ export default function ResetPasswordPage() {
       <div className="flex flex-col justify-between p-6 sm:p-12 lg:p-16 bg-background">
         <div className="flex items-center justify-between mb-8">
           <Link
-            href={`/${locale}/login`}
+            href={`${prefix}/login`}
             className="inline-flex items-center gap-2 text-xs font-semibold text-muted-foreground hover:text-foreground transition-colors"
           >
             {isAr ? (
@@ -215,7 +218,7 @@ export default function ResetPasswordPage() {
           </Link>
 
           <Link
-            href={isAr ? '/fr/reset-password' : '/ar/reset-password'}
+            href={isAr ? '/reset-password' : '/ar/reset-password'}
             className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground hover:text-geo-600 transition-colors"
           >
             <Globe className="h-3.5 w-3.5" />
@@ -259,7 +262,7 @@ export default function ResetPasswordPage() {
                 </p>
               </div>
               <Button asChild variant="geo" className="w-full h-11 rounded-xl">
-                <Link href={`/${locale}/login`}>
+                <Link href={`${prefix}/login`}>
                   {isAr ? 'تسجيل الدخول الآن' : 'Se connecter maintenant'}
                 </Link>
               </Button>
@@ -281,7 +284,7 @@ export default function ResetPasswordPage() {
                 </p>
               </div>
               <Button asChild variant="geo" className="w-full h-11 rounded-xl">
-                <Link href={`/${locale}/forgot-password`}>
+                <Link href={`${prefix}/forgot-password`}>
                   {isAr ? 'طلب رابط جديد' : 'Demander un nouveau lien'}
                 </Link>
               </Button>
@@ -397,7 +400,9 @@ export default function ResetPasswordPage() {
         </div>
 
         <div className="text-center text-[11px] text-muted-foreground/70 mt-8">
-          Plateforme académique GeoRecherche • Université de Nouakchott (Mauritanie)
+          {isAr
+            ? 'منصة GeoRecherche الأكاديمية • جامعة نواكشوط (موريتانيا)'
+            : 'Plateforme académique GeoRecherche • Université de Nouakchott (Mauritanie)'}
         </div>
       </div>
     </div>

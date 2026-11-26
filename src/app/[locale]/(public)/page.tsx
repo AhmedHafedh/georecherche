@@ -2,7 +2,7 @@
 
 import * as React from 'react'
 import Link from 'next/link'
-import { useParams } from 'next/navigation'
+import { useParams, useRouter } from 'next/navigation'
 import {
   BookOpen,
   Compass,
@@ -37,7 +37,10 @@ import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { SearchBar } from '@/components/search/SearchBar'
 import { DocumentCard } from '@/components/documents/DocumentCard'
+import { AnnouncementBanner } from '@/components/public/AnnouncementBanner'
 import { useCategories } from '@/hooks/useCategories'
+import { useFavorites } from '@/hooks/useFavorites'
+import { toast } from 'sonner'
 import {
   FORMATION_CATEGORY_SLUGS,
   getCategoryGradient,
@@ -129,6 +132,7 @@ function renderCategoryIcon(iconName: string | null | undefined) {
 
 export default function HomePage() {
   const params = useParams()
+  const router = useRouter()
   const locale = (params?.locale as string) || 'fr'
   const isAr = locale === 'ar'
   const prefix = isAr ? '/ar' : ''
@@ -139,6 +143,7 @@ export default function HomePage() {
     error: categoriesError,
     refetch: refetchCategories,
   } = useCategories()
+  const { isFavorite } = useFavorites()
 
   const [stats, setStats] = React.useState<PublicPlatformStats | null>(null)
   const [statsLoading, setStatsLoading] = React.useState(true)
@@ -149,12 +154,30 @@ export default function HomePage() {
   const [announcements, setAnnouncements] = React.useState<Announcement[]>([])
   const [contentLoading, setContentLoading] = React.useState(true)
   const [contentError, setContentError] = React.useState<string | null>(null)
+  const [popularError, setPopularError] = React.useState<string | null>(null)
+
+  React.useEffect(() => {
+    if (typeof window === 'undefined') return
+    const sp = new URLSearchParams(window.location.search)
+    if (sp.get('error') === 'unauthorized') {
+      toast.error(
+        isAr
+          ? 'غير مصرح لك بالوصول إلى لوحة الإدارة.'
+          : "Accès non autorisé : vous n'avez pas les permissions requises pour cette section."
+      )
+      sp.delete('error')
+      const remaining = sp.toString()
+      const cleanUrl = `${window.location.pathname}${remaining ? `?${remaining}` : ''}`
+      router.replace(cleanUrl, { scroll: false })
+    }
+  }, [isAr, router])
 
   const loadLiveHomeData = React.useCallback(async (signal?: AbortSignal) => {
     setStatsLoading(true)
     setContentLoading(true)
     setStatsError(null)
     setContentError(null)
+    setPopularError(null)
 
     try {
       const [statsRes, recRes, popRes, annRes] = await Promise.all([
@@ -177,7 +200,11 @@ export default function HomePage() {
         if (statsJson?.success && statsJson.data) {
           setStats(statsJson.data as PublicPlatformStats)
         } else {
-          setStatsError(statsJson?.error || 'Statistiques indisponibles')
+          setStatsError(
+            isAr
+              ? 'تعذر تحميل الإحصائيات حالياً'
+              : 'Impossible de charger les statistiques pour le moment'
+          )
         }
       } else {
         setStatsError(
@@ -191,6 +218,12 @@ export default function HomePage() {
         const recJson = await recRes.json().catch(() => ({}))
         if (recJson?.success && Array.isArray(recJson.data)) {
           setRecentDocuments(recJson.data as Document[])
+        } else {
+          setContentError(
+            isAr
+              ? 'تعذر تحميل الوثائق الحديثة'
+              : 'Impossible de charger les ressources récentes'
+          )
         }
       } else {
         setContentError(
@@ -202,7 +235,19 @@ export default function HomePage() {
         const popJson = await popRes.json().catch(() => ({}))
         if (popJson?.success && Array.isArray(popJson.data)) {
           setPopularDocuments(popJson.data as Document[])
+        } else {
+          setPopularError(
+            isAr
+              ? 'تعذر تحميل المستندات الأكثر تحميلاً'
+              : 'Impossible de charger les documents les plus populaires'
+          )
         }
+      } else {
+        setPopularError(
+          isAr
+            ? 'تعذر تحميل المستندات الأكثر تحميلاً'
+            : 'Impossible de charger les documents les plus populaires'
+        )
       }
 
       if (annRes?.ok) {
@@ -217,6 +262,9 @@ export default function HomePage() {
         isAr ? 'خطأ في الاتصال بقاعدة البيانات' : 'Erreur de connexion à la base de données'
       )
       setContentError(
+        isAr ? 'خطأ في الاتصال بالخادم' : 'Erreur de connexion au serveur'
+      )
+      setPopularError(
         isAr ? 'خطأ في الاتصال بالخادم' : 'Erreur de connexion au serveur'
       )
     } finally {
@@ -300,7 +348,11 @@ export default function HomePage() {
   }
 
   return (
-    <div className="flex flex-col space-y-20 pb-20 overflow-x-clip">
+    <div className="flex flex-col pb-20 overflow-x-clip">
+      {/* 0. ACTIVE ANNOUNCEMENT BANNERS */}
+      <AnnouncementBanner locale={locale} />
+
+      <div className="flex flex-col space-y-20">
       {/* 1. HERO SECTION */}
       <section className="relative min-h-[580px] sm:min-h-[640px] w-full flex items-center justify-center bg-gradient-to-b from-geo-950 via-slate-900 to-background pt-14 sm:pt-16 pb-20 px-4 sm:px-6 lg:px-8">
         <div className="absolute inset-0 opacity-20 bg-[radial-gradient(#0284c7_1px,transparent_1px)] [background-size:28px_28px] pointer-events-none" />
@@ -463,7 +515,11 @@ export default function HomePage() {
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-red-500/40 bg-red-500/10 p-5 text-sm text-red-600 dark:text-red-300">
             <div className="flex items-center gap-2">
               <AlertCircle className="h-5 w-5 shrink-0" aria-hidden="true" />
-              <span>{categoriesError}</span>
+              <span>
+                {isAr
+                  ? 'تعذر تحميل التصنيفات حالياً. يرجى إعادة المحاولة.'
+                  : 'Impossible de charger les catégories pour le moment.'}
+              </span>
             </div>
             <Button type="button" size="sm" variant="outline" onClick={() => refetchCategories()}>
               {isAr ? 'إعادة المحاولة' : 'Réessayer'}
@@ -553,7 +609,7 @@ export default function HomePage() {
 
           <Button asChild variant="outline" size="sm" className="rounded-xl border-border">
             <Link
-              href={`${prefix}/recherche?sort=date`}
+              href={`${prefix}/recherche?sort=recent`}
               className="inline-flex items-center gap-1.5 whitespace-nowrap"
             >
               <span>{isAr ? 'مشاهدة الكل' : 'Voir tout'}</span>
@@ -568,8 +624,11 @@ export default function HomePage() {
             <span>{isAr ? 'جاري التحميل...' : 'Chargement des ressources...'}</span>
           </div>
         ) : contentError ? (
-          <div className="rounded-2xl border border-red-500/30 bg-red-500/10 p-6 text-center text-xs text-red-600 dark:text-red-300">
-            {contentError}
+          <div className="rounded-2xl border border-red-500/30 bg-red-500/10 p-6 flex flex-wrap items-center justify-between gap-3 text-xs text-red-600 dark:text-red-300">
+            <span>{contentError}</span>
+            <Button type="button" size="sm" variant="outline" onClick={() => loadLiveHomeData()}>
+              {isAr ? 'إعادة المحاولة' : 'Réessayer'}
+            </Button>
           </div>
         ) : recentDocuments.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-border p-10 text-center text-sm text-muted-foreground">
@@ -585,6 +644,7 @@ export default function HomePage() {
                 locale={locale}
                 document={{
                   ...doc,
+                  is_favorited: Boolean(doc.is_favorited) || isFavorite(doc.id),
                   category_name: isAr
                     ? doc.category?.name_ar || doc.category?.name_fr
                     : doc.category?.name_fr,
@@ -625,6 +685,13 @@ export default function HomePage() {
               <RefreshCw className="h-5 w-5 animate-spin text-geo-600" aria-hidden="true" />
               <span>{isAr ? 'جاري التحميل...' : 'Chargement...'}</span>
             </div>
+          ) : popularError ? (
+            <div className="rounded-2xl border border-red-500/30 bg-red-500/10 p-6 flex flex-wrap items-center justify-between gap-3 text-xs text-red-600 dark:text-red-300">
+              <span>{popularError}</span>
+              <Button type="button" size="sm" variant="outline" onClick={() => loadLiveHomeData()}>
+                {isAr ? 'إعادة المحاولة' : 'Réessayer'}
+              </Button>
+            </div>
           ) : popularDocuments.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-border p-10 text-center text-sm text-muted-foreground">
               {isAr
@@ -639,6 +706,7 @@ export default function HomePage() {
                   locale={locale}
                   document={{
                     ...doc,
+                    is_favorited: Boolean(doc.is_favorited) || isFavorite(doc.id),
                     category_name: isAr
                       ? doc.category?.name_ar || doc.category?.name_fr
                       : doc.category?.name_fr,
@@ -911,6 +979,7 @@ export default function HomePage() {
           </div>
         </div>
       </section>
+      </div>
     </div>
   )
 }

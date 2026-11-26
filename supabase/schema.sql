@@ -822,3 +822,144 @@ VALUES
   ('24ee8de2-7d79-5a83-ac93-18e0734560f6', 'fc7d97f3-dd08-5438-98e5-2451f71a77f3', 'm2-s2', 'Master 2 Semestre 2', 'ماستر 2 الفصل 2', 4, true)
 ON CONFLICT (program_id, slug) DO NOTHING;
 
+
+-- ============================================================
+-- 21. SUPABASE STORAGE BUCKET & RLS POLICIES (documents)
+-- ============================================================
+INSERT INTO storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+VALUES (
+  'documents',
+  'documents',
+  false,
+  52428800,
+  ARRAY[
+    'application/pdf',
+    'application/vnd.ms-powerpoint',
+    'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+    'application/msword',
+    'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    'application/vnd.ms-excel',
+    'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    'image/jpeg',
+    'image/png',
+    'image/webp',
+    'application/zip',
+    'application/x-zip-compressed'
+  ]
+)
+ON CONFLICT (id) DO UPDATE SET
+  public = EXCLUDED.public,
+  file_size_limit = EXCLUDED.file_size_limit,
+  allowed_mime_types = EXCLUDED.allowed_mime_types;
+
+CREATE OR REPLACE FUNCTION public.is_active_user()
+RETURNS BOOLEAN
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = public
+AS $$
+  SELECT EXISTS (
+    SELECT 1 FROM public.profiles
+    WHERE id = auth.uid() AND is_active = true
+  );
+$$;
+
+DROP POLICY IF EXISTS "Authenticated active users can read documents files" ON storage.objects;
+CREATE POLICY "Authenticated active users can read documents files"
+  ON storage.objects FOR SELECT
+  TO authenticated
+  USING (
+    bucket_id = 'documents'
+    AND (public.is_admin() OR public.is_active_user())
+  );
+
+DROP POLICY IF EXISTS "Admins can upload documents files" ON storage.objects;
+CREATE POLICY "Admins can upload documents files"
+  ON storage.objects FOR INSERT
+  TO authenticated
+  WITH CHECK (
+    bucket_id = 'documents'
+    AND public.is_admin()
+  );
+
+DROP POLICY IF EXISTS "Admins can update documents files" ON storage.objects;
+CREATE POLICY "Admins can update documents files"
+  ON storage.objects FOR UPDATE
+  TO authenticated
+  USING (
+    bucket_id = 'documents'
+    AND public.is_admin()
+  )
+  WITH CHECK (
+    bucket_id = 'documents'
+    AND public.is_admin()
+  );
+
+DROP POLICY IF EXISTS "Admins can delete documents files" ON storage.objects;
+CREATE POLICY "Admins can delete documents files"
+  ON storage.objects FOR DELETE
+  TO authenticated
+  USING (
+    bucket_id = 'documents'
+    AND public.is_admin()
+  );
+
+-- Safe RPC for persisting contact messages into activity_logs even without service_role key
+CREATE OR REPLACE FUNCTION public.submit_contact_message(
+  p_name TEXT,
+  p_email TEXT,
+  p_subject TEXT,
+  p_message TEXT,
+  p_ip TEXT DEFAULT NULL,
+  p_user_agent TEXT DEFAULT NULL
+)
+RETURNS UUID
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_id UUID;
+BEGIN
+  IF p_name IS NULL OR char_length(trim(p_name)) < 2 OR char_length(p_name) > 120 THEN
+    RAISE EXCEPTION 'Invalid contact name';
+  END IF;
+  IF p_email IS NULL OR char_length(trim(p_email)) < 5 OR char_length(p_email) > 254 THEN
+    RAISE EXCEPTION 'Invalid contact email';
+  END IF;
+  IF p_subject IS NULL OR char_length(trim(p_subject)) < 2 OR char_length(p_subject) > 200 THEN
+    RAISE EXCEPTION 'Invalid contact subject';
+  END IF;
+  IF p_message IS NULL OR char_length(trim(p_message)) < 10 OR char_length(p_message) > 5000 THEN
+    RAISE EXCEPTION 'Invalid contact message';
+  END IF;
+
+  INSERT INTO public.activity_logs (
+    user_id,
+    action,
+    resource_type,
+    metadata,
+    ip_address,
+    user_agent
+  )
+  VALUES (
+    auth.uid(),
+    'contact_message',
+    'contact',
+    jsonb_build_object(
+      'name', trim(p_name),
+      'email', trim(p_email),
+      'subject', trim(p_subject),
+      'message', trim(p_message)
+    ),
+    left(coalesce(p_ip, ''), 64),
+    left(coalesce(p_user_agent, ''), 255)
+  )
+  RETURNING id INTO v_id;
+
+  RETURN v_id;
+END;
+$$;
+
+GRANT EXECUTE ON FUNCTION public.submit_contact_message(TEXT, TEXT, TEXT, TEXT, TEXT, TEXT) TO anon, authenticated;

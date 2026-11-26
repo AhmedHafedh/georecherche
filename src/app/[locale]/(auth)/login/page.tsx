@@ -17,6 +17,7 @@ import {
   CheckCircle2,
   Sparkles,
   Globe,
+  AlertCircle,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -38,8 +39,34 @@ function LoginFormContent() {
 
   const locale = (params?.locale as string) || 'fr'
   const isAr = locale === 'ar'
-  const defaultHome = isAr ? '/ar' : '/'
+  const prefix = isAr ? '/ar' : ''
+  const defaultHome = prefix || '/'
   const redirectTo = sanitizeRedirectPath(searchParams?.get('redirect'), defaultHome)
+  const urlErrorCode = searchParams?.get('error')
+  const currentYear = new Date().getFullYear()
+
+  const urlErrorMessage = React.useMemo(() => {
+    switch (urlErrorCode) {
+      case 'account_inactive':
+        return isAr
+          ? 'حسابك معلق حالياً. يرجى التواصل مع إدارة المنصة للمساعدة.'
+          : 'Votre compte est actuellement suspendu. Veuillez contacter l’administration.'
+      case 'auth_callback_failed':
+        return isAr
+          ? 'فشل التحقق من جلسة المصادقة. يرجى إعادة المحاولة.'
+          : 'La validation de votre connexion a échoué. Veuillez réessayer.'
+      case 'auth_unavailable':
+        return isAr
+          ? 'خدمة المصادقة غير متاحة مؤقتاً. يرجى المحاولة لاحقاً.'
+          : 'Le service d’authentification est temporairement indisponible.'
+      case 'missing_code':
+        return isAr
+          ? 'رابط المصادقة غير مكتمل أو منتهي الصلاحية. يرجى إعادة المحاولة.'
+          : 'Lien d’authentification incomplet ou expiré. Veuillez réessayer.'
+      default:
+        return null
+    }
+  }, [urlErrorCode, isAr])
 
   const [showPassword, setShowPassword] = React.useState(false)
   const [isLoading, setIsLoading] = React.useState(false)
@@ -116,12 +143,12 @@ function LoginFormContent() {
       }
 
       const supabase = createClient()
-      const { error } = await supabase.auth.signInWithPassword({
+      const { data: authData, error } = await supabase.auth.signInWithPassword({
         email: data.email,
         password: data.password,
       })
 
-      if (error) {
+      if (error || !authData.user) {
         toast.error(
           isAr
             ? 'فشل تسجيل الدخول : البريد الإلكتروني أو كلمة المرور غير صحيحة'
@@ -130,10 +157,32 @@ function LoginFormContent() {
         return
       }
 
+      const { data: userProfile } = await supabase
+        .from('profiles')
+        .select('role, is_active')
+        .eq('id', authData.user.id)
+        .maybeSingle()
+
+      if (userProfile && userProfile.is_active === false) {
+        await supabase.auth.signOut()
+        toast.error(
+          isAr
+            ? 'حسابك معلق حالياً. يرجى التواصل مع الإدارة.'
+            : 'Votre compte est actuellement suspendu. Veuillez contacter l’administration.'
+        )
+        return
+      }
+
+      await refreshAuth()
       toast.success(
         isAr ? 'تم تسجيل الدخول بنجاح ! مرحباً بك' : 'Connexion réussie ! Bienvenue'
       )
-      router.push(redirectTo)
+      const hasExplicitRedirect = Boolean(searchParams?.get('redirect'))
+      const target =
+        !hasExplicitRedirect && userProfile?.role === 'admin'
+          ? `${prefix}/dashboard`
+          : redirectTo
+      router.push(target)
       router.refresh()
     } catch {
       toast.error(
@@ -147,10 +196,19 @@ function LoginFormContent() {
   }
 
   const handleGoogleLogin = async () => {
+    if (!isSupabaseConfiguredClient()) {
+      toast.error(
+        isAr
+          ? 'تسجيل الدخول عبر Google غير متاح في الوضع المحلي.'
+          : 'La connexion via Google n’est pas disponible actuellement.'
+      )
+      return
+    }
+
     setIsGoogleLoading(true)
     try {
       const supabase = createClient()
-      const callbackUrl = `${window.location.origin}/auth/callback?next=${encodeURIComponent(
+      const callbackUrl = `${window.location.origin}/${locale}/auth/callback?next=${encodeURIComponent(
         redirectTo
       )}`
       const { error } = await supabase.auth.signInWithOAuth({
@@ -214,7 +272,11 @@ function LoginFormContent() {
           <div className="space-y-3 pt-2">
             <div className="flex items-center gap-3 text-sm text-slate-200">
               <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0" aria-hidden="true" />
-              <span>{isAr ? 'أكثر من 188 وثيقة ومذكرة معتمدة' : 'Plus de 188 thèses, mémoires et fascicules'}</span>
+              <span>
+                {isAr
+                  ? 'مئات الوثائق والمذكرات والمراجع العلمية المعتمدة'
+                  : 'Des centaines de thèses, mémoires et fascicules universitaires'}
+              </span>
             </div>
             <div className="flex items-center gap-3 text-sm text-slate-200">
               <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0" aria-hidden="true" />
@@ -228,7 +290,7 @@ function LoginFormContent() {
         </div>
 
         <div className="relative z-10 flex items-center justify-between text-xs text-slate-400 border-t border-white/10 pt-6">
-          <span>© 2025 GeoRecherche</span>
+          <span>© {currentYear} GeoRecherche</span>
           <span>
             {isAr ? 'كلية العلوم والتقنيات (FST)' : 'Faculté des Sciences et Techniques (FST)'}
           </span>
@@ -275,6 +337,16 @@ function LoginFormContent() {
                 : 'Accédez à votre espace documentaire et téléchargez vos ressources.'}
             </p>
           </div>
+
+          {urlErrorMessage && (
+            <div
+              role="alert"
+              className="flex items-start gap-2.5 rounded-xl border border-destructive/40 bg-destructive/10 p-3.5 text-xs font-medium text-destructive"
+            >
+              <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" aria-hidden="true" />
+              <span>{urlErrorMessage}</span>
+            </div>
+          )}
 
           <Button
             type="button"

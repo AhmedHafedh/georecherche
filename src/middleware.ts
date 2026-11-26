@@ -1,7 +1,11 @@
 import createMiddleware from 'next-intl/middleware'
 import { createServerClient } from '@supabase/ssr'
 import { NextRequest, NextResponse } from 'next/server'
-import { LOCAL_AUTH_COOKIE_NAME, verifyLocalSessionToken } from '@/lib/local-auth'
+import {
+  LOCAL_AUTH_COOKIE_NAME,
+  isLocalAuthAllowed,
+  verifyLocalSessionToken,
+} from '@/lib/local-auth'
 
 const LOCALES = ['fr', 'ar'] as const
 const DEFAULT_LOCALE = 'fr'
@@ -14,6 +18,7 @@ const ADMIN_ROUTE_PREFIXES = [
   '/announcements',
   '/logs',
   '/trash',
+  '/reports',
 ] as const
 
 const STUDENT_ROUTE_PREFIXES = [
@@ -28,22 +33,39 @@ const intlMiddleware = createMiddleware({
   localePrefix: 'as-needed',
 })
 
+function isPlaceholderEdge(value: string): boolean {
+  const normalized = value.trim().toLowerCase()
+  if (!normalized) return true
+  return (
+    normalized.includes('your-project.supabase.co') ||
+    normalized.includes('your_project') ||
+    normalized.includes('your-anon-key') ||
+    normalized.includes('your_anon_key') ||
+    normalized.includes('placeholder') ||
+    normalized.startsWith('<')
+  )
+}
+
 function isSupabaseConfiguredEdge(): boolean {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL || ''
   const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || ''
   if (!url || !anonKey) return false
-  if (url.includes('your-project.supabase.co') || anonKey.includes('your-anon-key')) return false
+  if (isPlaceholderEdge(url) || isPlaceholderEdge(anonKey)) return false
   return /^https?:\/\/.+/.test(url) && anonKey.length > 20
 }
 
-function extractLocaleAndPath(pathname: string): { locale: 'fr' | 'ar'; normalizedPath: string } {
+function extractLocaleAndPath(pathname: string): {
+  locale: 'fr' | 'ar'
+  localePrefix: '' | '/ar'
+  normalizedPath: string
+} {
   if (pathname === '/ar' || pathname.startsWith('/ar/')) {
-    return { locale: 'ar', normalizedPath: pathname.slice(3) || '/' }
+    return { locale: 'ar', localePrefix: '/ar', normalizedPath: pathname.slice(3) || '/' }
   }
   if (pathname === '/fr' || pathname.startsWith('/fr/')) {
-    return { locale: 'fr', normalizedPath: pathname.slice(3) || '/' }
+    return { locale: 'fr', localePrefix: '', normalizedPath: pathname.slice(3) || '/' }
   }
-  return { locale: 'fr', normalizedPath: pathname || '/' }
+  return { locale: 'fr', localePrefix: '', normalizedPath: pathname || '/' }
 }
 
 function matchesRoutePrefix(normalizedPath: string, prefixes: readonly string[]): boolean {
@@ -57,6 +79,10 @@ function buildRedirectResponse(targetUrl: URL, sourceResponse: NextResponse): Ne
   sourceResponse.cookies.getAll().forEach((cookie) => {
     redirectRes.cookies.set(cookie)
   })
+  const cacheControl = sourceResponse.headers.get('cache-control')
+  if (cacheControl) {
+    redirectRes.headers.set('cache-control', cacheControl)
+  }
   return redirectRes
 }
 
@@ -73,29 +99,35 @@ export async function middleware(request: NextRequest) {
   }
 
   const response = intlMiddleware(request)
-  const { locale, normalizedPath } = extractLocaleAndPath(pathname)
+  const { localePrefix, normalizedPath } = extractLocaleAndPath(pathname)
 
   const isAdminRoute = matchesRoutePrefix(normalizedPath, ADMIN_ROUTE_PREFIXES)
   const isStudentRoute = matchesRoutePrefix(normalizedPath, STUDENT_ROUTE_PREFIXES)
   const isProtectedRoute = isAdminRoute || isStudentRoute
 
-  // Local dev authentication fallback when Supabase is not configured
+  // Local dev authentication fallback ONLY when Supabase is not configured AND not in production
   if (!isSupabaseConfiguredEdge()) {
     if (!isProtectedRoute) {
       return response
+    }
+
+    if (!isLocalAuthAllowed()) {
+      const loginUrl = new URL(`${localePrefix}/login`, request.url)
+      loginUrl.searchParams.set('error', 'auth_unavailable')
+      return buildRedirectResponse(loginUrl, response)
     }
 
     const localToken = request.cookies.get(LOCAL_AUTH_COOKIE_NAME)?.value
     const localProfile = await verifyLocalSessionToken(localToken)
 
     if (!localProfile || localProfile.is_active !== true) {
-      const loginUrl = new URL(`/${locale}/login`, request.url)
+      const loginUrl = new URL(`${localePrefix}/login`, request.url)
       loginUrl.searchParams.set('redirect', pathname)
       return buildRedirectResponse(loginUrl, response)
     }
 
     if (isAdminRoute && localProfile.role !== 'admin') {
-      const unauthorizedUrl = new URL(`/${locale}`, request.url)
+      const unauthorizedUrl = new URL(localePrefix || '/', request.url)
       unauthorizedUrl.searchParams.set('error', 'unauthorized')
       return buildRedirectResponse(unauthorizedUrl, response)
     }
@@ -118,13 +150,18 @@ export async function middleware(request: NextRequest) {
         getAll() {
           return request.cookies.getAll()
         },
-        setAll(cookiesToSet) {
+        setAll(cookiesToSet, headers) {
           cookiesToSet.forEach(({ name, value }) => {
             request.cookies.set(name, value)
           })
           cookiesToSet.forEach(({ name, value, options }) => {
             response.cookies.set(name, value, options)
           })
+          if (headers) {
+            Object.entries(headers).forEach(([key, value]) => {
+              response.headers.set(key, value)
+            })
+          }
         },
       },
     }
@@ -141,7 +178,7 @@ export async function middleware(request: NextRequest) {
   }
 
   if (authError || !user) {
-    const loginUrl = new URL(`/${locale}/login`, request.url)
+    const loginUrl = new URL(`${localePrefix}/login`, request.url)
     loginUrl.searchParams.set('redirect', pathname)
     return buildRedirectResponse(loginUrl, response)
   }
@@ -154,13 +191,13 @@ export async function middleware(request: NextRequest) {
     .single()
 
   if (profileError || !profile || profile.is_active !== true) {
-    const loginUrl = new URL(`/${locale}/login`, request.url)
+    const loginUrl = new URL(`${localePrefix}/login`, request.url)
     loginUrl.searchParams.set('error', 'account_inactive')
     return buildRedirectResponse(loginUrl, response)
   }
 
   if (isAdminRoute && profile.role !== 'admin') {
-    const unauthorizedUrl = new URL(`/${locale}`, request.url)
+    const unauthorizedUrl = new URL(localePrefix || '/', request.url)
     unauthorizedUrl.searchParams.set('error', 'unauthorized')
     return buildRedirectResponse(unauthorizedUrl, response)
   }

@@ -30,6 +30,24 @@ export default function ContactPage() {
       return
     }
 
+    if (name.trim().length < 2) {
+      toast.error(
+        isAr
+          ? 'يجب أن يحتوي الاسم على حرفين على الأقل'
+          : 'Le nom doit contenir au moins 2 caractères'
+      )
+      return
+    }
+
+    if (message.trim().length < 10) {
+      toast.error(
+        isAr
+          ? 'الرسالة قصيرة جداً (10 أحرف على الأقل)'
+          : 'Votre message est trop court (minimum 10 caractères)'
+      )
+      return
+    }
+
     setSubmitting(true)
     try {
       const res = await fetch('/api/contact', {
@@ -46,8 +64,9 @@ export default function ContactPage() {
       const data = await res.json().catch(() => ({}))
 
       if (!res.ok || !data.success) {
+        const apiError = typeof data.error === 'string' && data.error.trim() ? data.error : ''
         throw new Error(
-          data.error ||
+          apiError ||
             (isAr
               ? 'تعذر إرسال الرسالة حالياً. يرجى المحاولة لاحقاً.'
               : 'Impossible d’envoyer votre message pour le moment.')
@@ -63,9 +82,10 @@ export default function ContactPage() {
       setEmail('')
       setSubject('')
       setMessage('')
-    } catch (err: any) {
+    } catch (err: unknown) {
+      const errMsg = err instanceof Error ? err.message : ''
       toast.error(
-        err.message ||
+        errMsg ||
           (isAr
             ? 'حدث خطأ أثناء إرسال الرسالة'
             : 'Une erreur est survenue lors de l’envoi du message')
@@ -113,7 +133,9 @@ export default function ContactPage() {
                 <p className="font-semibold text-foreground">
                   {isAr ? 'العنوان الأكاديمي' : 'Campus Universitaire'}
                 </p>
-                <p className="text-muted-foreground">BP 5026, Nouakchott, Mauritanie</p>
+                <p className="text-muted-foreground">
+                  {isAr ? 'ص.ب 5026، نواكشوط، موريتانيا' : 'BP 5026, Nouakchott, Mauritanie'}
+                </p>
               </div>
             </div>
 

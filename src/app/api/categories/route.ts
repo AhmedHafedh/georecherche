@@ -131,12 +131,15 @@ export async function GET(request: NextRequest) {
       document_count: docCounts.get(String(cat.id)) || 0,
     }))
 
-    const categoryMap = new Map<string, Record<string, unknown> & { children: unknown[] }>()
-    const rootCategories: unknown[] = []
+    const categoryMap = new Map<
+      string,
+      Record<string, unknown> & { document_count: number; children: Array<Record<string, unknown> & { document_count: number }> }
+    >()
+    const rootCategories: Array<Record<string, unknown> & { document_count: number; children: unknown[] }> = []
 
     for (const cat of categoriesWithCount) {
       const id = String((cat as Record<string, unknown>).id)
-      categoryMap.set(id, { ...cat, children: [] })
+      categoryMap.set(id, { ...cat, document_count: cat.document_count, children: [] })
     }
 
     for (const cat of categoriesWithCount) {
@@ -150,11 +153,24 @@ export async function GET(request: NextRequest) {
       }
     }
 
+    // Aggregate child categories' document counts onto their parent category
+    const aggregatedCounts = new Map<string, number>()
+    for (const [id, node] of categoryMap.entries()) {
+      const childrenTotal = node.children.reduce((sum, child) => sum + Number(child.document_count || 0), 0)
+      node.document_count = Number(node.document_count || 0) + childrenTotal
+      aggregatedCounts.set(id, node.document_count)
+    }
+
+    const flatWithAggregatedCount = categoriesWithCount.map((cat) => ({
+      ...cat,
+      document_count: aggregatedCounts.get(String((cat as Record<string, unknown>).id)) ?? cat.document_count,
+    }))
+
     return NextResponse.json(
       {
         success: true,
         data: rootCategories,
-        flat: categoriesWithCount,
+        flat: flatWithAggregatedCount,
       },
       { headers: NO_CACHE_HEADERS }
     )
@@ -212,13 +228,22 @@ export async function POST(request: NextRequest) {
     if (v.parent_id) {
       const { data: parentExists } = await supabase
         .from('categories')
-        .select('id')
+        .select('id, parent_id')
         .eq('id', v.parent_id)
         .maybeSingle()
 
       if (!parentExists) {
         return NextResponse.json(
           { success: false, error: 'Catégorie parente introuvable' },
+          { status: 400, headers: NO_CACHE_HEADERS }
+        )
+      }
+      if (parentExists.parent_id) {
+        return NextResponse.json(
+          {
+            success: false,
+            error: 'La hiérarchie est limitée à 2 niveaux : impossible de créer une sous-catégorie sous une sous-catégorie.',
+          },
           { status: 400, headers: NO_CACHE_HEADERS }
         )
       }
@@ -335,6 +360,65 @@ export async function PUT(request: NextRequest) {
     updatePayload.updated_at = new Date().toISOString()
 
     const supabase = await createClient()
+
+    if (rest.parent_id) {
+      // Check max 2 levels (cannot assign a parent to a category that already has children)
+      // and prevent direct/indirect cycles (A -> B -> A)
+      const [{ count: ownChildrenCount }, { data: allCats }] = await Promise.all([
+        supabase
+          .from('categories')
+          .select('id', { count: 'exact', head: true })
+          .eq('parent_id', id),
+        supabase.from('categories').select('id, parent_id'),
+      ])
+
+      if ((ownChildrenCount || 0) > 0) {
+        return NextResponse.json(
+          {
+            success: false,
+            error: "Impossible d'assigner un parent à une catégorie qui possède déjà des sous-catégories (maximum 2 niveaux).",
+          },
+          { status: 400, headers: NO_CACHE_HEADERS }
+        )
+      }
+
+      const parentLookup = new Map<string, string | null>()
+      for (const c of allCats || []) {
+        parentLookup.set(c.id, c.parent_id)
+      }
+
+      if (!parentLookup.has(rest.parent_id)) {
+        return NextResponse.json(
+          { success: false, error: 'Catégorie parente introuvable' },
+          { status: 400, headers: NO_CACHE_HEADERS }
+        )
+      }
+
+      // Enforce max 2 levels: chosen parent must itself be a root category
+      if (parentLookup.get(rest.parent_id) !== null) {
+        return NextResponse.json(
+          {
+            success: false,
+            error: 'La catégorie parente choisie est déjà une sous-catégorie (maximum 2 niveaux).',
+          },
+          { status: 400, headers: NO_CACHE_HEADERS }
+        )
+      }
+
+      // Walk ancestor chain from rest.parent_id to guarantee zero indirect cycle
+      let cursor: string | null = rest.parent_id
+      const visited = new Set<string>([id])
+      while (cursor) {
+        if (visited.has(cursor)) {
+          return NextResponse.json(
+            { success: false, error: 'Cycle détecté dans la hiérarchie des catégories.' },
+            { status: 400, headers: NO_CACHE_HEADERS }
+          )
+        }
+        visited.add(cursor)
+        cursor = parentLookup.get(cursor) ?? null
+      }
+    }
     const { data, error } = await supabase
       .from('categories')
       .update(updatePayload)

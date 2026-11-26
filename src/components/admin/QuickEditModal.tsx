@@ -33,8 +33,11 @@ export function QuickEditModal({
 
   const [title, setTitle] = useState('')
   const [titleAr, setTitleAr] = useState('')
+  const [description, setDescription] = useState('')
   const [categoryId, setCategoryId] = useState('')
   const [status, setStatus] = useState<DocumentStatus>('published')
+  const [language, setLanguage] = useState<'fr' | 'ar' | 'mixed'>('fr')
+  const [year, setYear] = useState('')
   const [tags, setTags] = useState('')
   const [isFeatured, setIsFeatured] = useState(false)
   const [isSubmitting, setIsSubmitting] = useState(false)
@@ -43,17 +46,32 @@ export function QuickEditModal({
     if (document) {
       setTitle(document.title)
       setTitleAr(document.title_ar || '')
-      setCategoryId(document.category_id || categories[0]?.id || '')
+      setDescription(document.description || '')
+      setCategoryId(document.category_id || '')
       setStatus(document.status)
+      setLanguage(document.language || 'fr')
+      setYear(document.year ? String(document.year) : '')
       setTags(document.tags ? document.tags.join(', ') : '')
       setIsFeatured(document.is_featured || false)
     }
-  }, [document, categories])
+  }, [document])
 
   if (!document) return null
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault()
+
+    const trimmedYear = year.trim()
+    let parsedYear: number | null = null
+    if (trimmedYear !== '') {
+      const num = Number.parseInt(trimmedYear, 10)
+      if (!Number.isFinite(num) || num < 1900 || num > 2100) {
+        toast.error("L'année doit être comprise entre 1900 et 2100.")
+        return
+      }
+      parsedYear = num
+    }
+
     setIsSubmitting(true)
 
     try {
@@ -63,10 +81,13 @@ export function QuickEditModal({
         .filter((t) => t.length > 0)
 
       const payload = {
-        title,
-        title_ar: titleAr || null,
+        title: title.trim(),
+        title_ar: titleAr.trim() || null,
+        description: description.trim() || null,
         category_id: categoryId || null,
         status,
+        language,
+        year: parsedYear,
         tags: tagsArray,
         is_featured: isFeatured,
       }
@@ -101,7 +122,7 @@ export function QuickEditModal({
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="dark max-w-lg bg-slate-950 border-slate-800 text-slate-100">
+      <DialogContent className="dark max-w-lg max-h-[90vh] overflow-y-auto bg-slate-950 border-slate-800 text-slate-100">
         <DialogHeader>
           <div className="flex items-center gap-2">
             <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-sky-950 border border-sky-800 text-sky-400 shrink-0">
@@ -147,10 +168,24 @@ export function QuickEditModal({
             />
           </div>
 
+          <div className="space-y-1">
+            <label htmlFor="qe-description" className="text-xs font-medium text-slate-300">
+              Description / Résumé
+            </label>
+            <textarea
+              id="qe-description"
+              rows={3}
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              placeholder="Résumé ou informations académiques complémentaires..."
+              className="w-full rounded-md border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-sky-500"
+            />
+          </div>
+
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="space-y-1">
               <label htmlFor="qe-category" className="text-xs font-medium text-slate-300">
-                Catégorie <span className="text-red-400">*</span>
+                Catégorie
               </label>
               <select
                 id="qe-category"
@@ -158,6 +193,7 @@ export function QuickEditModal({
                 onChange={(e) => setCategoryId(e.target.value)}
                 className="w-full rounded-md border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-slate-100 focus:outline-none focus:ring-2 focus:ring-sky-500"
               >
+                <option value="">Aucune catégorie</option>
                 {categories.map((c) => (
                   <option key={c.id} value={c.id}>
                     {c.name_fr}
@@ -180,6 +216,40 @@ export function QuickEditModal({
                 <option value="draft">Brouillon (masqué)</option>
                 <option value="archived">Archivé</option>
               </select>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="space-y-1">
+              <label htmlFor="qe-language" className="text-xs font-medium text-slate-300">
+                Langue du document
+              </label>
+              <select
+                id="qe-language"
+                value={language}
+                onChange={(e) => setLanguage(e.target.value as 'fr' | 'ar' | 'mixed')}
+                className="w-full rounded-md border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-slate-100 focus:outline-none focus:ring-2 focus:ring-sky-500"
+              >
+                <option value="fr">Français</option>
+                <option value="ar">Arabe (العربية)</option>
+                <option value="mixed">Bilingue (FR / AR)</option>
+              </select>
+            </div>
+
+            <div className="space-y-1">
+              <label htmlFor="qe-year" className="text-xs font-medium text-slate-300">
+                Année de publication
+              </label>
+              <input
+                id="qe-year"
+                type="number"
+                min={1900}
+                max={2100}
+                value={year}
+                onChange={(e) => setYear(e.target.value)}
+                placeholder="Ex: 2025"
+                className="w-full rounded-md border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-sky-500"
+              />
             </div>
           </div>
 

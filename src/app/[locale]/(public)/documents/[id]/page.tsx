@@ -40,6 +40,7 @@ export default function DocumentDetailPage() {
   const { isFavorite, toggleFavorite } = useFavorites()
 
   const [document, setDocument] = React.useState<any | null>(null)
+  const [localFavorited, setLocalFavorited] = React.useState<boolean | null>(null)
   const [similarDocs, setSimilarDocs] = React.useState<any[]>([])
   const [isLoading, setIsLoading] = React.useState<boolean>(true)
   const [isDownloading, setIsDownloading] = React.useState<boolean>(false)
@@ -55,22 +56,23 @@ export default function DocumentDetailPage() {
           cache: 'no-store',
           signal: controller.signal,
         })
-        const data = await res.json()
+        const data = await res.json().catch(() => ({}))
         if (controller.signal.aborted) return
 
         if (!res.ok || !data.success) {
-          throw new Error(data.error || (isAr ? 'الوثيقة غير موجودة' : 'Document introuvable'))
+          throw new Error(isAr ? 'الوثيقة غير موجودة' : 'Document introuvable')
         }
 
         setDocument(data.data)
+        setLocalFavorited(typeof data.data?.is_favorited === 'boolean' ? data.data.is_favorited : null)
 
         if (data.data?.category_id) {
           const simRes = await fetch(
             `/api/documents?categoryId=${encodeURIComponent(data.data.category_id)}&limit=4`,
-            { signal: controller.signal }
+            { cache: 'no-store', signal: controller.signal }
           )
-          const simData = await simRes.json()
-          if (!controller.signal.aborted && simData.success) {
+          const simData = await simRes.json().catch(() => ({}))
+          if (!controller.signal.aborted && simRes.ok && simData.success) {
             setSimilarDocs(
               (simData.data || [])
                 .filter((d: any) => d.id !== data.data.id)
@@ -81,7 +83,7 @@ export default function DocumentDetailPage() {
       } catch (err: any) {
         if (err?.name === 'AbortError' || controller.signal.aborted) return
         setDocument(null)
-        toast.error(err.message || (isAr ? 'تعذر تحميل الوثيقة' : 'Erreur lors du chargement'))
+        toast.error(isAr ? 'تعذر تحميل الوثيقة حالياً' : 'Erreur lors du chargement du document')
       } finally {
         if (!controller.signal.aborted) {
           setIsLoading(false)
@@ -95,6 +97,12 @@ export default function DocumentDetailPage() {
       controller.abort()
     }
   }, [id, isAr])
+
+  const isSafeDownloadTarget = (url: unknown): url is string => {
+    if (typeof url !== 'string' || !url.trim()) return false
+    if (url.startsWith('/') && !url.startsWith('//')) return true
+    return isSafeHttpUrl(url)
+  }
 
   const handleDownload = async () => {
     if (!isAuthenticated) {
@@ -113,14 +121,16 @@ export default function DocumentDetailPage() {
 
     setIsDownloading(true)
     try {
-      const res = await fetch(`/api/download/${encodeURIComponent(document.id)}`)
-      const data = await res.json()
+      const res = await fetch(`/api/download/${encodeURIComponent(document.id)}`, {
+        cache: 'no-store',
+      })
+      const data = await res.json().catch(() => ({}))
 
       if (!res.ok || !data.success) {
-        throw new Error(data.error || (isAr ? 'تعذر التحميل' : 'Téléchargement impossible'))
+        throw new Error(isAr ? 'تعذر التحميل حالياً' : 'Téléchargement impossible pour le moment')
       }
 
-      if (!isSafeHttpUrl(data.downloadUrl)) {
+      if (!isSafeDownloadTarget(data.downloadUrl)) {
         throw new Error(isAr ? 'رابط التحميل غير آمن' : 'Lien de téléchargement invalide')
       }
 
@@ -135,7 +145,8 @@ export default function DocumentDetailPage() {
       link.click()
       window.document.body.removeChild(link)
     } catch (err: any) {
-      toast.error(err.message || (isAr ? 'خطأ أثناء التحميل' : 'Erreur de téléchargement'))
+      const msg = err instanceof Error ? err.message : ''
+      toast.error(msg || (isAr ? 'خطأ أثناء التحميل' : 'Erreur de téléchargement'))
     } finally {
       setIsDownloading(false)
     }
@@ -146,11 +157,21 @@ export default function DocumentDetailPage() {
       toast.error(
         isAr
           ? 'يرجى تسجيل الدخول لحفظ المستند في المفضلة'
-          : 'Connexion requise pour ajouter aux favoris'
+          : 'Connexion requise pour ajouter aux favoris',
+        {
+          action: {
+            label: isAr ? 'دخول' : 'Connexion',
+            onClick: () =>
+              router.push(
+                `${prefix}/login?redirect=${encodeURIComponent(`${prefix}/documents/${id}`)}`
+              ),
+          },
+        }
       )
       return
     }
-    const wasFav = isFavorite(document.id)
+    const wasFav = localFavorited !== null ? localFavorited : isFavorite(document.id)
+    setLocalFavorited(!wasFav)
     const res = await toggleFavorite(document.id)
     if (res.success) {
       toast.success(
@@ -163,7 +184,8 @@ export default function DocumentDetailPage() {
           : 'Ajouté à vos favoris'
       )
     } else {
-      toast.error(res.error || (isAr ? 'تعذر تحديث المفضلة' : 'Impossible de mettre à jour les favoris'))
+      setLocalFavorited(wasFav)
+      toast.error(isAr ? 'تعذر تحديث المفضلة حالياً' : 'Impossible de mettre à jour vos favoris')
     }
   }
 
@@ -201,7 +223,8 @@ export default function DocumentDetailPage() {
     )
   }
 
-  const favorited = isFavorite(document.id)
+  const favorited = localFavorited !== null ? localFavorited : isFavorite(document.id) || Boolean(document.is_favorited)
+  const displayTitle = isAr && document.title_ar ? document.title_ar : document.title
   const categorySlug = document.category?.slug || ''
   const categoryHref = categorySlug
     ? getCategoryPublicHref(categorySlug, prefix)
@@ -323,7 +346,11 @@ export default function DocumentDetailPage() {
             </div>
 
             <div className="flex flex-wrap sm:flex-nowrap items-center gap-3">
-              <ReportDialog documentId={document.id} documentTitle={document.title} />
+              <ReportDialog
+                documentId={document.id}
+                documentTitle={displayTitle}
+                locale={locale}
+              />
 
               <Button
                 type="button"
@@ -395,9 +422,18 @@ export default function DocumentDetailPage() {
             <div className="mt-6 pt-4 border-t border-border flex items-center gap-2 flex-wrap">
               <Tag className="w-4 h-4 text-muted-foreground" aria-hidden="true" />
               {document.tags.map((tag: string, idx: number) => (
-                <Badge key={idx} variant="secondary" className="text-xs">
-                  {tag}
-                </Badge>
+                <Link
+                  key={idx}
+                  href={`${prefix}/recherche?q=${encodeURIComponent(tag)}`}
+                  className="inline-flex rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  <Badge
+                    variant="secondary"
+                    className="text-xs hover:bg-geo-100 hover:text-geo-800 dark:hover:bg-geo-950 dark:hover:text-geo-200 transition-colors cursor-pointer"
+                  >
+                    #{tag}
+                  </Badge>
+                </Link>
               ))}
             </div>
           )}
@@ -420,13 +456,14 @@ export default function DocumentDetailPage() {
 
           <DocumentViewer
             documentId={document.id}
-            title={isAr && document.title_ar ? document.title_ar : document.title}
-            fileUrl={document.file_url}
+            title={displayTitle}
+            fileUrl={document.preview_url || document.file_url || undefined}
             fileType={document.file_type}
             gdriveId={document.gdrive_id}
             externalUrl={document.external_url}
             isAuthenticated={isAuthenticated}
             onDownload={handleDownload}
+            locale={locale}
           />
         </div>
 
@@ -452,6 +489,7 @@ export default function DocumentDetailPage() {
                   isLoggedIn={isAuthenticated}
                   document={{
                     ...simDoc,
+                    is_favorited: Boolean(simDoc.is_favorited) || isFavorite(simDoc.id),
                     category_name: isAr
                       ? simDoc.category?.name_ar || simDoc.category?.name_fr
                       : simDoc.category?.name_fr,

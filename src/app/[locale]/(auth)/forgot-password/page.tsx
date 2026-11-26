@@ -39,6 +39,9 @@ export default function ForgotPasswordPage() {
   const params = useParams()
   const locale = (params?.locale as string) === 'ar' ? 'ar' : 'fr'
   const isAr = locale === 'ar'
+  const prefix = isAr ? '/ar' : ''
+  const homeHref = prefix || '/'
+  const currentYear = new Date().getFullYear()
 
   const [isLoading, setIsLoading] = React.useState(false)
   const [isSubmitted, setIsSubmitted] = React.useState(false)
@@ -98,7 +101,7 @@ export default function ForgotPasswordPage() {
         <div className="absolute -bottom-32 -end-32 h-96 w-96 rounded-full bg-mineral-600/25 blur-3xl" />
 
         <div className="relative z-10 flex items-center justify-between">
-          <Link href={`/${locale}`} className="flex items-center gap-3">
+          <Link href={homeHref} className="flex items-center gap-3">
             <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-geo-700 to-mineral-600 text-white shadow-lg">
               <Compass className="h-6 w-6 text-emerald-300" />
             </div>
@@ -132,8 +135,10 @@ export default function ForgotPasswordPage() {
         </div>
 
         <div className="relative z-10 flex items-center justify-between text-xs text-slate-400 border-t border-white/10 pt-6">
-          <span>© 2025 GeoRecherche</span>
-          <span>Faculté des Sciences et Techniques (FST)</span>
+          <span>© {currentYear} GeoRecherche</span>
+          <span>
+            {isAr ? 'كلية العلوم والتقنيات (FST)' : 'Faculté des Sciences et Techniques (FST)'}
+          </span>
         </div>
       </div>
 
@@ -141,7 +146,7 @@ export default function ForgotPasswordPage() {
       <div className="flex flex-col justify-between p-6 sm:p-12 lg:p-16 bg-background">
         <div className="flex items-center justify-between mb-8">
           <Link
-            href={`/${locale}/login`}
+            href={`${prefix}/login`}
             className="inline-flex items-center gap-2 text-xs font-semibold text-muted-foreground hover:text-foreground transition-colors"
           >
             {isAr ? (
@@ -158,7 +163,7 @@ export default function ForgotPasswordPage() {
           </Link>
 
           <Link
-            href={isAr ? '/fr/forgot-password' : '/ar/forgot-password'}
+            href={isAr ? '/forgot-password' : '/ar/forgot-password'}
             className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground hover:text-geo-600 transition-colors"
           >
             <Globe className="h-3.5 w-3.5" />
@@ -198,7 +203,7 @@ export default function ForgotPasswordPage() {
                 </p>
               </div>
               <Button asChild variant="outline" className="w-full h-11 rounded-xl">
-                <Link href={`/${locale}/login`}>
+                <Link href={`${prefix}/login`}>
                   {isAr ? 'العودة إلى تسجيل الدخول' : 'Retourner à la connexion'}
                 </Link>
               </Button>
@@ -256,7 +261,7 @@ export default function ForgotPasswordPage() {
               {isAr ? 'تذكرت كلمة المرور؟' : 'Vous vous souvenez de votre mot de passe ?'}{' '}
             </span>
             <Link
-              href={`/${locale}/login`}
+              href={`${prefix}/login`}
               className="font-bold text-geo-700 hover:underline dark:text-geo-400"
             >
               {isAr ? 'تسجيل الدخول' : 'Se connecter'}
@@ -265,7 +270,9 @@ export default function ForgotPasswordPage() {
         </div>
 
         <div className="text-center text-[11px] text-muted-foreground/70 mt-8">
-          Plateforme académique GeoRecherche • Université de Nouakchott (Mauritanie)
+          {isAr
+            ? 'منصة GeoRecherche الأكاديمية • جامعة نواكشوط (موريتانيا)'
+            : 'Plateforme académique GeoRecherche • Université de Nouakchott (Mauritanie)'}
         </div>
       </div>
     </div>

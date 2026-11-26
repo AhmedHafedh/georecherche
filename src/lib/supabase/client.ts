@@ -4,13 +4,18 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 let browserClient: SupabaseClient | null = null
 
 export function isSupabaseConfiguredClient(): boolean {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL || ''
-  const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || ''
+  const url = (process.env.NEXT_PUBLIC_SUPABASE_URL || '').trim()
+  const anonKey = (process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || '').trim()
   if (!url || !anonKey) return false
+  const lowerUrl = url.toLowerCase()
+  const lowerKey = anonKey.toLowerCase()
   if (
-    url.includes('your-project.supabase.co') ||
-    anonKey.includes('your-anon-key') ||
-    anonKey.includes('your_anon_key_here')
+    lowerUrl.includes('your-project.supabase.co') ||
+    lowerUrl.includes('your_project') ||
+    lowerUrl.includes('placeholder') ||
+    lowerKey.includes('your-anon-key') ||
+    lowerKey.includes('your_anon_key') ||
+    lowerKey.includes('placeholder')
   ) {
     return false
   }

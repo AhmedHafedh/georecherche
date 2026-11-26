@@ -19,7 +19,7 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ success: false, error: 'Forbidden: Admin access required' }, { status: 403 })
     }
 
-    const origin = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'
+    const origin = request.nextUrl.origin
     const { searchParams } = new URL(request.url)
     const rawType = searchParams.get('type') || 'all'
     const type = ['all', 'security', 'functional'].includes(rawType) ? rawType : 'all'

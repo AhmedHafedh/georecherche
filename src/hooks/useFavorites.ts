@@ -29,7 +29,10 @@ export function useFavorites() {
     setIsLoading(true)
     setError(null)
     try {
-      const res = await fetch('/api/favorites', { signal: controller.signal })
+      const res = await fetch('/api/favorites', {
+        cache: 'no-store',
+        signal: controller.signal,
+      })
       if (controller.signal.aborted) return
 
       if (res.status === 401) {
@@ -38,20 +41,22 @@ export function useFavorites() {
         return
       }
 
-      const data = await res.json()
+      const data = await res.json().catch(() => ({}))
       if (controller.signal.aborted) return
 
       if (!res.ok || !data.success) {
         throw new Error(data.error || 'Failed to fetch favorites')
       }
 
-      const favs = data.data || []
+      const favs = Array.isArray(data.data) ? data.data : []
       setFavorites(favs)
-      const ids = new Set<string>(favs.map((f: any) => f.document?.id || f.document_id))
+      const ids = new Set<string>(
+        favs.map((f: any) => f.document?.id || f.document_id).filter(Boolean)
+      )
       setFavoriteDocIds(ids)
     } catch (err: any) {
       if (err?.name === 'AbortError' || controller.signal.aborted) return
-      setError(err.message || 'Error loading favorites')
+      setError(err?.message || 'Error loading favorites')
     } finally {
       if (!controller.signal.aborted) {
         setIsLoading(false)
@@ -91,7 +96,7 @@ export function useFavorites() {
         body: JSON.stringify({ document_id: documentId }),
       })
 
-      const data = await res.json()
+      const data = await res.json().catch(() => ({}))
       if (!res.ok || !data.success) {
         setFavoriteDocIds((prev) => {
           const next = new Set(prev)
@@ -102,14 +107,17 @@ export function useFavorites() {
       }
 
       if (data.data) {
+        const entry = data.data
+        const entryDoc = Array.isArray(entry.document) ? entry.document[0] : entry.document
+        const normalizedEntry = entryDoc ? { ...entry, document: entryDoc } : entry
         setFavorites((prev) => {
-          const exists = prev.some((f) => (f.document?.id || f.document_id) === documentId)
-          return exists ? prev : [data.data, ...prev]
+          const filtered = prev.filter((f) => (f.document?.id || f.document_id) !== documentId)
+          return [normalizedEntry, ...filtered]
         })
       }
       return { success: true }
     } catch (err: any) {
-      return { success: false, error: err.message }
+      return { success: false, error: err?.message || 'Failed to add favorite' }
     }
   }
 
@@ -130,7 +138,7 @@ export function useFavorites() {
         method: 'DELETE',
       })
 
-      const data = await res.json()
+      const data = await res.json().catch(() => ({}))
       if (!res.ok || !data.success) {
         setFavoriteDocIds((prev) => new Set(prev).add(documentId))
         setFavorites(previousFavorites)
@@ -139,7 +147,7 @@ export function useFavorites() {
 
       return { success: true }
     } catch (err: any) {
-      return { success: false, error: err.message }
+      return { success: false, error: err?.message || 'Failed to remove favorite' }
     }
   }
 
