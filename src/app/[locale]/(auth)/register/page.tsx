@@ -342,17 +342,20 @@ export default function RegisterPage() {
             )}
           </Link>
 
-          <Link
-            href={isAr ? '/fr/register' : '/ar/register'}
-            prefetch={false}
+          <button
+            type="button"
             onClick={() => {
-              document.cookie = `NEXT_LOCALE=${isAr ? 'fr' : 'ar'}; path=/; max-age=31536000; samesite=lax`
+              const targetLocale = isAr ? 'fr' : 'ar'
+              document.cookie = `NEXT_LOCALE=${targetLocale}; path=/; max-age=31536000; samesite=lax`
+              const search = typeof window !== 'undefined' ? window.location.search : ''
+              router.push(`${isAr ? '/register' : '/ar/register'}${search}`)
+              router.refresh()
             }}
             className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground hover:text-geo-600 transition-colors"
           >
             <Globe className="h-3.5 w-3.5" aria-hidden="true" />
             <span>{isAr ? 'Français' : 'العربية'}</span>
-          </Link>
+          </button>
         </div>
 
         <div className="mx-auto w-full max-w-md space-y-6">

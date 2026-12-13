@@ -2,7 +2,7 @@
 
 import * as React from 'react'
 import Link from 'next/link'
-import { useParams } from 'next/navigation'
+import { useParams, useRouter } from 'next/navigation'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import * as z from 'zod'
@@ -37,6 +37,7 @@ type ForgotPasswordValues = {
 
 export default function ForgotPasswordPage() {
   const params = useParams()
+  const router = useRouter()
   const locale = (params?.locale as string) === 'ar' ? 'ar' : 'fr'
   const isAr = locale === 'ar'
   const prefix = isAr ? '/ar' : ''
@@ -162,17 +163,20 @@ export default function ForgotPasswordPage() {
             )}
           </Link>
 
-          <Link
-            href={isAr ? '/fr/forgot-password' : '/ar/forgot-password'}
-            prefetch={false}
+          <button
+            type="button"
             onClick={() => {
-              document.cookie = `NEXT_LOCALE=${isAr ? 'fr' : 'ar'}; path=/; max-age=31536000; samesite=lax`
+              const targetLocale = isAr ? 'fr' : 'ar'
+              document.cookie = `NEXT_LOCALE=${targetLocale}; path=/; max-age=31536000; samesite=lax`
+              const search = typeof window !== 'undefined' ? window.location.search : ''
+              router.push(`${isAr ? '/forgot-password' : '/ar/forgot-password'}${search}`)
+              router.refresh()
             }}
             className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground hover:text-geo-600 transition-colors"
           >
             <Globe className="h-3.5 w-3.5" />
             <span>{isAr ? 'Français' : 'العربية'}</span>
-          </Link>
+          </button>
         </div>
 
         <div className="mx-auto w-full max-w-md space-y-6">
