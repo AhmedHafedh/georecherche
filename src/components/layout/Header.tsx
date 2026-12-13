@@ -123,12 +123,15 @@ export function Header({ user: propUser }: HeaderProps) {
     return () => window.removeEventListener('keydown', handleKeyDown)
   }, [mobileMenuOpen])
 
-  // Language switch helper compatible with localePrefix: 'as-needed'
+  // Language switch helper compatible with localePrefix: 'as-needed' and NEXT_LOCALE cookie
   const handleLocaleChange = (targetLocale: 'fr' | 'ar') => {
     if (targetLocale === locale) return
+    document.cookie = `NEXT_LOCALE=${targetLocale}; path=/; max-age=31536000; samesite=lax`
     const cleanPath = normalizedPath === '/' ? '' : normalizedPath
-    const newPath = targetLocale === 'ar' ? `/ar${cleanPath}` : `${cleanPath || '/'}`
+    const search = typeof window !== 'undefined' ? window.location.search : ''
+    const newPath = targetLocale === 'ar' ? `/ar${cleanPath}${search}` : `${cleanPath || '/'}${search}`
     router.push(newPath)
+    router.refresh()
   }
 
   const handleLogout = async () => {

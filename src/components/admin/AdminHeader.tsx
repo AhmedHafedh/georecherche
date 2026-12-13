@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
-import { usePathname } from 'next/navigation'
+import { usePathname, useRouter } from 'next/navigation'
 import {
   Bell,
   Languages,
@@ -20,11 +20,20 @@ interface AdminHeaderProps {
 
 export function AdminHeader({ locale }: AdminHeaderProps) {
   const pathname = usePathname() || '/dashboard'
+  const router = useRouter()
   const isAr = locale === 'ar'
   const dbConfigured = isSupabaseConfiguredClient()
   const normalizedPath = pathname.replace(/^\/(fr|ar)(?=\/|$)/, '') || '/dashboard'
+  const otherLocale: 'fr' | 'ar' = isAr ? 'fr' : 'ar'
   const otherPathname = isAr ? normalizedPath : `/ar${normalizedPath}`
   const [pendingReportsCount, setPendingReportsCount] = useState(0)
+
+  const handleLocaleSwitch = () => {
+    document.cookie = `NEXT_LOCALE=${otherLocale}; path=/; max-age=31536000; samesite=lax`
+    const search = typeof window !== 'undefined' ? window.location.search : ''
+    router.push(`${otherPathname}${search}`)
+    router.refresh()
+  }
 
   const fetchPendingReports = useCallback(async () => {
     try {
@@ -112,18 +121,15 @@ export function AdminHeader({ locale }: AdminHeaderProps) {
 
         {/* Language switch */}
         <Button
-          asChild
+          type="button"
+          onClick={handleLocaleSwitch}
           variant="outline"
           size="sm"
+          aria-label={isAr ? 'التبديل إلى اللغة الفرنسية' : 'Passer en langue arabe'}
           className="h-9 border-slate-700 bg-slate-900/60 text-xs text-slate-200 hover:bg-slate-800 hover:text-white px-2.5 sm:px-3"
         >
-          <Link
-            href={otherPathname}
-            aria-label={isAr ? 'التبديل إلى اللغة الفرنسية' : 'Passer en langue arabe'}
-          >
-            <Languages className="me-1.5 h-3.5 w-3.5 text-sky-400" aria-hidden="true" />
-            <span>{isAr ? 'Français' : 'العربية'}</span>
-          </Link>
+          <Languages className="me-1.5 h-3.5 w-3.5 text-sky-400" aria-hidden="true" />
+          <span>{isAr ? 'Français' : 'العربية'}</span>
         </Button>
 
         {/* Activity & Pending Reports shortcut */}

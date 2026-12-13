@@ -49,6 +49,11 @@ function isSafeViewerSource(url: string | null | undefined): boolean {
   }
 }
 
+function isUnembeddableExternalImage(url: string | null | undefined): boolean {
+  if (!url || typeof url !== 'string') return false
+  return url.includes('sites.google.com/sitesv-images-rt/')
+}
+
 function getCleanPathLower(url: string): string {
   return url.split(/[?#]/)[0].toLowerCase()
 }
@@ -141,17 +146,18 @@ export function DocumentViewer({
   }, [isYouTube, youtubeEmbedUrl, gdriveId, safeFileUrl, isImage, fileType, safeExternalUrl])
 
   const needsLoginPrompt = isAuthenticated === false && !viewerUrl
+  const isBlockedEmbedSource = isUnembeddableExternalImage(safeFileUrl || viewerUrl)
 
   // Immediately stop spinner and show error/login state when no valid viewer URL exists
   React.useEffect(() => {
-    if (!viewerUrl) {
+    if (!viewerUrl || isBlockedEmbedSource) {
       setIsLoading(false)
       setHasError(!needsLoginPrompt)
     } else {
       setHasError(false)
       setIsLoading(true)
     }
-  }, [viewerUrl, needsLoginPrompt])
+  }, [viewerUrl, needsLoginPrompt, isBlockedEmbedSource])
 
   // Fullscreen handler with WebKit/iOS Safari guard
   const toggleFullscreen = () => {
@@ -411,7 +417,7 @@ export function DocumentViewer({
               </Link>
             </Button>
           </div>
-        ) : hasError || !viewerUrl ? (
+        ) : hasError || !viewerUrl || isBlockedEmbedSource ? (
           <div className="flex flex-col items-center justify-center text-center p-6 sm:p-8 max-w-md">
             <AlertCircle className="w-12 h-12 text-rose-500 mb-3" aria-hidden="true" />
             <h3 className="text-base font-semibold text-foreground mb-1">

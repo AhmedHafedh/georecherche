@@ -163,7 +163,11 @@ export default function ForgotPasswordPage() {
           </Link>
 
           <Link
-            href={isAr ? '/forgot-password' : '/ar/forgot-password'}
+            href={isAr ? '/fr/forgot-password' : '/ar/forgot-password'}
+            prefetch={false}
+            onClick={() => {
+              document.cookie = `NEXT_LOCALE=${isAr ? 'fr' : 'ar'}; path=/; max-age=31536000; samesite=lax`
+            }}
             className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground hover:text-geo-600 transition-colors"
           >
             <Globe className="h-3.5 w-3.5" />

@@ -82,10 +82,15 @@ export const DocumentCard = React.memo(function DocumentCard({
   const [favoriteBusy, setFavoriteBusy] = React.useState(false)
   const [downloading, setDownloading] = React.useState(false)
   const [previewOpen, setPreviewOpen] = React.useState(false)
+  const [thumbnailFailed, setThumbnailFailed] = React.useState(false)
 
   React.useEffect(() => {
     setIsFavorited(Boolean(document.is_favorited))
   }, [document.is_favorited])
+
+  React.useEffect(() => {
+    setThumbnailFailed(false)
+  }, [document.thumbnail_url])
 
   // Format badge mapping
   const getFormatBadge = (fileType?: string | null, title?: string) => {
@@ -139,14 +144,17 @@ export const DocumentCard = React.memo(function DocumentCard({
 
   // Cover image / Icon representation
   const renderThumbnail = () => {
-    if (document.thumbnail_url && isSafeHttpUrl(document.thumbnail_url)) {
+    const rawThumb = document.thumbnail_url?.trim() || ''
+    const isBlockedGoogleSitesImage = rawThumb.includes('sites.google.com/sitesv-images-rt/')
+    if (rawThumb && !thumbnailFailed && !isBlockedGoogleSitesImage && isSafeHttpUrl(rawThumb)) {
       return (
         <div className="relative h-44 w-full overflow-hidden rounded-t-xl bg-slate-900">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
-            src={document.thumbnail_url}
+            src={rawThumb}
             alt={isAr && document.title_ar ? document.title_ar : document.title}
             loading="lazy"
+            onError={() => setThumbnailFailed(true)}
             className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
           />
           <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
