@@ -17,6 +17,11 @@ export function formatBytes(bytes: number, decimals = 2) {
   return parseFloat((bytes / Math.pow(k, i)).toFixed(dm)) + ' ' + sizes[i]
 }
 
+/** French count with its noun: 0 or 1 is singular, as in « 0 document ». */
+export function countFr(count: number, singular: string, plural = `${singular}s`) {
+  return `${new Intl.NumberFormat('fr-FR').format(count)} ${Math.abs(count) >= 2 ? plural : singular}`
+}
+
 export function formatDate(date: string | Date | null | undefined, locale = 'fr') {
   if (!date) return '—'
   const parsed = date instanceof Date ? date : new Date(date)

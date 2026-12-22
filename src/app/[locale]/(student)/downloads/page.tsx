@@ -8,7 +8,8 @@ import { useAuth } from '@/hooks/useAuth'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { formatDate } from '@/lib/utils'
-import { isSafeHttpUrl } from '@/lib/security'
+import { getDocumentFormat } from '@/lib/document-format'
+import { downloadDocument } from '@/lib/download-document'
 import { toast } from 'sonner'
 
 export default function StudentDownloadsPage() {
@@ -56,45 +57,14 @@ export default function StudentDownloadsPage() {
     fetchDownloads()
   }, [fetchDownloads])
 
-  const isSafeDownloadTarget = (url: unknown): url is string => {
-    if (typeof url !== 'string' || !url.trim()) return false
-    if (url.startsWith('/') && !url.startsWith('//')) return true
-    return isSafeHttpUrl(url)
-  }
-
-  const handleReDownload = async (docId: string, title: string) => {
+  const handleReDownload = async (docId: string) => {
     setDownloadingId(docId)
-    try {
-      const res = await fetch(`/api/download/${encodeURIComponent(docId)}`, {
-        cache: 'no-store',
-      })
-      const data = await res.json().catch(() => ({}))
-
-      if (!res.ok || !data.success) {
-        throw new Error(isAr ? 'تعذر إعادة تحميل الملف' : 'Téléchargement impossible pour le moment')
-      }
-
-      if (!isSafeDownloadTarget(data.downloadUrl)) {
-        throw new Error(isAr ? 'رابط التحميل غير آمن' : 'Lien de téléchargement invalide')
-      }
-
-      const link = window.document.createElement('a')
-      link.href = data.downloadUrl
-      link.target = '_blank'
-      link.rel = 'noopener noreferrer'
-      link.download = data.fileName || `${title}.pdf`
-      window.document.body.appendChild(link)
-      link.click()
-      window.document.body.removeChild(link)
-      toast.success(isAr ? 'تم إعادة بدء التحميل' : 'Téléchargement relancé')
-    } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : ''
-      toast.error(
-        msg ||
-          (isAr ? 'تعذر إعادة تحميل الملف' : 'Impossible de retélécharger la ressource')
-      )
-    } finally {
-      setDownloadingId(null)
+    const result = await downloadDocument(docId, locale)
+    setDownloadingId(null)
+    if (result.success) {
+      toast.success(isAr ? 'بدأ التحميل' : 'Téléchargement démarré')
+    } else {
+      toast.error(result.error)
     }
   }
 
@@ -219,10 +189,8 @@ export default function StudentDownloadsPage() {
                       </td>
 
                       <td className="px-3 sm:px-6 py-4 hidden sm:table-cell">
-                        <Badge variant="outline" className="text-[10px]">
-                          {doc.file_type
-                            ? doc.file_type.toUpperCase().replace('APPLICATION/', '')
-                            : 'PDF'}
+                        <Badge variant={getDocumentFormat(doc, locale).badge}>
+                          {getDocumentFormat(doc, locale).short}
                         </Badge>
                       </td>
 
@@ -255,7 +223,7 @@ export default function StudentDownloadsPage() {
                             size="sm"
                             variant="outline"
                             disabled={isBusy}
-                            onClick={() => handleReDownload(doc.id, doc.title)}
+                            onClick={() => handleReDownload(doc.id)}
                             className="text-xs h-8 px-3 gap-1.5"
                           >
                             <Download className="w-3.5 h-3.5" aria-hidden="true" />

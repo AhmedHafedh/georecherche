@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useState, useMemo, useCallback, useEffect } from 'react'
+import React, { useState, useMemo, useCallback, useEffect, useRef } from 'react'
 import dynamic from 'next/dynamic'
 import { useParams, usePathname, useRouter } from 'next/navigation'
 import {
@@ -43,6 +43,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { Button } from '@/components/ui/button'
+import { getDocumentFormat } from '@/lib/document-format'
 import { Badge } from '@/components/ui/badge'
 import { emitAdminDataChanged } from '@/lib/admin-data'
 import { formatBytes, formatDate } from '@/lib/utils'
@@ -141,8 +142,13 @@ export default function AdminResourcesPage() {
     }
   }, [])
 
+  // A slow answer to an earlier filter must not replace the current list
+  const latestRequestRef = useRef(0)
+
   const fetchDocuments = useCallback(
     async (options?: { silent?: boolean }) => {
+      const requestId = ++latestRequestRef.current
+      const isStale = () => requestId !== latestRequestRef.current
       if (options?.silent) {
         setIsRefreshing(true)
       } else {
@@ -162,6 +168,7 @@ export default function AdminResourcesPage() {
 
         const res = await fetch(`/api/documents?${query.toString()}`, { cache: 'no-store' })
         const json = await res.json().catch(() => ({}))
+        if (isStale()) return
 
         if (!res.ok || !json.success) {
           const msg = json.error || 'Impossible de charger les ressources depuis la base de données.'
@@ -187,12 +194,15 @@ export default function AdminResourcesPage() {
           setPage(pages)
         }
       } catch {
+        if (isStale()) return
         const msg = 'Erreur réseau lors du chargement des ressources.'
         setErrorMessage(msg)
         toast.error(msg)
       } finally {
-        setIsLoading(false)
-        setIsRefreshing(false)
+        if (!isStale()) {
+          setIsLoading(false)
+          setIsRefreshing(false)
+        }
       }
     },
     [page, categoryFilter, sourceFilter, statusFilter, searchFilter]
@@ -268,14 +278,8 @@ export default function AdminResourcesPage() {
   )
 
   const getFormatBadge = (doc: Document) => {
-    const type = doc.file_type || ''
-    if (type.includes('pdf')) return <Badge variant="pdf" className="text-[10px]">PDF</Badge>
-    if (type.includes('presentation') || type.includes('powerpoint'))
-      return <Badge variant="ppt" className="text-[10px]">PPTX</Badge>
-    if (type.includes('spreadsheet') || type.includes('excel'))
-      return <Badge variant="xls" className="text-[10px]">XLSX</Badge>
-    if (type.includes('image')) return <Badge variant="mineral" className="text-[10px]">IMAGE</Badge>
-    return <Badge variant="outline" className="text-[10px]">DOC</Badge>
+    const format = getDocumentFormat(doc)
+    return <Badge variant={format.badge} className="text-[10px]">{format.short}</Badge>
   }
 
   const getSourceBadge = (source: DocumentSource) => {

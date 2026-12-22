@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient, isSupabaseConfigured } from '@/lib/supabase/server'
+import { fetchPage } from '@/lib/supabase/query'
 import { getAuthContext } from '@/lib/auth'
 import {
   isUuid,
@@ -95,9 +96,9 @@ export async function GET(request: NextRequest) {
       query = query.lte('created_at', parsedDateTo.iso)
     }
 
-    query = query.order('created_at', { ascending: false }).range(offset, offset + limit - 1)
+    query = query.order('created_at', { ascending: false })
 
-    const { data: logs, count, error } = await query
+    const { data: logs, count, error } = await fetchPage(query, offset, limit)
 
     if (error) {
       console.error('Activity logs GET error:', error)

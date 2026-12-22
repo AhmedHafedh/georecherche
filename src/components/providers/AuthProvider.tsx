@@ -1,6 +1,6 @@
 'use client'
 
-import React, { createContext, useContext, useState, useEffect, useCallback, useMemo } from 'react'
+import React, { createContext, useContext, useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import type { User, Session } from '@supabase/supabase-js'
 import { createClient, isSupabaseConfiguredClient } from '@/lib/supabase/client'
 import type { Profile } from '@/types/database'
@@ -34,6 +34,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const supabaseConfigured = isSupabaseConfiguredClient()
   const supabase = useMemo(() => (supabaseConfigured ? createClient() : null), [supabaseConfigured])
 
+  // Lets a slow profile response be ignored once the user has signed out or changed account
+  const currentUserIdRef = useRef<string | null>(null)
+
+  const applySession = useCallback((nextSession: Session | null) => {
+    currentUserIdRef.current = nextSession?.user?.id ?? null
+    setSession(nextSession)
+    setUser(nextSession?.user ?? null)
+    if (!nextSession?.user) setProfile(null)
+  }, [])
+
   const fetchProfile = useCallback(
     async (userId: string) => {
       if (!supabase) return
@@ -44,6 +54,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           .eq('id', userId)
           .single()
 
+        if (currentUserIdRef.current !== userId) return
         if (!error && data) {
           setProfile(data as Profile)
         } else {
@@ -82,17 +93,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const {
         data: { session: currentSession },
       } = await supabase.auth.getSession()
-      setSession(currentSession)
-      setUser(currentSession?.user ?? null)
+      applySession(currentSession)
       if (currentSession?.user) {
         await fetchProfile(currentSession.user.id)
-      } else {
-        setProfile(null)
       }
     } finally {
       setIsLoading(false)
     }
-  }, [supabaseConfigured, supabase, fetchLocalSession, fetchProfile])
+  }, [supabaseConfigured, supabase, applySession, fetchLocalSession, fetchProfile])
 
   useEffect(() => {
     let mounted = true
@@ -110,8 +118,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           data: { session: initialSession },
         } = await supabase!.auth.getSession()
         if (!mounted) return
-        setSession(initialSession)
-        setUser(initialSession?.user ?? null)
+        applySession(initialSession)
         if (initialSession?.user) {
           await fetchProfile(initialSession.user.id)
         }
@@ -124,23 +131,28 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange(async (_event, currentSession) => {
+    } = supabase.auth.onAuthStateChange((_event, currentSession) => {
       if (!mounted) return
-      setSession(currentSession)
-      setUser(currentSession?.user ?? null)
-      if (currentSession?.user) {
-        await fetchProfile(currentSession.user.id)
-      } else {
-        setProfile(null)
+      applySession(currentSession)
+      const signedInUser = currentSession?.user
+      if (!signedInUser) {
+        setIsLoading(false)
+        return
       }
-      setIsLoading(false)
+      // Supabase holds its auth lock while this callback runs, and a query needs the same lock:
+      // awaiting one here can freeze every later auth call.
+      setTimeout(async () => {
+        if (!mounted) return
+        await fetchProfile(signedInUser.id)
+        if (mounted) setIsLoading(false)
+      }, 0)
     })
 
     return () => {
       mounted = false
       subscription.unsubscribe()
     }
-  }, [supabaseConfigured, supabase, fetchLocalSession, fetchProfile])
+  }, [supabaseConfigured, supabase, applySession, fetchLocalSession, fetchProfile])
 
   const signIn = useCallback(
     async (email: string, password: string) => {
@@ -162,6 +174,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         }
         const { data, error } = await supabase.auth.signInWithPassword({ email, password })
         if (error) throw error
+        applySession(data.session)
+        if (data.user) await fetchProfile(data.user.id)
         return { success: true, data }
       } catch (error: any) {
         return { success: false, error: error.message }
@@ -169,7 +183,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         setIsLoading(false)
       }
     },
-    [supabaseConfigured, supabase]
+    [supabaseConfigured, supabase, applySession, fetchProfile]
   )
 
   const signUp = useCallback(
@@ -212,16 +226,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
       const { error } = await supabase.auth.signOut()
       if (error) throw error
-      setUser(null)
-      setProfile(null)
-      setSession(null)
+      applySession(null)
       return { success: true }
     } catch (error: any) {
       return { success: false, error: error.message }
     } finally {
       setIsLoading(false)
     }
-  }, [supabaseConfigured, supabase])
+  }, [supabaseConfigured, supabase, applySession])
 
   const resetPassword = useCallback(
     async (email: string, redirectTo?: string) => {

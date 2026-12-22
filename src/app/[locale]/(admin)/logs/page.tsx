@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useState, useEffect, useCallback } from 'react'
+import React, { useState, useEffect, useCallback, useRef } from 'react'
 import {
   ScrollText,
   Search,
@@ -63,8 +63,13 @@ export default function AdminLogsPage() {
     setMounted(true)
   }, [])
 
+  // A slow answer to an earlier filter must not replace the current list
+  const latestRequestRef = useRef(0)
+
   const fetchLogs = useCallback(
     async (options?: { silent?: boolean }) => {
+      const requestId = ++latestRequestRef.current
+      const isStale = () => requestId !== latestRequestRef.current
       if (options?.silent) {
         setIsRefreshing(true)
       } else {
@@ -82,6 +87,7 @@ export default function AdminLogsPage() {
 
         const res = await fetch(`/api/activity-logs?${sp.toString()}`, { cache: 'no-store' })
         const json = await res.json().catch(() => ({}))
+        if (isStale()) return
 
         if (!res.ok || !json.success) {
           const msg = json.error || 'Impossible de charger le journal des activités.'
@@ -94,12 +100,15 @@ export default function AdminLogsPage() {
         setTotalLogs(Number(json.total ?? 0))
         setTotalPages(Math.max(1, Number(json.totalPages ?? 1)))
       } catch {
+        if (isStale()) return
         const msg = 'Erreur réseau lors du chargement du journal des activités.'
         setErrorMessage(msg)
         toast.error(msg)
       } finally {
-        setIsLoading(false)
-        setIsRefreshing(false)
+        if (!isStale()) {
+          setIsLoading(false)
+          setIsRefreshing(false)
+        }
       }
     },
     [page, actionFilter, search]

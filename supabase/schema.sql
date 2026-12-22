@@ -272,7 +272,7 @@ CREATE TABLE IF NOT EXISTS public.comments (
   user_id UUID NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
   rating INTEGER CHECK (rating BETWEEN 1 AND 5),
   content TEXT,
-  is_approved BOOLEAN NOT NULL DEFAULT true,
+  is_approved BOOLEAN NOT NULL DEFAULT false,
   created_at TIMESTAMPTZ NOT NULL DEFAULT timezone('utc'::text, now()),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT timezone('utc'::text, now())
 );
@@ -400,6 +400,20 @@ BEGIN
   );
 END;
 $$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public;
+
+-- Helper function: compte connecté et non suspendu
+CREATE OR REPLACE FUNCTION public.is_active_user()
+RETURNS BOOLEAN
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = public
+AS $$
+  SELECT EXISTS (
+    SELECT 1 FROM public.profiles
+    WHERE id = auth.uid() AND is_active = true
+  );
+$$;
 
 -- Trigger anti-escalade de privilèges sur profiles
 CREATE OR REPLACE FUNCTION public.prevent_profile_privilege_escalation()
@@ -602,15 +616,37 @@ CREATE POLICY "Downloads readable by admins and own user" ON public.downloads
 DROP POLICY IF EXISTS "Anyone can record download" ON public.downloads;
 DROP POLICY IF EXISTS "Authenticated users can record own download" ON public.downloads;
 CREATE POLICY "Authenticated users can record own download" ON public.downloads
-  FOR INSERT WITH CHECK (auth.uid() IS NOT NULL AND auth.uid() = user_id);
+  FOR INSERT WITH CHECK (
+    auth.uid() = user_id
+    AND public.is_active_user()
+    AND (
+      public.is_admin()
+      OR EXISTS (
+        SELECT 1 FROM public.documents d
+        WHERE d.id = downloads.document_id AND d.status = 'published' AND d.is_deleted = false
+      )
+    )
+  );
 
 -- 5. Favorites
 DROP POLICY IF EXISTS "Users can view their favorites" ON public.favorites;
 CREATE POLICY "Users can view their favorites" ON public.favorites FOR SELECT USING (auth.uid() = user_id);
 DROP POLICY IF EXISTS "Users can add favorites" ON public.favorites;
-CREATE POLICY "Users can add favorites" ON public.favorites FOR INSERT WITH CHECK (auth.uid() = user_id);
+CREATE POLICY "Users can add favorites" ON public.favorites
+  FOR INSERT WITH CHECK (
+    auth.uid() = user_id
+    AND public.is_active_user()
+    AND (
+      public.is_admin()
+      OR EXISTS (
+        SELECT 1 FROM public.documents d
+        WHERE d.id = favorites.document_id AND d.status = 'published' AND d.is_deleted = false
+      )
+    )
+  );
 DROP POLICY IF EXISTS "Users can delete their favorites" ON public.favorites;
-CREATE POLICY "Users can delete their favorites" ON public.favorites FOR DELETE USING (auth.uid() = user_id);
+CREATE POLICY "Users can delete their favorites" ON public.favorites
+  FOR DELETE USING (auth.uid() = user_id AND public.is_active_user());
 
 -- 6. Announcements
 DROP POLICY IF EXISTS "Active announcements readable by all" ON public.announcements;
@@ -618,22 +654,27 @@ CREATE POLICY "Active announcements readable by all" ON public.announcements FOR
 DROP POLICY IF EXISTS "Admins manage announcements" ON public.announcements;
 CREATE POLICY "Admins manage announcements" ON public.announcements FOR ALL USING (public.is_admin()) WITH CHECK (public.is_admin());
 
--- 7. Activity Logs (INSERT réservé aux admins ou aux utilisateurs authentifiés pour leur propre user_id)
+-- 7. Activity Logs (INSERT réservé aux admins, sous leur propre identité ; le formulaire de contact passe par submit_contact_message)
 DROP POLICY IF EXISTS "Admins can view logs" ON public.activity_logs;
 CREATE POLICY "Admins can view logs" ON public.activity_logs FOR SELECT USING (public.is_admin());
 DROP POLICY IF EXISTS "Insert logs" ON public.activity_logs;
 DROP POLICY IF EXISTS "Authenticated actors can insert own logs" ON public.activity_logs;
-CREATE POLICY "Authenticated actors can insert own logs" ON public.activity_logs
-  FOR INSERT WITH CHECK (
-    public.is_admin() OR (auth.uid() IS NOT NULL AND user_id = auth.uid())
-  );
+DROP POLICY IF EXISTS "Admins can insert own logs" ON public.activity_logs;
+CREATE POLICY "Admins can insert own logs" ON public.activity_logs
+  FOR INSERT WITH CHECK (public.is_admin() AND user_id = auth.uid());
 
 -- 8. Reports
 DROP POLICY IF EXISTS "Admins view reports" ON public.reports;
 CREATE POLICY "Admins view reports" ON public.reports FOR SELECT USING (public.is_admin() OR auth.uid() = reporter_id);
 DROP POLICY IF EXISTS "Users can create reports" ON public.reports;
 CREATE POLICY "Users can create reports" ON public.reports
-  FOR INSERT WITH CHECK (auth.uid() = reporter_id OR reporter_id IS NULL);
+  FOR INSERT WITH CHECK (
+    (reporter_id IS NULL OR (auth.uid() = reporter_id AND public.is_active_user()))
+    AND status = 'pending'
+    AND reviewed_by IS NULL
+    AND reviewed_at IS NULL
+    AND resolution_note IS NULL
+  );
 DROP POLICY IF EXISTS "Admins can update reports" ON public.reports;
 CREATE POLICY "Admins can update reports" ON public.reports FOR UPDATE USING (public.is_admin()) WITH CHECK (public.is_admin());
 
@@ -649,7 +690,9 @@ CREATE POLICY "Approved comments readable by all" ON public.comments
   FOR SELECT USING (is_approved = true OR public.is_admin() OR auth.uid() = user_id);
 DROP POLICY IF EXISTS "Authenticated users can comment" ON public.comments;
 CREATE POLICY "Authenticated users can comment" ON public.comments
-  FOR INSERT WITH CHECK (auth.uid() = user_id);
+  FOR INSERT WITH CHECK (
+    auth.uid() = user_id AND public.is_active_user() AND is_approved = false
+  );
 DROP POLICY IF EXISTS "Users can edit own comment" ON public.comments;
 CREATE POLICY "Users can edit own comment" ON public.comments
   FOR UPDATE
@@ -852,27 +895,35 @@ ON CONFLICT (id) DO UPDATE SET
   file_size_limit = EXCLUDED.file_size_limit,
   allowed_mime_types = EXCLUDED.allowed_mime_types;
 
-CREATE OR REPLACE FUNCTION public.is_active_user()
+-- Un étudiant ne peut lire que les fichiers des documents publiés et non supprimés.
+-- file_url contient le chemin de l'objet, ou une URL Storage qui se termine par ce chemin.
+CREATE OR REPLACE FUNCTION public.can_read_document_file(object_name TEXT)
 RETURNS BOOLEAN
 LANGUAGE sql
 STABLE
 SECURITY DEFINER
 SET search_path = public
 AS $$
-  SELECT EXISTS (
-    SELECT 1 FROM public.profiles
-    WHERE id = auth.uid() AND is_active = true
+  SELECT public.is_admin() OR (
+    public.is_active_user() AND EXISTS (
+      SELECT 1 FROM public.documents d
+      WHERE d.status = 'published'
+        AND d.is_deleted = false
+        AND (
+          ltrim(d.file_url, '/') = object_name
+          OR right(split_part(d.file_url, '?', 1), length('/documents/' || object_name))
+             = '/documents/' || object_name
+        )
+    )
   );
 $$;
 
 DROP POLICY IF EXISTS "Authenticated active users can read documents files" ON storage.objects;
-CREATE POLICY "Authenticated active users can read documents files"
+DROP POLICY IF EXISTS "Active users can read published documents files" ON storage.objects;
+CREATE POLICY "Active users can read published documents files"
   ON storage.objects FOR SELECT
   TO authenticated
-  USING (
-    bucket_id = 'documents'
-    AND (public.is_admin() OR public.is_active_user())
-  );
+  USING (bucket_id = 'documents' AND public.can_read_document_file(name));
 
 DROP POLICY IF EXISTS "Admins can upload documents files" ON storage.objects;
 CREATE POLICY "Admins can upload documents files"

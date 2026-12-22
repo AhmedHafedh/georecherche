@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useCallback, useEffect, useState } from 'react'
+import React, { useCallback, useEffect, useState, useRef } from 'react'
 import { useParams } from 'next/navigation'
 import {
   Trash2,
@@ -49,8 +49,13 @@ export default function AdminTrashPage() {
   const [docToDelete, setDocToDelete] = useState<Document | null>(null)
   const [isEmptyTrashOpen, setIsEmptyTrashOpen] = useState(false)
 
+  // A slow answer to an earlier filter must not replace the current list
+  const latestRequestRef = useRef(0)
+
   const fetchTrash = useCallback(
     async (options?: { silent?: boolean }) => {
+      const requestId = ++latestRequestRef.current
+      const isStale = () => requestId !== latestRequestRef.current
       if (options?.silent) {
         setIsRefreshing(true)
       } else {
@@ -68,6 +73,7 @@ export default function AdminTrashPage() {
 
         const res = await fetch(`/api/documents?${sp.toString()}`, { cache: 'no-store' })
         const json = await res.json().catch(() => ({}))
+        if (isStale()) return
         if (!res.ok || !json.success) {
           const msg = json.error || 'Impossible de charger la corbeille depuis la base de données.'
           setErrorMessage(msg)
@@ -87,12 +93,15 @@ export default function AdminTrashPage() {
           setPage(pages)
         }
       } catch {
+        if (isStale()) return
         const msg = 'Erreur réseau lors du chargement de la corbeille.'
         setErrorMessage(msg)
         toast.error(msg)
       } finally {
-        setIsLoading(false)
-        setIsRefreshing(false)
+        if (!isStale()) {
+          setIsLoading(false)
+          setIsRefreshing(false)
+        }
       }
     },
     [page, search]

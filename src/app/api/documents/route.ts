@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
 import { createClient, createStorageClient, isSupabaseConfigured } from '@/lib/supabase/server'
+import { fetchPage } from '@/lib/supabase/query'
 import { getAuthContext } from '@/lib/auth'
 import { MAX_FILE_SIZE, STORAGE_BUCKET_DOCUMENTS } from '@/lib/constants'
 import {
@@ -300,9 +301,10 @@ export async function GET(request: NextRequest) {
 
     const validSortFields = ['created_at', 'download_count', 'view_count', 'title']
     const sortField = validSortFields.includes(sortBy) ? sortBy : 'created_at'
-    query = query.order(sortField, { ascending: sortOrder }).range(offset, offset + limit - 1)
+    // `id` breaks ties so that a document cannot appear on two pages
+    query = query.order(sortField, { ascending: sortOrder }).order('id', { ascending: true })
 
-    const { data, count, error } = await query
+    const { data, count, error } = await fetchPage(query, offset, limit)
 
     if (error) {
       console.error('Error fetching documents:', error)

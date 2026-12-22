@@ -31,6 +31,9 @@ export function sanitizeRedirectPath(raw: string | null | undefined, fallback = 
   try {
     const parsed = new URL(trimmed, 'http://localhost')
     if (parsed.origin !== 'http://localhost') return fallback
+    // Dot segments are resolved by the parser: `/.//evil.com` becomes `//evil.com`,
+    // which browsers follow to another site.
+    if (parsed.pathname.startsWith('//')) return fallback
     return `${parsed.pathname}${parsed.search}${parsed.hash}`
   } catch {
     return fallback
@@ -132,6 +135,9 @@ export function extractSafeDocumentsBucketPath(raw: string | null | undefined): 
   return segments.join('/')
 }
 
+// Keeps `offset` inside the integer range accepted by PostgreSQL
+const MAX_PAGE = 1_000_000
+
 /**
  * Safe pagination parser that never returns NaN and enforces upper bounds.
  */
@@ -146,7 +152,7 @@ export function parsePagination(
   const rawPage = Number.parseInt(searchParams.get('page') || '', 10)
   const rawLimit = Number.parseInt(searchParams.get('limit') || '', 10)
 
-  const page = Number.isFinite(rawPage) && rawPage >= 1 ? rawPage : defaultPage
+  const page = Number.isFinite(rawPage) && rawPage >= 1 ? Math.min(rawPage, MAX_PAGE) : defaultPage
   const limit = Number.isFinite(rawLimit) && rawLimit >= 1 ? Math.min(rawLimit, maxLimit) : defaultLimit
   const offset = (page - 1) * limit
 

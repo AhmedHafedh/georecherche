@@ -203,10 +203,15 @@ export function GoogleDriveImporter({
     fetchDriveStatus()
   }, [fetchDriveStatus])
 
+  // A slow answer for a folder already left must not replace the current one
+  const latestFilesRequestRef = useRef(0)
+
   const fetchDriveFiles = useCallback(
     async (opts?: { pageToken?: string; append?: boolean }) => {
       if (!driveStatus?.configured || !driveStatus?.connected) return
 
+      const requestId = ++latestFilesRequestRef.current
+      const isStale = () => requestId !== latestFilesRequestRef.current
       const append = Boolean(opts?.append && opts?.pageToken)
       if (append) {
         setIsLoadingMore(true)
@@ -235,6 +240,7 @@ export function GoogleDriveImporter({
           cache: 'no-store',
         })
         const data = await res.json()
+        if (isStale()) return
 
         if (!res.ok) {
           throw new Error(data.error || 'Impossible de charger les fichiers Google Drive.')
@@ -260,11 +266,14 @@ export function GoogleDriveImporter({
         setFiles((prev) => (append ? [...prev, ...incoming] : incoming))
         setNextPageToken(data.nextPageToken || undefined)
       } catch (err) {
+        if (isStale()) return
         const msg = err instanceof Error ? err.message : 'Erreur lors du chargement Google Drive.'
         setFilesError(msg)
       } finally {
-        setIsLoadingFiles(false)
-        setIsLoadingMore(false)
+        if (!isStale()) {
+          setIsLoadingFiles(false)
+          setIsLoadingMore(false)
+        }
       }
     },
     [driveStatus?.configured, driveStatus?.connected, currentFolderId, debouncedSearch, selectedFormat]

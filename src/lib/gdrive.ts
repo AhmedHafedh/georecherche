@@ -70,6 +70,8 @@ const GOOGLE_REVOKE_URL = 'https://oauth2.googleapis.com/revoke'
 const GOOGLE_USERINFO_URL = 'https://openidconnect.googleapis.com/v1/userinfo'
 const GOOGLE_DRIVE_API = 'https://www.googleapis.com/drive/v3'
 const FETCH_TIMEOUT_MS = 15_000
+// Covers the whole body, which can weigh up to MAX_FILE_SIZE
+const DOWNLOAD_TIMEOUT_MS = 120_000
 
 const DRIVE_FILE_ID_REGEX = /^[a-zA-Z0-9_-]{10,128}$/
 
@@ -761,7 +763,7 @@ export async function downloadOrExportDriveFile(
     headers: {
       Authorization: `Bearer ${accessToken}`,
     },
-    signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+    signal: AbortSignal.timeout(DOWNLOAD_TIMEOUT_MS),
   })
 
   if (!res.ok) {

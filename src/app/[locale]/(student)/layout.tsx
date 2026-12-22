@@ -30,7 +30,15 @@ export default function StudentLayout({
   const [isSigningOut, setIsSigningOut] = React.useState(false)
 
   const normalizedPathname = stripLocalePrefix(pathname)
-  const otherLocaleHref = isAr ? normalizedPathname : `/ar${normalizedPathname}`
+
+  // The middleware follows the NEXT_LOCALE cookie, so a plain link to the French page
+  // would be redirected straight back to Arabic.
+  const handleLocaleSwitch = () => {
+    const targetLocale = isAr ? 'fr' : 'ar'
+    window.document.cookie = `NEXT_LOCALE=${targetLocale}; path=/; max-age=31536000; samesite=lax`
+    router.push(isAr ? normalizedPathname : `/ar${normalizedPathname}`)
+    router.refresh()
+  }
 
   React.useEffect(() => {
     if (!isLoading && !isAuthenticated) {
@@ -108,14 +116,16 @@ export default function StudentLayout({
           </div>
 
           <div className="flex items-center gap-1 shrink-0">
-            <Button asChild variant="ghost" size="sm" className="h-8 px-2 text-xs">
-              <Link
-                href={otherLocaleHref}
-                aria-label={isAr ? 'التبديل إلى الفرنسية' : 'Passer en arabe'}
-              >
-                <Globe className="w-3.5 h-3.5 me-1" aria-hidden="true" />
-                <span>{isAr ? 'FR' : 'AR'}</span>
-              </Link>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={handleLocaleSwitch}
+              aria-label={isAr ? 'التبديل إلى الفرنسية' : 'Passer en arabe'}
+              className="h-8 px-2 text-xs"
+            >
+              <Globe className="w-3.5 h-3.5 me-1" aria-hidden="true" />
+              <span>{isAr ? 'FR' : 'AR'}</span>
             </Button>
             <Button
               type="button"
@@ -276,11 +286,15 @@ export default function StudentLayout({
 
         <div className="p-6 border-t border-border space-y-3">
           <div className="flex items-center justify-between gap-2">
-            <Button asChild variant="outline" size="sm" className="flex-1 h-9 text-xs gap-1.5">
-              <Link href={otherLocaleHref}>
-                <Globe className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>{isAr ? 'Français' : 'العربية'}</span>
-              </Link>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={handleLocaleSwitch}
+              className="flex-1 h-9 text-xs gap-1.5"
+            >
+              <Globe className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>{isAr ? 'Français' : 'العربية'}</span>
             </Button>
             <Button
               type="button"

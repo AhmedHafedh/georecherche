@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import { createClient, isSupabaseConfigured } from '@/lib/supabase/server'
+import { fetchAllRows } from '@/lib/supabase/query'
 import { getAuthContext } from '@/lib/auth'
 import { Json } from '@/types/database'
 import { NO_CACHE_HEADERS } from '@/lib/categories'
@@ -70,10 +71,14 @@ export async function GET() {
       supabase.from('profiles').select('id', { count: 'exact', head: true }).eq('role', 'student'),
       supabase.from('profiles').select('id', { count: 'exact', head: true }).eq('role', 'admin'),
       supabase.from('profiles').select('id', { count: 'exact', head: true }).eq('is_active', true),
-      supabase
-        .from('documents')
-        .select('id, status, category_id, view_count')
-        .eq('is_deleted', false),
+      fetchAllRows((from, to) =>
+        supabase
+          .from('documents')
+          .select('id, status, category_id, view_count')
+          .eq('is_deleted', false)
+          .order('id', { ascending: true })
+          .range(from, to)
+      ),
       supabase.from('documents').select('id', { count: 'exact', head: true }).eq('is_deleted', true),
       supabase
         .from('categories')
@@ -99,15 +104,23 @@ export async function GET() {
         .select('id, user_id, action, resource_type, resource_id, metadata, ip_address, created_at, user:profiles(email, full_name)')
         .order('created_at', { ascending: false })
         .limit(10),
-      supabase
-        .from('downloads')
-        .select('downloaded_at')
-        .gte('downloaded_at', sixMonthsStart.toISOString()),
-      supabase
-        .from('documents')
-        .select('created_at')
-        .eq('is_deleted', false)
-        .gte('created_at', sixMonthsStart.toISOString()),
+      fetchAllRows((from, to) =>
+        supabase
+          .from('downloads')
+          .select('downloaded_at')
+          .gte('downloaded_at', sixMonthsStart.toISOString())
+          .order('id', { ascending: true })
+          .range(from, to)
+      ),
+      fetchAllRows((from, to) =>
+        supabase
+          .from('documents')
+          .select('created_at')
+          .eq('is_deleted', false)
+          .gte('created_at', sixMonthsStart.toISOString())
+          .order('id', { ascending: true })
+          .range(from, to)
+      ),
       supabase
         .from('profiles')
         .select('id', { count: 'exact', head: true })

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
 import { createClient, isSupabaseConfigured } from '@/lib/supabase/server'
+import { fetchPage } from '@/lib/supabase/query'
 import { getAuthContext } from '@/lib/auth'
 import {
   isUuid,
@@ -87,17 +88,15 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    const { data: report, error } = await supabase
-      .from('reports')
-      .insert({
-        document_id,
-        reporter_id: ctx.user?.id || null,
-        reason,
-        description: description || null,
-        status: 'pending',
-      })
-      .select()
-      .single()
+    // The row is not read back: RLS hides reports from anonymous reporters, so asking for it
+    // would make the insert fail.
+    const { error } = await supabase.from('reports').insert({
+      document_id,
+      reporter_id: ctx.user?.id || null,
+      reason,
+      description: description || null,
+      status: 'pending',
+    })
 
     if (error) {
       console.error('Error inserting report:', error)
@@ -112,7 +111,6 @@ export async function POST(request: NextRequest) {
       {
         success: true,
         message: 'Signalement enregistré avec succès. Merci de contribuer à la qualité de GeoRecherche.',
-        data: report,
       },
       { status: 201, headers: NO_CACHE_HEADERS }
     )
@@ -174,9 +172,9 @@ export async function GET(request: NextRequest) {
       query = query.eq('status', status)
     }
 
-    query = query.order('created_at', { ascending: false }).range(offset, offset + limit - 1)
+    query = query.order('created_at', { ascending: false })
 
-    const { data, count, error } = await query
+    const { data, count, error } = await fetchPage(query, offset, limit)
 
     if (error) {
       console.error('Reports GET error:', error)

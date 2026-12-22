@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient, isSupabaseConfigured } from '@/lib/supabase/server'
+import { fetchPage } from '@/lib/supabase/query'
 import { getAuthContext } from '@/lib/auth'
 import {
   isUuid,
@@ -263,9 +264,10 @@ export async function GET(request: NextRequest) {
         break
     }
 
-    query = query.range(offset, offset + limit - 1)
+    // `id` breaks ties so that a document cannot appear on two pages
+    query = query.order('id', { ascending: true })
 
-    const { data, count, error } = await query
+    const { data, count, error } = await fetchPage(query, offset, limit)
 
     if (error) {
       console.error('Search error:', error)

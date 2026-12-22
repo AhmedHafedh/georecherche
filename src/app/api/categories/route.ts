@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
 import { createClient, isSupabaseConfigured } from '@/lib/supabase/server'
+import { fetchAllRows } from '@/lib/supabase/query'
 import { getAuthContext } from '@/lib/auth'
 import { isUuid, safeJsonBody, mapSupabaseError, getClientIp } from '@/lib/security'
 import { NO_CACHE_HEADERS, resolveCanonicalCategorySlug } from '@/lib/categories'
@@ -92,18 +93,18 @@ export async function GET(request: NextRequest) {
     }
 
     // Count only non-deleted documents (and only published for public callers)
-    let docsQuery = supabase
-      .from('documents')
-      .select('category_id')
-      .eq('is_deleted', false)
-
-    if (!includeInactive) {
-      docsQuery = docsQuery.eq('status', 'published')
-    }
+    const loadDocumentCategories = () =>
+      fetchAllRows((from, to) => {
+        let docsQuery = supabase.from('documents').select('category_id').eq('is_deleted', false)
+        if (!includeInactive) {
+          docsQuery = docsQuery.eq('status', 'published')
+        }
+        return docsQuery.order('id', { ascending: true }).range(from, to)
+      })
 
     const [{ data: rawCategories, error }, { data: docRows, error: docsError }] = await Promise.all([
       catQuery,
-      docsQuery,
+      loadDocumentCategories(),
     ])
 
     if (error) {

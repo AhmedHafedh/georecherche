@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
 import { createClient, isSupabaseConfigured } from '@/lib/supabase/server'
+import { fetchPage } from '@/lib/supabase/query'
 import { getAuthContext } from '@/lib/auth'
 import {
   isUuid,
@@ -67,7 +68,7 @@ export async function GET(request: NextRequest) {
           `email.ilike.%${safeSearch}%,full_name.ilike.%${safeSearch}%,university.ilike.%${safeSearch}%`
         )
       }
-      return q.order('created_at', { ascending: false }).range(offset, offset + limit - 1)
+      return fetchPage(q.order('created_at', { ascending: false }), offset, limit)
     }
 
     const [primaryRes, studentsCountRes, adminsCountRes, activeCountRes] = await Promise.all([

@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useCallback, useEffect, useState } from 'react'
+import React, { useCallback, useEffect, useState, useRef } from 'react'
 import { useParams } from 'next/navigation'
 import {
   Search,
@@ -74,8 +74,13 @@ export default function AdminUsersPage() {
 
   const [selectedUser, setSelectedUser] = useState<UserWithStats | null>(null)
 
+  // A slow answer to an earlier filter must not replace the current list
+  const latestRequestRef = useRef(0)
+
   const fetchUsers = useCallback(
     async (options?: { silent?: boolean }) => {
+      const requestId = ++latestRequestRef.current
+      const isStale = () => requestId !== latestRequestRef.current
       if (options?.silent) {
         setIsRefreshing(true)
       } else {
@@ -96,6 +101,7 @@ export default function AdminUsersPage() {
           cache: 'no-store',
         })
         const json = await res.json().catch(() => ({}))
+        if (isStale()) return
 
         if (!res.ok || !json.success) {
           const msg = json.error || 'Impossible de charger les utilisateurs'
@@ -129,12 +135,15 @@ export default function AdminUsersPage() {
           })
         }
       } catch {
+        if (isStale()) return
         const msg = 'Erreur réseau lors du chargement des utilisateurs'
         setErrorMessage(msg)
         toast.error(msg)
       } finally {
-        setIsLoading(false)
-        setIsRefreshing(false)
+        if (!isStale()) {
+          setIsLoading(false)
+          setIsRefreshing(false)
+        }
       }
     },
     [page, roleFilter, statusFilter, search]

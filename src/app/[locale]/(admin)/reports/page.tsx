@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useCallback, useEffect, useState } from 'react'
+import React, { useCallback, useEffect, useState, useRef } from 'react'
 import Link from 'next/link'
 import { useParams } from 'next/navigation'
 import {
@@ -82,8 +82,13 @@ export default function AdminReportsPage() {
   const [resolutionNote, setResolutionNote] = useState('')
   const [isSaving, setIsSaving] = useState(false)
 
+  // A slow answer to an earlier filter must not replace the current list
+  const latestRequestRef = useRef(0)
+
   const fetchReports = useCallback(
     async (options?: { silent?: boolean }) => {
+      const requestId = ++latestRequestRef.current
+      const isStale = () => requestId !== latestRequestRef.current
       if (options?.silent) {
         setIsRefreshing(true)
       } else {
@@ -102,6 +107,7 @@ export default function AdminReportsPage() {
 
         const res = await fetch(`/api/reports?${sp.toString()}`, { cache: 'no-store' })
         const json = await res.json().catch(() => ({}))
+        if (isStale()) return
 
         if (!res.ok || !json.success) {
           const msg =
@@ -132,14 +138,17 @@ export default function AdminReportsPage() {
           setPage(pages)
         }
       } catch {
+        if (isStale()) return
         const msg = isAr
           ? 'خطأ في الشبكة أثناء تحميل البلاغات.'
           : 'Erreur réseau lors du chargement des signalements.'
         setErrorMessage(msg)
         toast.error(msg)
       } finally {
-        setIsLoading(false)
-        setIsRefreshing(false)
+        if (!isStale()) {
+          setIsLoading(false)
+          setIsRefreshing(false)
+        }
       }
     },
     [page, statusFilter, isAr]
