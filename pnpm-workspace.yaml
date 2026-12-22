@@ -1,2 +1,7 @@
 overrides:
   postcss: '>=8.5.33'
+# Both packages ship ready-made binaries: their install scripts are not needed.
+# pnpm stops the installation on a script that is neither allowed nor refused.
+allowBuilds:
+  '@parcel/watcher': false
+  '@swc/core': false
