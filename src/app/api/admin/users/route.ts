@@ -1,9 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { apiError, authorize } from '@/lib/api'
 import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
 import { createClient, isSupabaseConfigured } from '@/lib/supabase/server'
 import { fetchPage } from '@/lib/supabase/query'
-import { getAuthContext } from '@/lib/auth'
 import {
   isUuid,
   sanitizePostgrestSearch,
@@ -24,15 +24,10 @@ const patchUserSchema = z.object({
 
 export async function GET(request: NextRequest) {
   try {
-    const ctx = await getAuthContext()
-    if (!ctx.isAuthenticated) {
-      return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 })
-    }
-    if (!ctx.isAdmin) {
-      return NextResponse.json({ success: false, error: 'Forbidden: Admin access required' }, { status: 403 })
-    }
+    const { denied } = await authorize('admin')
+    if (denied) return denied
     if (!isSupabaseConfigured()) {
-      return NextResponse.json({ success: false, error: 'Supabase is not configured' }, { status: 503 })
+      return apiError(503, 'Supabase is not configured')
     }
 
     const { searchParams } = new URL(request.url)
@@ -43,10 +38,10 @@ export async function GET(request: NextRequest) {
     const rawSearch = searchParams.get('search') || searchParams.get('q')
 
     if (role && !['student', 'admin'].includes(role)) {
-      return NextResponse.json({ success: false, error: 'Invalid role filter' }, { status: 400 })
+      return apiError(400, 'Invalid role filter')
     }
     if (status && !['active', 'suspended'].includes(status)) {
-      return NextResponse.json({ success: false, error: 'Invalid status filter' }, { status: 400 })
+      return apiError(400, 'Invalid status filter')
     }
 
     // Uses authenticated admin's Supabase client + RLS ("Users and admins can view profiles")
@@ -93,7 +88,7 @@ export async function GET(request: NextRequest) {
     if (queryError) {
       console.error('Error fetching admin users:', queryError)
       const mapped = mapSupabaseError(queryError)
-      return NextResponse.json({ success: false, error: mapped.message }, { status: mapped.status })
+      return apiError(mapped.status, mapped.message)
     }
 
     const profiles: Array<Record<string, unknown>> = (rawProfiles || []).map((p) => {
@@ -125,34 +120,26 @@ export async function GET(request: NextRequest) {
     )
   } catch (err) {
     console.error('Admin users GET error:', err)
-    return NextResponse.json({ success: false, error: 'Internal server error' }, { status: 500 })
+    return apiError(500, 'Internal server error')
   }
 }
 
 export async function PATCH(request: NextRequest) {
   try {
-    const ctx = await getAuthContext()
-    if (!ctx.isAuthenticated || !ctx.user) {
-      return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 })
-    }
-    if (!ctx.isAdmin) {
-      return NextResponse.json({ success: false, error: 'Forbidden: Admin access required' }, { status: 403 })
-    }
+    const { ctx, denied } = await authorize('admin')
+    if (denied) return denied
     if (!isSupabaseConfigured()) {
-      return NextResponse.json({ success: false, error: 'Supabase is not configured' }, { status: 503 })
+      return apiError(503, 'Supabase is not configured')
     }
 
     const parsedBody = await safeJsonBody(request)
     if (!parsedBody.ok) {
-      return NextResponse.json({ success: false, error: parsedBody.error }, { status: 400 })
+      return apiError(400, parsedBody.error)
     }
 
     const parsed = patchUserSchema.safeParse(parsedBody.data)
     if (!parsed.success) {
-      return NextResponse.json(
-        { success: false, error: parsed.error.issues[0]?.message || 'Invalid user update payload' },
-        { status: 400 }
-      )
+      return apiError(400, parsed.error.issues[0]?.message || 'Invalid user update payload')
     }
 
     const { id, is_active, role } = parsed.data
@@ -160,16 +147,10 @@ export async function PATCH(request: NextRequest) {
     // Prevent admin from deactivating or demoting themselves
     if (id === ctx.user.id) {
       if (is_active === false) {
-        return NextResponse.json(
-          { success: false, error: 'Cannot deactivate your own admin account' },
-          { status: 400 }
-        )
+        return apiError(400, 'Cannot deactivate your own admin account')
       }
       if (role && role !== 'admin') {
-        return NextResponse.json(
-          { success: false, error: 'Cannot demote your own admin account' },
-          { status: 400 }
-        )
+        return apiError(400, 'Cannot demote your own admin account')
       }
     }
 
@@ -178,7 +159,7 @@ export async function PATCH(request: NextRequest) {
     if (role !== undefined) updatePayload.role = role
 
     if (Object.keys(updatePayload).length === 0) {
-      return NextResponse.json({ success: false, error: 'No valid update fields provided' }, { status: 400 })
+      return apiError(400, 'No valid update fields provided')
     }
 
     // Uses authenticated admin's Supabase client + RLS ("Admins have full control over profiles")
@@ -193,11 +174,11 @@ export async function PATCH(request: NextRequest) {
     if (error) {
       console.error('Error updating user profile:', error)
       const mapped = mapSupabaseError(error)
-      return NextResponse.json({ success: false, error: mapped.message }, { status: mapped.status })
+      return apiError(mapped.status, mapped.message)
     }
 
     if (!updatedProfile) {
-      return NextResponse.json({ success: false, error: 'User profile not found' }, { status: 404 })
+      return apiError(404, 'User profile not found')
     }
 
     try {
@@ -223,6 +204,6 @@ export async function PATCH(request: NextRequest) {
     return NextResponse.json({ success: true, data: updatedProfile }, { headers: NO_CACHE_HEADERS })
   } catch (err) {
     console.error('Admin users PATCH error:', err)
-    return NextResponse.json({ success: false, error: 'Internal server error' }, { status: 500 })
+    return apiError(500, 'Internal server error')
   }
 }

@@ -102,7 +102,7 @@ export function getCategoryGradient(slug: string, color?: string | null): string
     case 'geomine':
       return 'from-orange-600 to-amber-700'
     case 'master1':
-      return 'from-purple-600 to-indigo-800'
+      return 'from-earth-700 to-earth-900'
     case 'master2':
       return 'from-rose-600 to-purple-800'
     case 'cartes':

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { apiError, authorize } from '@/lib/api'
 import { z } from 'zod'
 import { createClient, isSupabaseConfigured } from '@/lib/supabase/server'
-import { getAuthContext } from '@/lib/auth'
 import { isUuid, safeJsonBody, mapSupabaseError, checkRateLimit } from '@/lib/security'
 import { NO_CACHE_HEADERS } from '@/lib/categories'
 
@@ -36,24 +36,10 @@ const FAVORITE_WITH_DOCUMENT_SELECT = `
 
 export async function GET() {
   try {
-    const ctx = await getAuthContext()
-    if (!ctx.isAuthenticated || !ctx.user) {
-      return NextResponse.json(
-        { success: false, error: 'Unauthorized' },
-        { status: 401, headers: NO_CACHE_HEADERS }
-      )
-    }
-    if (!ctx.isActive) {
-      return NextResponse.json(
-        { success: false, error: 'Forbidden: Account is suspended' },
-        { status: 403, headers: NO_CACHE_HEADERS }
-      )
-    }
+    const { ctx, denied } = await authorize('member')
+    if (denied) return denied
     if (!isSupabaseConfigured()) {
-      return NextResponse.json(
-        { success: false, error: 'Base de données Supabase non configurée' },
-        { status: 503, headers: NO_CACHE_HEADERS }
-      )
+      return apiError(503, 'Base de données Supabase non configurée')
     }
 
     const supabase = await createClient()
@@ -66,10 +52,7 @@ export async function GET() {
     if (error) {
       console.error('Error fetching favorites:', error)
       const mapped = mapSupabaseError(error)
-      return NextResponse.json(
-        { success: false, error: mapped.message },
-        { status: mapped.status, headers: NO_CACHE_HEADERS }
-      )
+      return apiError(mapped.status, mapped.message)
     }
 
     // Filter out orphaned, deleted, or unpublished documents
@@ -84,60 +67,31 @@ export async function GET() {
     return NextResponse.json({ success: true, data: activeFavorites }, { headers: NO_CACHE_HEADERS })
   } catch (err) {
     console.error('Favorites GET error:', err)
-    return NextResponse.json(
-      { success: false, error: 'Internal server error' },
-      { status: 500, headers: NO_CACHE_HEADERS }
-    )
+    return apiError(500, 'Internal server error')
   }
 }
 
 export async function POST(request: NextRequest) {
   try {
-    const ctx = await getAuthContext()
-    if (!ctx.isAuthenticated || !ctx.user) {
-      return NextResponse.json(
-        { success: false, error: 'Unauthorized' },
-        { status: 401, headers: NO_CACHE_HEADERS }
-      )
-    }
-    if (!ctx.isActive) {
-      return NextResponse.json(
-        { success: false, error: 'Forbidden: Account is suspended' },
-        { status: 403, headers: NO_CACHE_HEADERS }
-      )
-    }
+    const { ctx, denied } = await authorize('member')
+    if (denied) return denied
     if (!isSupabaseConfigured()) {
-      return NextResponse.json(
-        { success: false, error: 'Base de données Supabase non configurée' },
-        { status: 503, headers: NO_CACHE_HEADERS }
-      )
+      return apiError(503, 'Base de données Supabase non configurée')
     }
 
     const rate = checkRateLimit(`favorites:${ctx.user.id}`, 60, 5 * 60_000)
     if (!rate.allowed) {
-      return NextResponse.json(
-        { success: false, error: 'Trop de requêtes. Veuillez patienter quelques instants.' },
-        {
-          status: 429,
-          headers: { ...NO_CACHE_HEADERS, 'Retry-After': String(rate.retryAfterSeconds) },
-        }
-      )
+      return apiError(429, 'Trop de requêtes. Veuillez patienter quelques instants.', { 'Retry-After': String(rate.retryAfterSeconds) })
     }
 
     const parsedBody = await safeJsonBody(request)
     if (!parsedBody.ok) {
-      return NextResponse.json(
-        { success: false, error: parsedBody.error },
-        { status: 400, headers: NO_CACHE_HEADERS }
-      )
+      return apiError(400, parsedBody.error)
     }
 
     const parsed = addFavoriteSchema.safeParse(parsedBody.data)
     if (!parsed.success) {
-      return NextResponse.json(
-        { success: false, error: parsed.error.issues[0]?.message || 'document_id is required' },
-        { status: 400, headers: NO_CACHE_HEADERS }
-      )
+      return apiError(400, parsed.error.issues[0]?.message || 'document_id is required')
     }
 
     const { document_id } = parsed.data
@@ -156,10 +110,7 @@ export async function POST(request: NextRequest) {
     const { data: doc, error: docError } = await docQuery.maybeSingle()
 
     if (docError || !doc) {
-      return NextResponse.json(
-        { success: false, error: 'Document not found' },
-        { status: 404, headers: NO_CACHE_HEADERS }
-      )
+      return apiError(404, 'Document not found')
     }
 
     // Use ignoreDuplicates: true so PostgREST does ON CONFLICT DO NOTHING (avoids UPDATE RLS error)
@@ -175,10 +126,7 @@ export async function POST(request: NextRequest) {
     if (error) {
       console.error('Error adding favorite:', error)
       const mapped = mapSupabaseError(error)
-      return NextResponse.json(
-        { success: false, error: mapped.message },
-        { status: mapped.status, headers: NO_CACHE_HEADERS }
-      )
+      return apiError(mapped.status, mapped.message)
     }
 
     if (!inserted) {
@@ -201,44 +149,21 @@ export async function POST(request: NextRequest) {
     )
   } catch (err) {
     console.error('Favorites POST error:', err)
-    return NextResponse.json(
-      { success: false, error: 'Internal server error' },
-      { status: 500, headers: NO_CACHE_HEADERS }
-    )
+    return apiError(500, 'Internal server error')
   }
 }
 
 export async function DELETE(request: NextRequest) {
   try {
-    const ctx = await getAuthContext()
-    if (!ctx.isAuthenticated || !ctx.user) {
-      return NextResponse.json(
-        { success: false, error: 'Unauthorized' },
-        { status: 401, headers: NO_CACHE_HEADERS }
-      )
-    }
-    if (!ctx.isActive) {
-      return NextResponse.json(
-        { success: false, error: 'Forbidden: Account is suspended' },
-        { status: 403, headers: NO_CACHE_HEADERS }
-      )
-    }
+    const { ctx, denied } = await authorize('member')
+    if (denied) return denied
     if (!isSupabaseConfigured()) {
-      return NextResponse.json(
-        { success: false, error: 'Base de données Supabase non configurée' },
-        { status: 503, headers: NO_CACHE_HEADERS }
-      )
+      return apiError(503, 'Base de données Supabase non configurée')
     }
 
     const rate = checkRateLimit(`favorites:${ctx.user.id}`, 60, 5 * 60_000)
     if (!rate.allowed) {
-      return NextResponse.json(
-        { success: false, error: 'Trop de requêtes. Veuillez patienter quelques instants.' },
-        {
-          status: 429,
-          headers: { ...NO_CACHE_HEADERS, 'Retry-After': String(rate.retryAfterSeconds) },
-        }
-      )
+      return apiError(429, 'Trop de requêtes. Veuillez patienter quelques instants.', { 'Retry-After': String(rate.retryAfterSeconds) })
     }
 
     const { searchParams } = new URL(request.url)
@@ -252,10 +177,7 @@ export async function DELETE(request: NextRequest) {
     }
 
     if (!isUuid(document_id)) {
-      return NextResponse.json(
-        { success: false, error: 'Valid document_id UUID is required' },
-        { status: 400, headers: NO_CACHE_HEADERS }
-      )
+      return apiError(400, 'Valid document_id UUID is required')
     }
 
     const supabase = await createClient()
@@ -268,10 +190,7 @@ export async function DELETE(request: NextRequest) {
     if (error) {
       console.error('Error removing favorite:', error)
       const mapped = mapSupabaseError(error)
-      return NextResponse.json(
-        { success: false, error: mapped.message },
-        { status: mapped.status, headers: NO_CACHE_HEADERS }
-      )
+      return apiError(mapped.status, mapped.message)
     }
 
     return NextResponse.json(
@@ -280,9 +199,6 @@ export async function DELETE(request: NextRequest) {
     )
   } catch (err) {
     console.error('Favorites DELETE error:', err)
-    return NextResponse.json(
-      { success: false, error: 'Internal server error' },
-      { status: 500, headers: NO_CACHE_HEADERS }
-    )
+    return apiError(500, 'Internal server error')
   }
 }

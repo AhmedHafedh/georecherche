@@ -1,3 +1,7 @@
-import FichiersPptPage from '../fichiers-ppt/page'
+import { permanentRedirect } from 'next/navigation'
+import { localizedPath } from '@/lib/seo'
 
-export default FichiersPptPage
+/** Former address of the page */
+export default async function Page({ params }: { params: Promise<{ locale: string }> }) {
+  permanentRedirect(localizedPath((await params).locale, '/fichiers-ppt'))
+}

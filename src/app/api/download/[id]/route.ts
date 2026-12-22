@@ -1,10 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { apiError, authorize } from '@/lib/api'
 import {
   createClient,
   createStorageClient,
   isSupabaseConfigured,
 } from '@/lib/supabase/server'
-import { getAuthContext } from '@/lib/auth'
 import { STORAGE_BUCKET_DOCUMENTS } from '@/lib/constants'
 import { NO_CACHE_HEADERS } from '@/lib/categories'
 import {
@@ -37,56 +37,20 @@ export async function GET(
   try {
     const { id } = await context.params
     if (!id || id.length > 200) {
-      return NextResponse.json(
-        { success: false, error: 'Identifiant de document invalide.' },
-        { status: 400, headers: NO_CACHE_HEADERS }
-      )
+      return apiError(400, 'Identifiant de document invalide.')
     }
 
-    const ctx = await getAuthContext()
-    if (!ctx.isAuthenticated || !ctx.user) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: 'Authentification requise pour télécharger cette ressource.',
-        },
-        { status: 401, headers: NO_CACHE_HEADERS }
-      )
-    }
-
-    if (!ctx.isActive) {
-      return NextResponse.json(
-        { success: false, error: 'Votre compte est actuellement suspendu.' },
-        { status: 403, headers: NO_CACHE_HEADERS }
-      )
-    }
+    const { ctx, denied } = await authorize('member')
+    if (denied) return denied
 
     if (!isSupabaseConfigured()) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: "Le service de base de données n'est pas configuré.",
-        },
-        { status: 503, headers: NO_CACHE_HEADERS }
-      )
+      return apiError(503, "Le service de base de données n'est pas configuré.")
     }
 
     const ipAddress = getClientIp(request)
     const rate = checkRateLimit(`download:${ctx.user.id}:${ipAddress}`, 60, 15 * 60_000)
     if (!rate.allowed) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: 'Trop de demandes de téléchargement. Veuillez réessayer plus tard.',
-        },
-        {
-          status: 429,
-          headers: {
-            ...NO_CACHE_HEADERS,
-            'Retry-After': String(rate.retryAfterSeconds),
-          },
-        }
-      )
+      return apiError(429, 'Trop de demandes de téléchargement. Veuillez réessayer plus tard.', { 'Retry-After': String(rate.retryAfterSeconds) })
     }
 
     const supabase = await createClient()
@@ -106,10 +70,7 @@ export async function GET(
       document.is_deleted ||
       (document.status !== 'published' && !ctx.isAdmin)
     ) {
-      return NextResponse.json(
-        { success: false, error: 'Document introuvable.' },
-        { status: 404, headers: NO_CACHE_HEADERS }
-      )
+      return apiError(404, 'Document introuvable.')
     }
 
     let downloadUrl = ''
@@ -155,13 +116,7 @@ export async function GET(
     }
 
     if (!downloadUrl || !isSafeHttpUrl(downloadUrl)) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: 'Le fichier de ce document est actuellement indisponible.',
-        },
-        { status: 404, headers: NO_CACHE_HEADERS }
-      )
+      return apiError(404, 'Le fichier de ce document est actuellement indisponible.')
     }
 
     // Record download in downloads table (SQL trigger increments download_count)
@@ -191,9 +146,6 @@ export async function GET(
     )
   } catch (err) {
     console.error('Download route unexpected error:', err)
-    return NextResponse.json(
-      { success: false, error: 'Une erreur interne est survenue.' },
-      { status: 500, headers: NO_CACHE_HEADERS }
-    )
+    return apiError(500, 'Une erreur interne est survenue.')
   }
 }

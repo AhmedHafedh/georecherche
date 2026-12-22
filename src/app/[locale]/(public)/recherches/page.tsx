@@ -1,15 +1,10 @@
-'use client'
+import { dedicatedCategoryPage } from '@/components/documents/CategoryPage'
 
-import * as React from 'react'
-import { CategoryCatalogView } from '@/components/documents/CategoryCatalogView'
+const { Page, generateMetadata } = dedicatedCategoryPage({
+  slug: 'recherches',
+  fallbackTitle: { fr: 'Travaux de Recherche', ar: 'أبحاث وأطروحات' },
+  palette: 'rock',
+})
 
-export default function RecherchesPage() {
-  return (
-    <CategoryCatalogView
-      slug="recherches"
-      fallbackTitleFr="Travaux de Recherche"
-      fallbackTitleAr="أبحاث وأطروحات"
-      palette="rock"
-    />
-  )
-}
+export { generateMetadata }
+export default Page

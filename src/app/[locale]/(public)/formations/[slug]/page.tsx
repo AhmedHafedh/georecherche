@@ -1,9 +1,7 @@
-'use client'
-
-import * as React from 'react'
-import { useParams } from 'next/navigation'
-import { CategoryCatalogView } from '@/components/documents/CategoryCatalogView'
+import { notFound } from 'next/navigation'
+import { CategoryPage, categoryMetadata } from '@/components/documents/CategoryPage'
 import type { StrataPalette } from '@/components/documents/StrataCover'
+import { getCategoryView } from '@/lib/public-data'
 
 const PALETTE_BY_SLUG: Record<string, StrataPalette> = {
   'bg-s1-s2': 'mineral',
@@ -14,14 +12,20 @@ const PALETTE_BY_SLUG: Record<string, StrataPalette> = {
   master2: 'rock',
 }
 
-export default function FormationDetailPage() {
-  const params = useParams()
-  const slug = String(params?.slug || '')
+interface PageProps {
+  params: Promise<{ locale: string; slug: string }>
+}
 
-  return (
-    <CategoryCatalogView
-      slug={slug}
-      palette={PALETTE_BY_SLUG[slug]}
-    />
-  )
+export const generateStaticParams = () => Object.keys(PALETTE_BY_SLUG).map((slug) => ({ slug }))
+
+export async function generateMetadata({ params }: PageProps) {
+  const { locale, slug } = await params
+  return categoryMetadata(locale, { slug })
+}
+
+export default async function FormationDetailPage({ params }: PageProps) {
+  const { locale, slug } = await params
+  const view = await getCategoryView(slug)
+  if (view && !view.category) notFound()
+  return <CategoryPage slug={slug} locale={locale} palette={PALETTE_BY_SLUG[slug]} />
 }

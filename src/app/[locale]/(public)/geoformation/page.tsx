@@ -103,7 +103,7 @@ export default function GeoFormationHubPage() {
       desc_ar:
         'المعالجة الطيفية لصور الأقمار الصناعية للكشف عن مؤشرات المعادن والتغيرات الميدانية.',
       level: isAr ? 'متقدم / ماستر' : 'Avancé / Master',
-      color: 'from-purple-700 to-indigo-900',
+      color: 'from-earth-700 to-earth-900',
       badgeColor: 'earth' as const,
       icon: Tv,
       modules: [

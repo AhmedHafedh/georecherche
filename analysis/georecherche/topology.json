@@ -1,0 +1,4340 @@
+{
+ "system": "GeoRecherche",
+ "root": {
+  "id": "sys",
+  "name": "GeoRecherche",
+  "kind": "system",
+  "children": [
+   {
+    "id": "dom:Administration",
+    "name": "Administration",
+    "kind": "domain",
+    "children": [
+     {
+      "id": "src/app/[locale]/(admin)/announcements/page.tsx",
+      "name": "/announcements",
+      "kind": "screen",
+      "language": "typescript",
+      "loc": 582,
+      "file": "src/app/[locale]/(admin)/announcements/page.tsx"
+     },
+     {
+      "id": "src/app/[locale]/(admin)/categories/page.tsx",
+      "name": "/categories",
+      "kind": "screen",
+      "language": "typescript",
+      "loc": 1020,
+      "file": "src/app/[locale]/(admin)/categories/page.tsx"
+     },
+     {
+      "id": "src/app/[locale]/(admin)/dashboard/page.tsx",
+      "name": "/dashboard",
+      "kind": "screen",
+      "language": "typescript",
+      "loc": 585,
+      "file": "src/app/[locale]/(admin)/dashboard/page.tsx"
+     },
+     {
+      "id": "src/app/[locale]/(admin)/layout.tsx",
+      "name": "/ (layout)",
+      "kind": "module",
+      "language": "typescript",
+      "loc": 56,
+      "file": "src/app/[locale]/(admin)/layout.tsx"
+     },
+     {
+      "id": "src/app/[locale]/(admin)/logs/page.tsx",
+      "name": "/logs",
+      "kind": "screen",
+      "language": "typescript",
+      "loc": 732,
+      "file": "src/app/[locale]/(admin)/logs/page.tsx"
+     },
+     {
+      "id": "src/app/[locale]/(admin)/reports/page.tsx",
+      "name": "/reports",
+      "kind": "screen",
+      "language": "typescript",
+      "loc": 616,
+      "file": "src/app/[locale]/(admin)/reports/page.tsx"
+     },
+     {
+      "id": "src/app/[locale]/(admin)/resources/page.tsx",
+      "name": "/resources",
+      "kind": "screen",
+      "language": "typescript",
+      "loc": 813,
+      "file": "src/app/[locale]/(admin)/resources/page.tsx"
+     },
+     {
+      "id": "src/app/[locale]/(admin)/trash/page.tsx",
+      "name": "/trash",
+      "kind": "screen",
+      "language": "typescript",
+      "loc": 502,
+      "file": "src/app/[locale]/(admin)/trash/page.tsx"
+     },
+     {
+      "id": "src/app/[locale]/(admin)/users/page.tsx",
+      "name": "/users",
+      "kind": "screen",
+      "language": "typescript",
+      "loc": 722,
+      "file": "src/app/[locale]/(admin)/users/page.tsx"
+     },
+     {
+      "id": "src/app/actions/admin.ts",
+      "name": "admin.ts",
+      "kind": "module",
+      "language": "typescript",
+      "loc": 344,
+      "file": "src/app/actions/admin.ts"
+     },
+     {
+      "id": "src/components/admin/AdminHeader.tsx",
+      "name": "AdminHeader.tsx",
+      "kind": "module",
+      "language": "typescript",
+      "loc": 178,
+      "file": "src/components/admin/AdminHeader.tsx"
+     },
+     {
+      "id": "src/components/admin/AdminSidebar.tsx",
+      "name": "AdminSidebar.tsx",
+      "kind": "module",
+      "language": "typescript",
+      "loc": 409,
+      "file": "src/components/admin/AdminSidebar.tsx"
+     },
+     {
+      "id": "src/components/admin/DashboardCharts.tsx",
+      "name": "DashboardCharts.tsx",
+      "kind": "module",
+      "language": "typescript",
+      "loc": 173,
+      "file": "src/components/admin/DashboardCharts.tsx"
+     },
+     {
+      "id": "src/components/admin/FileUploader.tsx",
+      "name": "FileUploader.tsx",
+      "kind": "module",
+      "language": "typescript",
+      "loc": 1046,
+      "file": "src/components/admin/FileUploader.tsx"
+     },
+     {
+      "id": "src/components/admin/GoogleDriveImporter.tsx",
+      "name": "GoogleDriveImporter.tsx",
+      "kind": "module",
+      "language": "typescript",
+      "loc": 1174,
+      "file": "src/components/admin/GoogleDriveImporter.tsx"
+     },
+     {
+      "id": "src/components/admin/QuickEditModal.tsx",
+      "name": "QuickEditModal.tsx",
+      "kind": "module",
+      "language": "typescript",
+      "loc": 315,
+      "file": "src/components/admin/QuickEditModal.tsx"
+     },
+     {
+      "id": "src/lib/admin-data.ts",
+      "name": "admin-data.ts",
+      "kind": "module",
+      "language": "typescript",
+      "loc": 139,
+      "file": "src/lib/admin-data.ts"
+     },
+     {
+      "id": "src/lib/gdrive.ts",
+      "name": "gdrive.ts",
+      "kind": "module",
+      "language": "typescript",
+      "loc": 800,
+      "file": "src/lib/gdrive.ts"
+     }
+    ]
+   },
+   {
+    "id": "dom:Espace étudiant",
+    "name": "Espace étudiant",
+    "kind": "domain",
+    "children": [
+     {
+      "id": "src/app/[locale]/(student)/downloads/page.tsx",
+      "name": "/downloads",
+      "kind": "screen",
+      "language": "typescript",
+      "loc": 253,
+      "file": "src/app/[locale]/(student)/downloads/page.tsx"
+     },
+     {
+      "id": "src/app/[locale]/(student)/favorites/page.tsx",
+      "name": "/favorites",
+      "kind": "screen",
+      "language": "typescript",
+      "loc": 156,
+      "file": "src/app/[locale]/(student)/favorites/page.tsx"
+     },
+     {
+      "id": "src/app/[locale]/(student)/layout.tsx",
+      "name": "/ (layout)",
+      "kind": "module",
+      "language": "typescript",
+      "loc": 350,
+      "file": "src/app/[locale]/(student)/layout.tsx"
+     },
+     {
+      "id": "src/app/[locale]/(student)/profile/page.tsx",
+      "name": "/profile",
+      "kind": "screen",
+      "language": "typescript",
+      "loc": 377,
+      "file": "src/app/[locale]/(student)/profile/page.tsx"
+     }
+    ]
+   },
+   {
+    "id": "dom:Connexion",
+    "name": "Connexion",
+    "kind": "domain",
+    "children": [
+     {
+      "id": "src/app/[locale]/(auth)/forgot-password/page.tsx",
+      "name": "/forgot-password",
+      "kind": "screen",
+      "language": "typescript",
+      "loc": 289,
+      "file": "src/app/[locale]/(auth)/forgot-password/page.tsx"
+     },
+     {
+      "id": "src/app/[locale]/(auth)/layout.tsx",
+      "name": "/ (layout)",
+      "kind": "module",
+      "language": "typescript",
+      "loc": 17,
+      "file": "src/app/[locale]/(auth)/layout.tsx"
+     },
+     {
+      "id": "src/app/[locale]/(auth)/login/page.tsx",
+      "name": "/login",
+      "kind": "screen",
+      "language": "typescript",
+      "loc": 463,
+      "file": "src/app/[locale]/(auth)/login/page.tsx"
+     },
+     {
+      "id": "src/app/[locale]/(auth)/register/page.tsx",
+      "name": "/register",
+      "kind": "screen",
+      "language": "typescript",
+      "loc": 606,
+      "file": "src/app/[locale]/(auth)/register/page.tsx"
+     },
+     {
+      "id": "src/app/[locale]/(auth)/reset-password/page.tsx",
+      "name": "/reset-password",
+      "kind": "screen",
+      "language": "typescript",
+      "loc": 418,
+      "file": "src/app/[locale]/(auth)/reset-password/page.tsx"
+     },
+     {
+      "id": "src/app/actions/auth.ts",
+      "name": "auth.ts",
+      "kind": "module",
+      "language": "typescript",
+      "loc": 413,
+      "file": "src/app/actions/auth.ts"
+     },
+     {
+      "id": "src/app/auth/callback/route.ts",
+      "name": "/auth/callback",
+      "kind": "module",
+      "language": "typescript",
+      "loc": 56,
+      "file": "src/app/auth/callback/route.ts"
+     },
+     {
+      "id": "src/components/providers/AuthProvider.tsx",
+      "name": "AuthProvider.tsx",
+      "kind": "module",
+      "language": "typescript",
+      "loc": 283,
+      "file": "src/components/providers/AuthProvider.tsx"
+     },
+     {
+      "id": "src/hooks/useAuth.ts",
+      "name": "useAuth.ts",
+      "kind": "module",
+      "language": "typescript",
+      "loc": 8,
+      "file": "src/hooks/useAuth.ts"
+     },
+     {
+      "id": "src/lib/auth.ts",
+      "name": "auth.ts",
+      "kind": "module",
+      "language": "typescript",
+      "loc": 157,
+      "file": "src/lib/auth.ts"
+     },
+     {
+      "id": "src/lib/local-auth.ts",
+      "name": "local-auth.ts",
+      "kind": "module",
+      "language": "typescript",
+      "loc": 222,
+      "file": "src/lib/local-auth.ts"
+     }
+    ]
+   },
+   {
+    "id": "dom:Routes API",
+    "name": "Routes API",
+    "kind": "domain",
+    "children": [
+     {
+      "id": "src/app/api/activity-logs/route.ts",
+      "name": "/api/activity-logs",
+      "kind": "module",
+      "language": "typescript",
+      "loc": 103,
+      "file": "src/app/api/activity-logs/route.ts"
+     },
+     {
+      "id": "src/app/api/admin/gdrive/auth/route.ts",
+      "name": "/api/admin/gdrive/auth",
+      "kind": "module",
+      "language": "typescript",
+      "loc": 122,
+      "file": "src/app/api/admin/gdrive/auth/route.ts"
+     },
+     {
+      "id": "src/app/api/admin/gdrive/callback/route.ts",
+      "name": "/api/admin/gdrive/callback",
+      "kind": "module",
+      "language": "typescript",
+      "loc": 156,
+      "file": "src/app/api/admin/gdrive/callback/route.ts"
+     },
+     {
+      "id": "src/app/api/admin/gdrive/files/route.ts",
+      "name": "/api/admin/gdrive/files",
+      "kind": "module",
+      "language": "typescript",
+      "loc": 82,
+      "file": "src/app/api/admin/gdrive/files/route.ts"
+     },
+     {
+      "id": "src/app/api/admin/gdrive/import/route.ts",
+      "name": "/api/admin/gdrive/import",
+      "kind": "module",
+      "language": "typescript",
+      "loc": 409,
+      "file": "src/app/api/admin/gdrive/import/route.ts"
+     },
+     {
+      "id": "src/app/api/admin/gdrive/status/route.ts",
+      "name": "/api/admin/gdrive/status",
+      "kind": "module",
+      "language": "typescript",
+      "loc": 22,
+      "file": "src/app/api/admin/gdrive/status/route.ts"
+     },
+     {
+      "id": "src/app/api/admin/stats/route.ts",
+      "name": "/api/admin/stats",
+      "kind": "module",
+      "language": "typescript",
+      "loc": 331,
+      "file": "src/app/api/admin/stats/route.ts"
+     },
+     {
+      "id": "src/app/api/admin/upload/route.ts",
+      "name": "/api/admin/upload",
+      "kind": "module",
+      "language": "typescript",
+      "loc": 239,
+      "file": "src/app/api/admin/upload/route.ts"
+     },
+     {
+      "id": "src/app/api/admin/upload/sign/route.ts",
+      "name": "/api/admin/upload/sign",
+      "kind": "module",
+      "language": "typescript",
+      "loc": 171,
+      "file": "src/app/api/admin/upload/sign/route.ts"
+     },
+     {
+      "id": "src/app/api/admin/users/route.ts",
+      "name": "/api/admin/users",
+      "kind": "module",
+      "language": "typescript",
+      "loc": 210,
+      "file": "src/app/api/admin/users/route.ts"
+     },
+     {
+      "id": "src/app/api/announcements/route.ts",
+      "name": "/api/announcements",
+      "kind": "module",
+      "language": "typescript",
+      "loc": 324,
+      "file": "src/app/api/announcements/route.ts"
+     },
+     {
+      "id": "src/app/api/auth/local/route.ts",
+      "name": "/api/auth/local",
+      "kind": "module",
+      "language": "typescript",
+      "loc": 127,
+      "file": "src/app/api/auth/local/route.ts"
+     },
+     {
+      "id": "src/app/api/categories/route.ts",
+      "name": "/api/categories",
+      "kind": "module",
+      "language": "typescript",
+      "loc": 375,
+      "file": "src/app/api/categories/route.ts"
+     },
+     {
+      "id": "src/app/api/contact/route.ts",
+      "name": "/api/contact",
+      "kind": "module",
+      "language": "typescript",
+      "loc": 124,
+      "file": "src/app/api/contact/route.ts"
+     },
+     {
+      "id": "src/app/api/documents/[id]/route.ts",
+      "name": "/api/documents/[id]",
+      "kind": "module",
+      "language": "typescript",
+      "loc": 377,
+      "file": "src/app/api/documents/[id]/route.ts"
+     },
+     {
+      "id": "src/app/api/documents/route.ts",
+      "name": "/api/documents",
+      "kind": "module",
+      "language": "typescript",
+      "loc": 436,
+      "file": "src/app/api/documents/route.ts"
+     },
+     {
+      "id": "src/app/api/download/[id]/route.ts",
+      "name": "/api/download/[id]",
+      "kind": "module",
+      "language": "typescript",
+      "loc": 152,
+      "file": "src/app/api/download/[id]/route.ts"
+     },
+     {
+      "id": "src/app/api/downloads/route.ts",
+      "name": "/api/downloads",
+      "kind": "module",
+      "language": "typescript",
+      "loc": 61,
+      "file": "src/app/api/downloads/route.ts"
+     },
+     {
+      "id": "src/app/api/favorites/route.ts",
+      "name": "/api/favorites",
+      "kind": "module",
+      "language": "typescript",
+      "loc": 205,
+      "file": "src/app/api/favorites/route.ts"
+     },
+     {
+      "id": "src/app/api/reports/route.ts",
+      "name": "/api/reports",
+      "kind": "module",
+      "language": "typescript",
+      "loc": 223,
+      "file": "src/app/api/reports/route.ts"
+     },
+     {
+      "id": "src/app/api/search/route.ts",
+      "name": "/api/search",
+      "kind": "module",
+      "language": "typescript",
+      "loc": 235,
+      "file": "src/app/api/search/route.ts"
+     },
+     {
+      "id": "src/app/api/stats/route.ts",
+      "name": "/api/stats",
+      "kind": "module",
+      "language": "typescript",
+      "loc": 27,
+      "file": "src/app/api/stats/route.ts"
+     },
+     {
+      "id": "src/app/api/tests/route.ts",
+      "name": "/api/tests",
+      "kind": "module",
+      "language": "typescript",
+      "loc": 54,
+      "file": "src/app/api/tests/route.ts"
+     }
+    ]
+   },
+   {
+    "id": "dom:Pages publiques",
+    "name": "Pages publiques",
+    "kind": "domain",
+    "children": [
+     {
+      "id": "src/app/[locale]/(public)/a-propos/page.tsx",
+      "name": "/a-propos",
+      "kind": "screen",
+      "language": "typescript",
+      "loc": 95,
+      "file": "src/app/[locale]/(public)/a-propos/page.tsx"
+     },
+     {
+      "id": "src/app/[locale]/(public)/about/page.tsx",
+      "name": "/about",
+      "kind": "screen",
+      "language": "typescript",
+      "loc": 8,
+      "file": "src/app/[locale]/(public)/about/page.tsx"
+     },
+     {
+      "id": "src/app/[locale]/(public)/cartes/page.tsx",
+      "name": "/cartes",
+      "kind": "screen",
+      "language": "typescript",
+      "loc": 11,
+      "file": "src/app/[locale]/(public)/cartes/page.tsx"
+     },
+     {
+      "id": "src/app/[locale]/(public)/categorie/[slug]/page.tsx",
+      "name": "/categorie/[slug]",
+      "kind": "screen",
+      "language": "typescript",
+      "loc": 23,
+      "file": "src/app/[locale]/(public)/categorie/[slug]/page.tsx"
+     },
+     {
+      "id": "src/app/[locale]/(public)/cgu/layout.tsx",
+      "name": "/cgu (layout)",
+      "kind": "module",
+      "language": "typescript",
+      "loc": 8,
+      "file": "src/app/[locale]/(public)/cgu/layout.tsx"
+     },
+     {
+      "id": "src/app/[locale]/(public)/cgu/page.tsx",
+      "name": "/cgu",
+      "kind": "screen",
+      "language": "typescript",
+      "loc": 59,
+      "file": "src/app/[locale]/(public)/cgu/page.tsx"
+     },
+     {
+      "id": "src/app/[locale]/(public)/confidentialite/layout.tsx",
+      "name": "/confidentialite (layout)",
+      "kind": "module",
+      "language": "typescript",
+      "loc": 8,
+      "file": "src/app/[locale]/(public)/confidentialite/layout.tsx"
+     },
+     {
+      "id": "src/app/[locale]/(public)/confidentialite/page.tsx",
+      "name": "/confidentialite",
+      "kind": "screen",
+      "language": "typescript",
+      "loc": 59,
+      "file": "src/app/[locale]/(public)/confidentialite/page.tsx"
+     },
+     {
+      "id": "src/app/[locale]/(public)/contact/layout.tsx",
+      "name": "/contact (layout)",
+      "kind": "module",
+      "language": "typescript",
+      "loc": 8,
+      "file": "src/app/[locale]/(public)/contact/layout.tsx"
+     },
+     {
+      "id": "src/app/[locale]/(public)/contact/page.tsx",
+      "name": "/contact",
+      "kind": "screen",
+      "language": "typescript",
+      "loc": 249,
+      "file": "src/app/[locale]/(public)/contact/page.tsx"
+     },
+     {
+      "id": "src/app/[locale]/(public)/documents/[id]/page.tsx",
+      "name": "/documents/[id]",
+      "kind": "screen",
+      "language": "typescript",
+      "loc": 43,
+      "file": "src/app/[locale]/(public)/documents/[id]/page.tsx"
+     },
+     {
+      "id": "src/app/[locale]/(public)/ecole-de-terrain/page.tsx",
+      "name": "/ecole-de-terrain",
+      "kind": "screen",
+      "language": "typescript",
+      "loc": 11,
+      "file": "src/app/[locale]/(public)/ecole-de-terrain/page.tsx"
+     },
+     {
+      "id": "src/app/[locale]/(public)/faq/layout.tsx",
+      "name": "/faq (layout)",
+      "kind": "module",
+      "language": "typescript",
+      "loc": 8,
+      "file": "src/app/[locale]/(public)/faq/layout.tsx"
+     },
+     {
+      "id": "src/app/[locale]/(public)/faq/page.tsx",
+      "name": "/faq",
+      "kind": "screen",
+      "language": "typescript",
+      "loc": 96,
+      "file": "src/app/[locale]/(public)/faq/page.tsx"
+     },
+     {
+      "id": "src/app/[locale]/(public)/fichiers-ppt/page.tsx",
+      "name": "/fichiers-ppt",
+      "kind": "screen",
+      "language": "typescript",
+      "loc": 11,
+      "file": "src/app/[locale]/(public)/fichiers-ppt/page.tsx"
+     },
+     {
+      "id": "src/app/[locale]/(public)/formations/[slug]/page.tsx",
+      "name": "/formations/[slug]",
+      "kind": "screen",
+      "language": "typescript",
+      "loc": 32,
+      "file": "src/app/[locale]/(public)/formations/[slug]/page.tsx"
+     },
+     {
+      "id": "src/app/[locale]/(public)/geoformation/arcgis/layout.tsx",
+      "name": "/geoformation/arcgis (layout)",
+      "kind": "module",
+      "language": "typescript",
+      "loc": 8,
+      "file": "src/app/[locale]/(public)/geoformation/arcgis/layout.tsx"
+     },
+     {
+      "id": "src/app/[locale]/(public)/geoformation/arcgis/page.tsx",
+      "name": "/geoformation/arcgis",
+      "kind": "screen",
+      "language": "typescript",
+      "loc": 122,
+      "file": "src/app/[locale]/(public)/geoformation/arcgis/page.tsx"
+     },
+     {
+      "id": "src/app/[locale]/(public)/geoformation/envi/layout.tsx",
+      "name": "/geoformation/envi (layout)",
+      "kind": "module",
+      "language": "typescript",
+      "loc": 8,
+      "file": "src/app/[locale]/(public)/geoformation/envi/layout.tsx"
+     },
+     {
+      "id": "src/app/[locale]/(public)/geoformation/envi/page.tsx",
+      "name": "/geoformation/envi",
+      "kind": "screen",
+      "language": "typescript",
+      "loc": 119,
+      "file": "src/app/[locale]/(public)/geoformation/envi/page.tsx"
+     },
+     {
+      "id": "src/app/[locale]/(public)/geoformation/layout.tsx",
+      "name": "/geoformation (layout)",
+      "kind": "module",
+      "language": "typescript",
+      "loc": 8,
+      "file": "src/app/[locale]/(public)/geoformation/layout.tsx"
+     },
+     {
+      "id": "src/app/[locale]/(public)/geoformation/page.tsx",
+      "name": "/geoformation",
+      "kind": "screen",
+      "language": "typescript",
+      "loc": 227,
+      "file": "src/app/[locale]/(public)/geoformation/page.tsx"
+     },
+     {
+      "id": "src/app/[locale]/(public)/geoformation/qgis/layout.tsx",
+      "name": "/geoformation/qgis (layout)",
+      "kind": "module",
+      "language": "typescript",
+      "loc": 8,
+      "file": "src/app/[locale]/(public)/geoformation/qgis/layout.tsx"
+     },
+     {
+      "id": "src/app/[locale]/(public)/geoformation/qgis/page.tsx",
+      "name": "/geoformation/qgis",
+      "kind": "screen",
+      "language": "typescript",
+      "loc": 133,
+      "file": "src/app/[locale]/(public)/geoformation/qgis/page.tsx"
+     },
+     {
+      "id": "src/app/[locale]/(public)/layout.tsx",
+      "name": "/ (layout)",
+      "kind": "module",
+      "language": "typescript",
+      "loc": 31,
+      "file": "src/app/[locale]/(public)/layout.tsx"
+     },
+     {
+      "id": "src/app/[locale]/(public)/livres/page.tsx",
+      "name": "/livres",
+      "kind": "screen",
+      "language": "typescript",
+      "loc": 11,
+      "file": "src/app/[locale]/(public)/livres/page.tsx"
+     },
+     {
+      "id": "src/app/[locale]/(public)/manara-al-muqawama/page.tsx",
+      "name": "/manara-al-muqawama",
+      "kind": "screen",
+      "language": "typescript",
+      "loc": 11,
+      "file": "src/app/[locale]/(public)/manara-al-muqawama/page.tsx"
+     },
+     {
+      "id": "src/app/[locale]/(public)/manara/page.tsx",
+      "name": "/manara",
+      "kind": "screen",
+      "language": "typescript",
+      "loc": 8,
+      "file": "src/app/[locale]/(public)/manara/page.tsx"
+     },
+     {
+      "id": "src/app/[locale]/(public)/page.tsx",
+      "name": "/",
+      "kind": "screen",
+      "language": "typescript",
+      "loc": 477,
+      "file": "src/app/[locale]/(public)/page.tsx"
+     },
+     {
+      "id": "src/app/[locale]/(public)/ppt/page.tsx",
+      "name": "/ppt",
+      "kind": "screen",
+      "language": "typescript",
+      "loc": 8,
+      "file": "src/app/[locale]/(public)/ppt/page.tsx"
+     },
+     {
+      "id": "src/app/[locale]/(public)/recherche/layout.tsx",
+      "name": "/recherche (layout)",
+      "kind": "module",
+      "language": "typescript",
+      "loc": 8,
+      "file": "src/app/[locale]/(public)/recherche/layout.tsx"
+     },
+     {
+      "id": "src/app/[locale]/(public)/recherche/page.tsx",
+      "name": "/recherche",
+      "kind": "screen",
+      "language": "typescript",
+      "loc": 505,
+      "file": "src/app/[locale]/(public)/recherche/page.tsx"
+     },
+     {
+      "id": "src/app/[locale]/(public)/recherches/page.tsx",
+      "name": "/recherches",
+      "kind": "screen",
+      "language": "typescript",
+      "loc": 11,
+      "file": "src/app/[locale]/(public)/recherches/page.tsx"
+     },
+     {
+      "id": "src/app/[locale]/(public)/terrain/page.tsx",
+      "name": "/terrain",
+      "kind": "screen",
+      "language": "typescript",
+      "loc": 8,
+      "file": "src/app/[locale]/(public)/terrain/page.tsx"
+     },
+     {
+      "id": "src/app/[locale]/[...rest]/page.tsx",
+      "name": "/[...rest]",
+      "kind": "screen",
+      "language": "typescript",
+      "loc": 7,
+      "file": "src/app/[locale]/[...rest]/page.tsx"
+     },
+     {
+      "id": "src/app/[locale]/auth/callback/route.ts",
+      "name": "/auth/callback",
+      "kind": "module",
+      "language": "typescript",
+      "loc": 61,
+      "file": "src/app/[locale]/auth/callback/route.ts"
+     },
+     {
+      "id": "src/app/[locale]/error.tsx",
+      "name": "error.tsx",
+      "kind": "module",
+      "language": "typescript",
+      "loc": 95,
+      "file": "src/app/[locale]/error.tsx"
+     },
+     {
+      "id": "src/app/[locale]/layout.tsx",
+      "name": "/ (layout)",
+      "kind": "module",
+      "language": "typescript",
+      "loc": 89,
+      "file": "src/app/[locale]/layout.tsx"
+     },
+     {
+      "id": "src/app/[locale]/not-found.tsx",
+      "name": "not-found.tsx",
+      "kind": "module",
+      "language": "typescript",
+      "loc": 80,
+      "file": "src/app/[locale]/not-found.tsx"
+     },
+     {
+      "id": "src/app/robots.ts",
+      "name": "robots.ts",
+      "kind": "module",
+      "language": "typescript",
+      "loc": 12,
+      "file": "src/app/robots.ts"
+     },
+     {
+      "id": "src/app/sitemap.ts",
+      "name": "sitemap.ts",
+      "kind": "module",
+      "language": "typescript",
+      "loc": 25,
+      "file": "src/app/sitemap.ts"
+     }
+    ]
+   },
+   {
+    "id": "dom:Composants",
+    "name": "Composants",
+    "kind": "domain",
+    "children": [
+     {
+      "id": "src/components/documents/CategoryCatalogView.tsx",
+      "name": "CategoryCatalogView.tsx",
+      "kind": "module",
+      "language": "typescript",
+      "loc": 346,
+      "file": "src/components/documents/CategoryCatalogView.tsx"
+     },
+     {
+      "id": "src/components/documents/CategoryPage.tsx",
+      "name": "CategoryPage.tsx",
+      "kind": "module",
+      "language": "typescript",
+      "loc": 40,
+      "file": "src/components/documents/CategoryPage.tsx"
+     },
+     {
+      "id": "src/components/documents/DocumentCard.tsx",
+      "name": "DocumentCard.tsx",
+      "kind": "module",
+      "language": "typescript",
+      "loc": 360,
+      "file": "src/components/documents/DocumentCard.tsx"
+     },
+     {
+      "id": "src/components/documents/DocumentGrid.tsx",
+      "name": "DocumentGrid.tsx",
+      "kind": "module",
+      "language": "typescript",
+      "loc": 36,
+      "file": "src/components/documents/DocumentGrid.tsx"
+     },
+     {
+      "id": "src/components/documents/DocumentView.tsx",
+      "name": "DocumentView.tsx",
+      "kind": "module",
+      "language": "typescript",
+      "loc": 473,
+      "file": "src/components/documents/DocumentView.tsx"
+     },
+     {
+      "id": "src/components/documents/DocumentViewer.tsx",
+      "name": "DocumentViewer.tsx",
+      "kind": "module",
+      "language": "typescript",
+      "loc": 516,
+      "file": "src/components/documents/DocumentViewer.tsx"
+     },
+     {
+      "id": "src/components/documents/ReportDialog.tsx",
+      "name": "ReportDialog.tsx",
+      "kind": "module",
+      "language": "typescript",
+      "loc": 244,
+      "file": "src/components/documents/ReportDialog.tsx"
+     },
+     {
+      "id": "src/components/documents/StrataCover.tsx",
+      "name": "StrataCover.tsx",
+      "kind": "module",
+      "language": "typescript",
+      "loc": 199,
+      "file": "src/components/documents/StrataCover.tsx"
+     },
+     {
+      "id": "src/components/layout/Footer.tsx",
+      "name": "Footer.tsx",
+      "kind": "module",
+      "language": "typescript",
+      "loc": 180,
+      "file": "src/components/layout/Footer.tsx"
+     },
+     {
+      "id": "src/components/layout/Header.tsx",
+      "name": "Header.tsx",
+      "kind": "module",
+      "language": "typescript",
+      "loc": 844,
+      "file": "src/components/layout/Header.tsx"
+     },
+     {
+      "id": "src/components/providers/CategoriesProvider.tsx",
+      "name": "CategoriesProvider.tsx",
+      "kind": "module",
+      "language": "typescript",
+      "loc": 17,
+      "file": "src/components/providers/CategoriesProvider.tsx"
+     },
+     {
+      "id": "src/components/providers/ThemeProvider.tsx",
+      "name": "ThemeProvider.tsx",
+      "kind": "module",
+      "language": "typescript",
+      "loc": 111,
+      "file": "src/components/providers/ThemeProvider.tsx"
+     },
+     {
+      "id": "src/components/public/AnnouncementBanner.tsx",
+      "name": "AnnouncementBanner.tsx",
+      "kind": "module",
+      "language": "typescript",
+      "loc": 157,
+      "file": "src/components/public/AnnouncementBanner.tsx"
+     },
+     {
+      "id": "src/components/public/MauritaniaSection.tsx",
+      "name": "MauritaniaSection.tsx",
+      "kind": "module",
+      "language": "typescript",
+      "loc": 320,
+      "file": "src/components/public/MauritaniaSection.tsx"
+     },
+     {
+      "id": "src/components/public/PageHero.tsx",
+      "name": "PageHero.tsx",
+      "kind": "module",
+      "language": "typescript",
+      "loc": 34,
+      "file": "src/components/public/PageHero.tsx"
+     },
+     {
+      "id": "src/components/public/SectionHeading.tsx",
+      "name": "SectionHeading.tsx",
+      "kind": "module",
+      "language": "typescript",
+      "loc": 28,
+      "file": "src/components/public/SectionHeading.tsx"
+     },
+     {
+      "id": "src/components/public/UnauthorizedNotice.tsx",
+      "name": "UnauthorizedNotice.tsx",
+      "kind": "module",
+      "language": "typescript",
+      "loc": 22,
+      "file": "src/components/public/UnauthorizedNotice.tsx"
+     },
+     {
+      "id": "src/components/public/mauritania-domains.ts",
+      "name": "mauritania-domains.ts",
+      "kind": "module",
+      "language": "typescript",
+      "loc": 79,
+      "file": "src/components/public/mauritania-domains.ts"
+     },
+     {
+      "id": "src/components/search/SearchBar.tsx",
+      "name": "SearchBar.tsx",
+      "kind": "module",
+      "language": "typescript",
+      "loc": 471,
+      "file": "src/components/search/SearchBar.tsx"
+     },
+     {
+      "id": "src/components/ui/avatar.tsx",
+      "name": "avatar.tsx",
+      "kind": "module",
+      "language": "typescript",
+      "loc": 48,
+      "file": "src/components/ui/avatar.tsx"
+     },
+     {
+      "id": "src/components/ui/badge.tsx",
+      "name": "badge.tsx",
+      "kind": "module",
+      "language": "typescript",
+      "loc": 38,
+      "file": "src/components/ui/badge.tsx"
+     },
+     {
+      "id": "src/components/ui/button.tsx",
+      "name": "button.tsx",
+      "kind": "module",
+      "language": "typescript",
+      "loc": 56,
+      "file": "src/components/ui/button.tsx"
+     },
+     {
+      "id": "src/components/ui/card.tsx",
+      "name": "card.tsx",
+      "kind": "module",
+      "language": "typescript",
+      "loc": 79,
+      "file": "src/components/ui/card.tsx"
+     },
+     {
+      "id": "src/components/ui/dialog.tsx",
+      "name": "dialog.tsx",
+      "kind": "module",
+      "language": "typescript",
+      "loc": 120,
+      "file": "src/components/ui/dialog.tsx"
+     },
+     {
+      "id": "src/components/ui/dropdown-menu.tsx",
+      "name": "dropdown-menu.tsx",
+      "kind": "module",
+      "language": "typescript",
+      "loc": 179,
+      "file": "src/components/ui/dropdown-menu.tsx"
+     },
+     {
+      "id": "src/components/ui/input.tsx",
+      "name": "input.tsx",
+      "kind": "module",
+      "language": "typescript",
+      "loc": 25,
+      "file": "src/components/ui/input.tsx"
+     },
+     {
+      "id": "src/components/ui/tabs.tsx",
+      "name": "tabs.tsx",
+      "kind": "module",
+      "language": "typescript",
+      "loc": 55,
+      "file": "src/components/ui/tabs.tsx"
+     },
+     {
+      "id": "src/components/ui/textarea.tsx",
+      "name": "textarea.tsx",
+      "kind": "module",
+      "language": "typescript",
+      "loc": 24,
+      "file": "src/components/ui/textarea.tsx"
+     }
+    ]
+   },
+   {
+    "id": "dom:Socle commun",
+    "name": "Socle commun",
+    "kind": "domain",
+    "children": [
+     {
+      "id": "src/app/actions/documents.ts",
+      "name": "documents.ts",
+      "kind": "module",
+      "language": "typescript",
+      "loc": 453,
+      "file": "src/app/actions/documents.ts"
+     },
+     {
+      "id": "src/hooks/useCategories.ts",
+      "name": "useCategories.ts",
+      "kind": "module",
+      "language": "typescript",
+      "loc": 9,
+      "file": "src/hooks/useCategories.ts"
+     },
+     {
+      "id": "src/hooks/useDocuments.ts",
+      "name": "useDocuments.ts",
+      "kind": "module",
+      "language": "typescript",
+      "loc": 88,
+      "file": "src/hooks/useDocuments.ts"
+     },
+     {
+      "id": "src/hooks/useFavorites.ts",
+      "name": "useFavorites.ts",
+      "kind": "module",
+      "language": "typescript",
+      "loc": 173,
+      "file": "src/hooks/useFavorites.ts"
+     },
+     {
+      "id": "src/hooks/useSearch.ts",
+      "name": "useSearch.ts",
+      "kind": "module",
+      "language": "typescript",
+      "loc": 136,
+      "file": "src/hooks/useSearch.ts"
+     },
+     {
+      "id": "src/i18n.ts",
+      "name": "i18n.ts",
+      "kind": "module",
+      "language": "typescript",
+      "loc": 17,
+      "file": "src/i18n.ts"
+     },
+     {
+      "id": "src/lib/api.ts",
+      "name": "api.ts",
+      "kind": "module",
+      "language": "typescript",
+      "loc": 34,
+      "file": "src/lib/api.ts"
+     },
+     {
+      "id": "src/lib/catalogue.ts",
+      "name": "catalogue.ts",
+      "kind": "module",
+      "language": "typescript",
+      "loc": 179,
+      "file": "src/lib/catalogue.ts"
+     },
+     {
+      "id": "src/lib/categories.ts",
+      "name": "categories.ts",
+      "kind": "module",
+      "language": "typescript",
+      "loc": 123,
+      "file": "src/lib/categories.ts"
+     },
+     {
+      "id": "src/lib/constants.ts",
+      "name": "constants.ts",
+      "kind": "module",
+      "language": "typescript",
+      "loc": 77,
+      "file": "src/lib/constants.ts"
+     },
+     {
+      "id": "src/lib/document-format.ts",
+      "name": "document-format.ts",
+      "kind": "module",
+      "language": "typescript",
+      "loc": 74,
+      "file": "src/lib/document-format.ts"
+     },
+     {
+      "id": "src/lib/download-document.ts",
+      "name": "download-document.ts",
+      "kind": "module",
+      "language": "typescript",
+      "loc": 53,
+      "file": "src/lib/download-document.ts"
+     },
+     {
+      "id": "src/lib/public-data.ts",
+      "name": "public-data.ts",
+      "kind": "module",
+      "language": "typescript",
+      "loc": 137,
+      "file": "src/lib/public-data.ts"
+     },
+     {
+      "id": "src/lib/routes.ts",
+      "name": "routes.ts",
+      "kind": "module",
+      "language": "typescript",
+      "loc": 14,
+      "file": "src/lib/routes.ts"
+     },
+     {
+      "id": "src/lib/search.ts",
+      "name": "search.ts",
+      "kind": "module",
+      "language": "typescript",
+      "loc": 91,
+      "file": "src/lib/search.ts"
+     },
+     {
+      "id": "src/lib/security.ts",
+      "name": "security.ts",
+      "kind": "module",
+      "language": "typescript",
+      "loc": 393,
+      "file": "src/lib/security.ts"
+     },
+     {
+      "id": "src/lib/seo.ts",
+      "name": "seo.ts",
+      "kind": "module",
+      "language": "typescript",
+      "loc": 102,
+      "file": "src/lib/seo.ts"
+     },
+     {
+      "id": "src/lib/supabase/client.ts",
+      "name": "client.ts",
+      "kind": "module",
+      "language": "typescript",
+      "loc": 39,
+      "file": "src/lib/supabase/client.ts"
+     },
+     {
+      "id": "src/lib/supabase/query.ts",
+      "name": "query.ts",
+      "kind": "module",
+      "language": "typescript",
+      "loc": 38,
+      "file": "src/lib/supabase/query.ts"
+     },
+     {
+      "id": "src/lib/supabase/server.ts",
+      "name": "server.ts",
+      "kind": "module",
+      "language": "typescript",
+      "loc": 99,
+      "file": "src/lib/supabase/server.ts"
+     },
+     {
+      "id": "src/lib/tests/functional-tests.ts",
+      "name": "functional-tests.ts",
+      "kind": "module",
+      "language": "typescript",
+      "loc": 275,
+      "file": "src/lib/tests/functional-tests.ts"
+     },
+     {
+      "id": "src/lib/tests/security-tests.ts",
+      "name": "security-tests.ts",
+      "kind": "module",
+      "language": "typescript",
+      "loc": 286,
+      "file": "src/lib/tests/security-tests.ts"
+     },
+     {
+      "id": "src/lib/utils.ts",
+      "name": "utils.ts",
+      "kind": "module",
+      "language": "typescript",
+      "loc": 35,
+      "file": "src/lib/utils.ts"
+     },
+     {
+      "id": "src/middleware.ts",
+      "name": "middleware.ts",
+      "kind": "module",
+      "language": "typescript",
+      "loc": 195,
+      "file": "src/middleware.ts"
+     },
+     {
+      "id": "src/types/database.ts",
+      "name": "database.ts",
+      "kind": "module",
+      "language": "typescript",
+      "loc": 630,
+      "file": "src/types/database.ts"
+     }
+    ]
+   },
+   {
+    "id": "dom:data",
+    "name": "Données (Supabase)",
+    "kind": "domain",
+    "children": [
+     {
+      "id": "ds:Fichiers (Storage)",
+      "name": "Fichiers (Storage)",
+      "kind": "datastore"
+     },
+     {
+      "id": "ds:activity_logs",
+      "name": "activity_logs",
+      "kind": "datastore"
+     },
+     {
+      "id": "ds:announcements",
+      "name": "announcements",
+      "kind": "datastore"
+     },
+     {
+      "id": "ds:categories",
+      "name": "categories",
+      "kind": "datastore"
+     },
+     {
+      "id": "ds:document_imports",
+      "name": "document_imports",
+      "kind": "datastore"
+     },
+     {
+      "id": "ds:documents",
+      "name": "documents",
+      "kind": "datastore"
+     },
+     {
+      "id": "ds:downloads",
+      "name": "downloads",
+      "kind": "datastore"
+     },
+     {
+      "id": "ds:external_document_links",
+      "name": "external_document_links",
+      "kind": "datastore"
+     },
+     {
+      "id": "ds:favorites",
+      "name": "favorites",
+      "kind": "datastore"
+     },
+     {
+      "id": "ds:google_drive_tokens",
+      "name": "google_drive_tokens",
+      "kind": "datastore"
+     },
+     {
+      "id": "ds:modules",
+      "name": "modules",
+      "kind": "datastore"
+     },
+     {
+      "id": "ds:profiles",
+      "name": "profiles",
+      "kind": "datastore"
+     },
+     {
+      "id": "ds:programs",
+      "name": "programs",
+      "kind": "datastore"
+     },
+     {
+      "id": "ds:reports",
+      "name": "reports",
+      "kind": "datastore"
+     },
+     {
+      "id": "ds:search_queries",
+      "name": "search_queries",
+      "kind": "datastore"
+     },
+     {
+      "id": "ds:semesters",
+      "name": "semesters",
+      "kind": "datastore"
+     }
+    ]
+   }
+  ]
+ },
+ "edges": [
+  {
+   "source": "src/app/[locale]/(admin)/announcements/page.tsx",
+   "target": "src/components/ui/dialog.tsx",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/[locale]/(admin)/announcements/page.tsx",
+   "target": "src/components/ui/button.tsx",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/[locale]/(admin)/announcements/page.tsx",
+   "target": "src/components/ui/badge.tsx",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/[locale]/(admin)/announcements/page.tsx",
+   "target": "src/lib/admin-data.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/[locale]/(admin)/announcements/page.tsx",
+   "target": "src/lib/utils.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/[locale]/(admin)/announcements/page.tsx",
+   "target": "src/types/database.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/[locale]/(admin)/announcements/page.tsx",
+   "target": "src/app/api/announcements/route.ts",
+   "kind": "dispatch"
+  },
+  {
+   "source": "src/app/[locale]/(admin)/categories/page.tsx",
+   "target": "src/components/ui/dialog.tsx",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/[locale]/(admin)/categories/page.tsx",
+   "target": "src/components/ui/button.tsx",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/[locale]/(admin)/categories/page.tsx",
+   "target": "src/components/ui/badge.tsx",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/[locale]/(admin)/categories/page.tsx",
+   "target": "src/lib/admin-data.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/[locale]/(admin)/categories/page.tsx",
+   "target": "src/lib/categories.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/[locale]/(admin)/categories/page.tsx",
+   "target": "src/types/database.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/[locale]/(admin)/categories/page.tsx",
+   "target": "src/app/api/categories/route.ts",
+   "kind": "dispatch"
+  },
+  {
+   "source": "src/app/[locale]/(admin)/dashboard/page.tsx",
+   "target": "src/components/ui/card.tsx",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/[locale]/(admin)/dashboard/page.tsx",
+   "target": "src/components/ui/button.tsx",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/[locale]/(admin)/dashboard/page.tsx",
+   "target": "src/components/ui/badge.tsx",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/[locale]/(admin)/dashboard/page.tsx",
+   "target": "src/lib/admin-data.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/[locale]/(admin)/dashboard/page.tsx",
+   "target": "src/components/admin/DashboardCharts.tsx",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/[locale]/(admin)/dashboard/page.tsx",
+   "target": "src/app/api/admin/stats/route.ts",
+   "kind": "dispatch"
+  },
+  {
+   "source": "src/app/[locale]/(admin)/layout.tsx",
+   "target": "src/lib/auth.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/[locale]/(admin)/layout.tsx",
+   "target": "src/components/admin/AdminSidebar.tsx",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/[locale]/(admin)/layout.tsx",
+   "target": "src/components/admin/AdminHeader.tsx",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/[locale]/(admin)/logs/page.tsx",
+   "target": "src/components/ui/button.tsx",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/[locale]/(admin)/logs/page.tsx",
+   "target": "src/components/ui/badge.tsx",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/[locale]/(admin)/logs/page.tsx",
+   "target": "src/lib/utils.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/[locale]/(admin)/logs/page.tsx",
+   "target": "src/types/database.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/[locale]/(admin)/logs/page.tsx",
+   "target": "src/app/api/activity-logs/route.ts",
+   "kind": "dispatch"
+  },
+  {
+   "source": "src/app/[locale]/(admin)/reports/page.tsx",
+   "target": "src/components/ui/dialog.tsx",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/[locale]/(admin)/reports/page.tsx",
+   "target": "src/components/ui/button.tsx",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/[locale]/(admin)/reports/page.tsx",
+   "target": "src/components/ui/badge.tsx",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/[locale]/(admin)/reports/page.tsx",
+   "target": "src/lib/admin-data.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/[locale]/(admin)/reports/page.tsx",
+   "target": "src/lib/utils.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/[locale]/(admin)/reports/page.tsx",
+   "target": "src/types/database.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/[locale]/(admin)/reports/page.tsx",
+   "target": "src/app/api/reports/route.ts",
+   "kind": "dispatch"
+  },
+  {
+   "source": "src/app/[locale]/(admin)/resources/page.tsx",
+   "target": "src/components/ui/dialog.tsx",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/[locale]/(admin)/resources/page.tsx",
+   "target": "src/components/ui/dropdown-menu.tsx",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/[locale]/(admin)/resources/page.tsx",
+   "target": "src/components/ui/button.tsx",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/[locale]/(admin)/resources/page.tsx",
+   "target": "src/lib/document-format.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/[locale]/(admin)/resources/page.tsx",
+   "target": "src/components/ui/badge.tsx",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/[locale]/(admin)/resources/page.tsx",
+   "target": "src/lib/admin-data.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/[locale]/(admin)/resources/page.tsx",
+   "target": "src/lib/utils.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/[locale]/(admin)/resources/page.tsx",
+   "target": "src/types/database.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/[locale]/(admin)/resources/page.tsx",
+   "target": "src/components/admin/FileUploader.tsx",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/[locale]/(admin)/resources/page.tsx",
+   "target": "src/components/admin/GoogleDriveImporter.tsx",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/[locale]/(admin)/resources/page.tsx",
+   "target": "src/components/admin/QuickEditModal.tsx",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/[locale]/(admin)/resources/page.tsx",
+   "target": "src/app/api/categories/route.ts",
+   "kind": "dispatch"
+  },
+  {
+   "source": "src/app/[locale]/(admin)/resources/page.tsx",
+   "target": "src/app/api/documents/route.ts",
+   "kind": "dispatch"
+  },
+  {
+   "source": "src/app/[locale]/(admin)/resources/page.tsx",
+   "target": "src/app/api/documents/[id]/route.ts",
+   "kind": "dispatch"
+  },
+  {
+   "source": "src/app/[locale]/(admin)/trash/page.tsx",
+   "target": "src/components/ui/dialog.tsx",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/[locale]/(admin)/trash/page.tsx",
+   "target": "src/components/ui/button.tsx",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/[locale]/(admin)/trash/page.tsx",
+   "target": "src/components/ui/badge.tsx",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/[locale]/(admin)/trash/page.tsx",
+   "target": "src/lib/admin-data.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/[locale]/(admin)/trash/page.tsx",
+   "target": "src/lib/utils.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/[locale]/(admin)/trash/page.tsx",
+   "target": "src/types/database.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/[locale]/(admin)/trash/page.tsx",
+   "target": "src/app/api/documents/route.ts",
+   "kind": "dispatch"
+  },
+  {
+   "source": "src/app/[locale]/(admin)/trash/page.tsx",
+   "target": "src/app/api/documents/[id]/route.ts",
+   "kind": "dispatch"
+  },
+  {
+   "source": "src/app/[locale]/(admin)/users/page.tsx",
+   "target": "src/components/ui/dialog.tsx",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/[locale]/(admin)/users/page.tsx",
+   "target": "src/components/ui/dropdown-menu.tsx",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/[locale]/(admin)/users/page.tsx",
+   "target": "src/components/ui/button.tsx",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/[locale]/(admin)/users/page.tsx",
+   "target": "src/components/ui/badge.tsx",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/[locale]/(admin)/users/page.tsx",
+   "target": "src/lib/admin-data.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/[locale]/(admin)/users/page.tsx",
+   "target": "src/lib/utils.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/[locale]/(admin)/users/page.tsx",
+   "target": "src/hooks/useAuth.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/[locale]/(admin)/users/page.tsx",
+   "target": "src/types/database.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/[locale]/(admin)/users/page.tsx",
+   "target": "src/app/api/admin/users/route.ts",
+   "kind": "dispatch"
+  },
+  {
+   "source": "src/app/[locale]/(auth)/forgot-password/page.tsx",
+   "target": "src/components/ui/button.tsx",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/[locale]/(auth)/forgot-password/page.tsx",
+   "target": "src/components/ui/input.tsx",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/[locale]/(auth)/forgot-password/page.tsx",
+   "target": "src/app/actions/auth.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/[locale]/(auth)/login/page.tsx",
+   "target": "src/components/ui/button.tsx",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/[locale]/(auth)/login/page.tsx",
+   "target": "src/components/ui/input.tsx",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/[locale]/(auth)/login/page.tsx",
+   "target": "src/lib/supabase/client.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/[locale]/(auth)/login/page.tsx",
+   "target": "src/hooks/useAuth.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/[locale]/(auth)/login/page.tsx",
+   "target": "src/lib/security.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/[locale]/(auth)/login/page.tsx",
+   "target": "src/app/api/auth/local/route.ts",
+   "kind": "dispatch"
+  },
+  {
+   "source": "src/app/[locale]/(auth)/login/page.tsx",
+   "target": "ds:profiles",
+   "kind": "read"
+  },
+  {
+   "source": "src/app/[locale]/(auth)/register/page.tsx",
+   "target": "src/components/ui/button.tsx",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/[locale]/(auth)/register/page.tsx",
+   "target": "src/components/ui/input.tsx",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/[locale]/(auth)/register/page.tsx",
+   "target": "src/lib/supabase/client.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/[locale]/(auth)/reset-password/page.tsx",
+   "target": "src/components/ui/button.tsx",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/[locale]/(auth)/reset-password/page.tsx",
+   "target": "src/components/ui/input.tsx",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/[locale]/(auth)/reset-password/page.tsx",
+   "target": "src/lib/supabase/client.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/[locale]/(public)/a-propos/page.tsx",
+   "target": "src/lib/public-data.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/[locale]/(public)/a-propos/page.tsx",
+   "target": "src/lib/seo.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/[locale]/(public)/about/page.tsx",
+   "target": "src/lib/seo.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/[locale]/(public)/cartes/page.tsx",
+   "target": "src/components/documents/CategoryPage.tsx",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/[locale]/(public)/categorie/[slug]/page.tsx",
+   "target": "src/components/documents/CategoryPage.tsx",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/[locale]/(public)/categorie/[slug]/page.tsx",
+   "target": "src/lib/public-data.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/[locale]/(public)/cgu/layout.tsx",
+   "target": "src/lib/seo.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/[locale]/(public)/confidentialite/layout.tsx",
+   "target": "src/lib/seo.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/[locale]/(public)/contact/layout.tsx",
+   "target": "src/lib/seo.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/[locale]/(public)/contact/page.tsx",
+   "target": "src/components/ui/button.tsx",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/[locale]/(public)/contact/page.tsx",
+   "target": "src/components/ui/input.tsx",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/[locale]/(public)/contact/page.tsx",
+   "target": "src/app/api/contact/route.ts",
+   "kind": "dispatch"
+  },
+  {
+   "source": "src/app/[locale]/(public)/documents/[id]/page.tsx",
+   "target": "src/components/documents/DocumentView.tsx",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/[locale]/(public)/documents/[id]/page.tsx",
+   "target": "src/lib/public-data.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/[locale]/(public)/documents/[id]/page.tsx",
+   "target": "src/lib/seo.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/[locale]/(public)/ecole-de-terrain/page.tsx",
+   "target": "src/components/documents/CategoryPage.tsx",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/[locale]/(public)/faq/layout.tsx",
+   "target": "src/lib/seo.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/[locale]/(public)/faq/page.tsx",
+   "target": "src/lib/utils.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/[locale]/(public)/fichiers-ppt/page.tsx",
+   "target": "src/components/documents/CategoryPage.tsx",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/[locale]/(public)/formations/[slug]/page.tsx",
+   "target": "src/components/documents/CategoryPage.tsx",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/[locale]/(public)/formations/[slug]/page.tsx",
+   "target": "src/components/documents/StrataCover.tsx",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/[locale]/(public)/formations/[slug]/page.tsx",
+   "target": "src/lib/public-data.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/[locale]/(public)/geoformation/arcgis/layout.tsx",
+   "target": "src/lib/seo.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/[locale]/(public)/geoformation/arcgis/page.tsx",
+   "target": "src/components/public/PageHero.tsx",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/[locale]/(public)/geoformation/envi/layout.tsx",
+   "target": "src/lib/seo.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/[locale]/(public)/geoformation/envi/page.tsx",
+   "target": "src/components/public/PageHero.tsx",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/[locale]/(public)/geoformation/layout.tsx",
+   "target": "src/lib/seo.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/[locale]/(public)/geoformation/page.tsx",
+   "target": "src/components/ui/button.tsx",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/[locale]/(public)/geoformation/page.tsx",
+   "target": "src/components/ui/badge.tsx",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/[locale]/(public)/geoformation/page.tsx",
+   "target": "src/lib/utils.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/[locale]/(public)/geoformation/page.tsx",
+   "target": "src/components/public/PageHero.tsx",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/[locale]/(public)/geoformation/page.tsx",
+   "target": "src/components/documents/DocumentCard.tsx",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/[locale]/(public)/geoformation/page.tsx",
+   "target": "src/types/database.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/[locale]/(public)/geoformation/page.tsx",
+   "target": "src/app/api/categories/route.ts",
+   "kind": "dispatch"
+  },
+  {
+   "source": "src/app/[locale]/(public)/geoformation/page.tsx",
+   "target": "src/app/api/documents/route.ts",
+   "kind": "dispatch"
+  },
+  {
+   "source": "src/app/[locale]/(public)/geoformation/qgis/layout.tsx",
+   "target": "src/lib/seo.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/[locale]/(public)/geoformation/qgis/page.tsx",
+   "target": "src/components/ui/button.tsx",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/[locale]/(public)/geoformation/qgis/page.tsx",
+   "target": "src/components/public/PageHero.tsx",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/[locale]/(public)/layout.tsx",
+   "target": "src/components/layout/Header.tsx",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/[locale]/(public)/layout.tsx",
+   "target": "src/components/layout/Footer.tsx",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/[locale]/(public)/layout.tsx",
+   "target": "src/components/providers/CategoriesProvider.tsx",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/[locale]/(public)/layout.tsx",
+   "target": "src/lib/public-data.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/[locale]/(public)/livres/page.tsx",
+   "target": "src/components/documents/CategoryPage.tsx",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/[locale]/(public)/manara-al-muqawama/page.tsx",
+   "target": "src/components/documents/CategoryPage.tsx",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/[locale]/(public)/manara/page.tsx",
+   "target": "src/lib/seo.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/[locale]/(public)/page.tsx",
+   "target": "src/components/ui/button.tsx",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/[locale]/(public)/page.tsx",
+   "target": "src/components/search/SearchBar.tsx",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/[locale]/(public)/page.tsx",
+   "target": "src/components/documents/DocumentGrid.tsx",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/[locale]/(public)/page.tsx",
+   "target": "src/components/public/AnnouncementBanner.tsx",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/[locale]/(public)/page.tsx",
+   "target": "src/components/public/MauritaniaSection.tsx",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/[locale]/(public)/page.tsx",
+   "target": "src/components/public/SectionHeading.tsx",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/[locale]/(public)/page.tsx",
+   "target": "src/components/public/UnauthorizedNotice.tsx",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/[locale]/(public)/page.tsx",
+   "target": "src/lib/categories.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/[locale]/(public)/page.tsx",
+   "target": "src/lib/public-data.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/[locale]/(public)/page.tsx",
+   "target": "src/lib/seo.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/[locale]/(public)/page.tsx",
+   "target": "src/types/database.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/[locale]/(public)/page.tsx",
+   "target": "src/lib/utils.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/[locale]/(public)/ppt/page.tsx",
+   "target": "src/lib/seo.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/[locale]/(public)/recherche/layout.tsx",
+   "target": "src/lib/seo.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/[locale]/(public)/recherche/page.tsx",
+   "target": "src/lib/utils.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/[locale]/(public)/recherche/page.tsx",
+   "target": "src/components/ui/input.tsx",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/[locale]/(public)/recherche/page.tsx",
+   "target": "src/components/ui/button.tsx",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/[locale]/(public)/recherche/page.tsx",
+   "target": "src/components/ui/badge.tsx",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/[locale]/(public)/recherche/page.tsx",
+   "target": "src/components/documents/DocumentCard.tsx",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/[locale]/(public)/recherche/page.tsx",
+   "target": "src/hooks/useCategories.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/[locale]/(public)/recherche/page.tsx",
+   "target": "src/lib/categories.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/[locale]/(public)/recherche/page.tsx",
+   "target": "src/types/database.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/[locale]/(public)/recherche/page.tsx",
+   "target": "src/app/api/search/route.ts",
+   "kind": "dispatch"
+  },
+  {
+   "source": "src/app/[locale]/(public)/recherches/page.tsx",
+   "target": "src/components/documents/CategoryPage.tsx",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/[locale]/(public)/terrain/page.tsx",
+   "target": "src/lib/seo.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/[locale]/(student)/downloads/page.tsx",
+   "target": "src/hooks/useAuth.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/[locale]/(student)/downloads/page.tsx",
+   "target": "src/components/ui/button.tsx",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/[locale]/(student)/downloads/page.tsx",
+   "target": "src/components/ui/badge.tsx",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/[locale]/(student)/downloads/page.tsx",
+   "target": "src/lib/utils.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/[locale]/(student)/downloads/page.tsx",
+   "target": "src/lib/document-format.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/[locale]/(student)/downloads/page.tsx",
+   "target": "src/lib/download-document.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/[locale]/(student)/downloads/page.tsx",
+   "target": "src/app/api/downloads/route.ts",
+   "kind": "dispatch"
+  },
+  {
+   "source": "src/app/[locale]/(student)/favorites/page.tsx",
+   "target": "src/hooks/useFavorites.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/[locale]/(student)/favorites/page.tsx",
+   "target": "src/components/documents/DocumentCard.tsx",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/[locale]/(student)/favorites/page.tsx",
+   "target": "src/components/ui/input.tsx",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/[locale]/(student)/favorites/page.tsx",
+   "target": "src/components/ui/button.tsx",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/[locale]/(student)/layout.tsx",
+   "target": "src/hooks/useAuth.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/[locale]/(student)/layout.tsx",
+   "target": "src/components/providers/ThemeProvider.tsx",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/[locale]/(student)/layout.tsx",
+   "target": "src/components/ui/button.tsx",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/[locale]/(student)/layout.tsx",
+   "target": "src/lib/utils.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/[locale]/(student)/profile/page.tsx",
+   "target": "src/hooks/useAuth.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/[locale]/(student)/profile/page.tsx",
+   "target": "src/app/actions/auth.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/[locale]/(student)/profile/page.tsx",
+   "target": "src/components/ui/button.tsx",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/[locale]/(student)/profile/page.tsx",
+   "target": "src/components/ui/input.tsx",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/[locale]/auth/callback/route.ts",
+   "target": "src/lib/supabase/server.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/[locale]/auth/callback/route.ts",
+   "target": "src/lib/security.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/[locale]/error.tsx",
+   "target": "src/components/ui/button.tsx",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/[locale]/layout.tsx",
+   "target": "src/components/providers/ThemeProvider.tsx",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/[locale]/layout.tsx",
+   "target": "src/components/providers/AuthProvider.tsx",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/[locale]/layout.tsx",
+   "target": "src/lib/constants.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/[locale]/layout.tsx",
+   "target": "src/lib/seo.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/[locale]/not-found.tsx",
+   "target": "src/components/ui/button.tsx",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/actions/admin.ts",
+   "target": "src/lib/supabase/server.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/actions/admin.ts",
+   "target": "src/lib/auth.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/actions/admin.ts",
+   "target": "src/types/database.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/actions/admin.ts",
+   "target": "src/lib/security.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/actions/admin.ts",
+   "target": "ds:profiles",
+   "kind": "read"
+  },
+  {
+   "source": "src/app/actions/admin.ts",
+   "target": "ds:categories",
+   "kind": "read"
+  },
+  {
+   "source": "src/app/actions/admin.ts",
+   "target": "ds:documents",
+   "kind": "read"
+  },
+  {
+   "source": "src/app/actions/admin.ts",
+   "target": "ds:activity_logs",
+   "kind": "read"
+  },
+  {
+   "source": "src/app/actions/admin.ts",
+   "target": "ds:downloads",
+   "kind": "read"
+  },
+  {
+   "source": "src/app/actions/admin.ts",
+   "target": "ds:profiles",
+   "kind": "write"
+  },
+  {
+   "source": "src/app/actions/admin.ts",
+   "target": "ds:activity_logs",
+   "kind": "write"
+  },
+  {
+   "source": "src/app/actions/admin.ts",
+   "target": "ds:documents",
+   "kind": "write"
+  },
+  {
+   "source": "src/app/actions/auth.ts",
+   "target": "src/lib/supabase/server.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/actions/auth.ts",
+   "target": "src/lib/auth.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/actions/auth.ts",
+   "target": "src/lib/local-auth.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/actions/auth.ts",
+   "target": "src/lib/security.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/actions/auth.ts",
+   "target": "ds:profiles",
+   "kind": "read"
+  },
+  {
+   "source": "src/app/actions/auth.ts",
+   "target": "ds:profiles",
+   "kind": "write"
+  },
+  {
+   "source": "src/app/actions/documents.ts",
+   "target": "src/lib/supabase/server.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/actions/documents.ts",
+   "target": "src/lib/auth.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/actions/documents.ts",
+   "target": "src/types/database.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/actions/documents.ts",
+   "target": "src/lib/security.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/actions/documents.ts",
+   "target": "ds:documents",
+   "kind": "read"
+  },
+  {
+   "source": "src/app/actions/documents.ts",
+   "target": "ds:favorites",
+   "kind": "read"
+  },
+  {
+   "source": "src/app/actions/documents.ts",
+   "target": "ds:documents",
+   "kind": "write"
+  },
+  {
+   "source": "src/app/api/activity-logs/route.ts",
+   "target": "src/lib/api.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/api/activity-logs/route.ts",
+   "target": "src/lib/supabase/server.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/api/activity-logs/route.ts",
+   "target": "src/lib/supabase/query.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/api/activity-logs/route.ts",
+   "target": "src/lib/security.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/api/activity-logs/route.ts",
+   "target": "src/lib/categories.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/api/activity-logs/route.ts",
+   "target": "ds:activity_logs",
+   "kind": "read"
+  },
+  {
+   "source": "src/app/api/admin/gdrive/auth/route.ts",
+   "target": "src/lib/api.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/api/admin/gdrive/auth/route.ts",
+   "target": "src/lib/gdrive.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/api/admin/gdrive/auth/route.ts",
+   "target": "src/lib/supabase/server.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/api/admin/gdrive/auth/route.ts",
+   "target": "src/lib/security.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/api/admin/gdrive/auth/route.ts",
+   "target": "src/lib/categories.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/api/admin/gdrive/auth/route.ts",
+   "target": "ds:activity_logs",
+   "kind": "write"
+  },
+  {
+   "source": "src/app/api/admin/gdrive/callback/route.ts",
+   "target": "src/lib/gdrive.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/api/admin/gdrive/callback/route.ts",
+   "target": "src/lib/supabase/server.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/api/admin/gdrive/callback/route.ts",
+   "target": "src/lib/auth.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/api/admin/gdrive/callback/route.ts",
+   "target": "src/lib/security.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/api/admin/gdrive/callback/route.ts",
+   "target": "ds:google_drive_tokens",
+   "kind": "read"
+  },
+  {
+   "source": "src/app/api/admin/gdrive/callback/route.ts",
+   "target": "ds:google_drive_tokens",
+   "kind": "write"
+  },
+  {
+   "source": "src/app/api/admin/gdrive/callback/route.ts",
+   "target": "ds:activity_logs",
+   "kind": "write"
+  },
+  {
+   "source": "src/app/api/admin/gdrive/files/route.ts",
+   "target": "src/lib/api.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/api/admin/gdrive/files/route.ts",
+   "target": "src/lib/gdrive.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/api/admin/gdrive/import/route.ts",
+   "target": "src/lib/api.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/api/admin/gdrive/import/route.ts",
+   "target": "src/lib/gdrive.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/api/admin/gdrive/import/route.ts",
+   "target": "src/lib/supabase/server.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/api/admin/gdrive/import/route.ts",
+   "target": "src/lib/constants.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/api/admin/gdrive/import/route.ts",
+   "target": "src/lib/security.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/api/admin/gdrive/import/route.ts",
+   "target": "src/lib/categories.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/api/admin/gdrive/import/route.ts",
+   "target": "ds:documents",
+   "kind": "read"
+  },
+  {
+   "source": "src/app/api/admin/gdrive/import/route.ts",
+   "target": "ds:categories",
+   "kind": "read"
+  },
+  {
+   "source": "src/app/api/admin/gdrive/import/route.ts",
+   "target": "ds:Fichiers (Storage)",
+   "kind": "write"
+  },
+  {
+   "source": "src/app/api/admin/gdrive/import/route.ts",
+   "target": "ds:documents",
+   "kind": "write"
+  },
+  {
+   "source": "src/app/api/admin/gdrive/import/route.ts",
+   "target": "ds:document_imports",
+   "kind": "write"
+  },
+  {
+   "source": "src/app/api/admin/gdrive/import/route.ts",
+   "target": "ds:external_document_links",
+   "kind": "write"
+  },
+  {
+   "source": "src/app/api/admin/gdrive/import/route.ts",
+   "target": "ds:activity_logs",
+   "kind": "write"
+  },
+  {
+   "source": "src/app/api/admin/gdrive/status/route.ts",
+   "target": "src/lib/api.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/api/admin/gdrive/status/route.ts",
+   "target": "src/lib/gdrive.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/api/admin/stats/route.ts",
+   "target": "src/lib/api.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/api/admin/stats/route.ts",
+   "target": "src/lib/supabase/server.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/api/admin/stats/route.ts",
+   "target": "src/lib/supabase/query.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/api/admin/stats/route.ts",
+   "target": "src/types/database.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/api/admin/stats/route.ts",
+   "target": "src/lib/categories.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/api/admin/stats/route.ts",
+   "target": "src/lib/admin-data.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/api/admin/stats/route.ts",
+   "target": "ds:profiles",
+   "kind": "read"
+  },
+  {
+   "source": "src/app/api/admin/stats/route.ts",
+   "target": "ds:documents",
+   "kind": "read"
+  },
+  {
+   "source": "src/app/api/admin/stats/route.ts",
+   "target": "ds:categories",
+   "kind": "read"
+  },
+  {
+   "source": "src/app/api/admin/stats/route.ts",
+   "target": "ds:downloads",
+   "kind": "read"
+  },
+  {
+   "source": "src/app/api/admin/stats/route.ts",
+   "target": "ds:announcements",
+   "kind": "read"
+  },
+  {
+   "source": "src/app/api/admin/stats/route.ts",
+   "target": "ds:activity_logs",
+   "kind": "read"
+  },
+  {
+   "source": "src/app/api/admin/stats/route.ts",
+   "target": "ds:search_queries",
+   "kind": "read"
+  },
+  {
+   "source": "src/app/api/admin/upload/route.ts",
+   "target": "src/lib/api.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/api/admin/upload/route.ts",
+   "target": "src/lib/supabase/server.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/api/admin/upload/route.ts",
+   "target": "src/lib/constants.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/api/admin/upload/route.ts",
+   "target": "src/lib/categories.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/api/admin/upload/route.ts",
+   "target": "src/lib/security.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/api/admin/upload/route.ts",
+   "target": "ds:Fichiers (Storage)",
+   "kind": "write"
+  },
+  {
+   "source": "src/app/api/admin/upload/route.ts",
+   "target": "ds:activity_logs",
+   "kind": "write"
+  },
+  {
+   "source": "src/app/api/admin/upload/sign/route.ts",
+   "target": "src/lib/api.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/api/admin/upload/sign/route.ts",
+   "target": "src/lib/supabase/server.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/api/admin/upload/sign/route.ts",
+   "target": "src/lib/constants.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/api/admin/upload/sign/route.ts",
+   "target": "src/lib/categories.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/api/admin/upload/sign/route.ts",
+   "target": "src/lib/security.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/api/admin/upload/sign/route.ts",
+   "target": "ds:Fichiers (Storage)",
+   "kind": "write"
+  },
+  {
+   "source": "src/app/api/admin/users/route.ts",
+   "target": "src/lib/api.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/api/admin/users/route.ts",
+   "target": "src/lib/supabase/server.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/api/admin/users/route.ts",
+   "target": "src/lib/supabase/query.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/api/admin/users/route.ts",
+   "target": "src/lib/security.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/api/admin/users/route.ts",
+   "target": "src/lib/categories.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/api/admin/users/route.ts",
+   "target": "ds:profiles",
+   "kind": "read"
+  },
+  {
+   "source": "src/app/api/admin/users/route.ts",
+   "target": "ds:profiles",
+   "kind": "write"
+  },
+  {
+   "source": "src/app/api/admin/users/route.ts",
+   "target": "ds:activity_logs",
+   "kind": "write"
+  },
+  {
+   "source": "src/app/api/announcements/route.ts",
+   "target": "src/lib/api.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/api/announcements/route.ts",
+   "target": "src/lib/supabase/server.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/api/announcements/route.ts",
+   "target": "src/lib/security.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/api/announcements/route.ts",
+   "target": "src/lib/categories.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/api/announcements/route.ts",
+   "target": "src/lib/catalogue.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/api/announcements/route.ts",
+   "target": "ds:announcements",
+   "kind": "read"
+  },
+  {
+   "source": "src/app/api/announcements/route.ts",
+   "target": "ds:announcements",
+   "kind": "write"
+  },
+  {
+   "source": "src/app/api/announcements/route.ts",
+   "target": "ds:activity_logs",
+   "kind": "write"
+  },
+  {
+   "source": "src/app/api/auth/local/route.ts",
+   "target": "src/lib/api.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/api/auth/local/route.ts",
+   "target": "src/lib/supabase/server.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/api/auth/local/route.ts",
+   "target": "src/lib/local-auth.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/api/auth/local/route.ts",
+   "target": "src/lib/security.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/api/auth/local/route.ts",
+   "target": "src/lib/categories.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/api/categories/route.ts",
+   "target": "src/lib/api.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/api/categories/route.ts",
+   "target": "src/lib/supabase/server.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/api/categories/route.ts",
+   "target": "src/lib/auth.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/api/categories/route.ts",
+   "target": "src/lib/security.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/api/categories/route.ts",
+   "target": "src/lib/categories.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/api/categories/route.ts",
+   "target": "src/lib/catalogue.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/api/categories/route.ts",
+   "target": "ds:categories",
+   "kind": "read"
+  },
+  {
+   "source": "src/app/api/categories/route.ts",
+   "target": "ds:categories",
+   "kind": "write"
+  },
+  {
+   "source": "src/app/api/categories/route.ts",
+   "target": "ds:activity_logs",
+   "kind": "write"
+  },
+  {
+   "source": "src/app/api/categories/route.ts",
+   "target": "ds:documents",
+   "kind": "read"
+  },
+  {
+   "source": "src/app/api/contact/route.ts",
+   "target": "src/lib/api.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/api/contact/route.ts",
+   "target": "src/lib/supabase/server.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/api/contact/route.ts",
+   "target": "src/lib/auth.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/api/contact/route.ts",
+   "target": "src/lib/security.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/api/contact/route.ts",
+   "target": "src/lib/categories.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/api/contact/route.ts",
+   "target": "ds:activity_logs",
+   "kind": "write"
+  },
+  {
+   "source": "src/app/api/documents/[id]/route.ts",
+   "target": "src/lib/api.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/api/documents/[id]/route.ts",
+   "target": "src/lib/supabase/server.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/api/documents/[id]/route.ts",
+   "target": "src/lib/auth.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/api/documents/[id]/route.ts",
+   "target": "src/lib/constants.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/api/documents/[id]/route.ts",
+   "target": "src/lib/security.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/api/documents/[id]/route.ts",
+   "target": "src/lib/categories.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/api/documents/[id]/route.ts",
+   "target": "src/lib/catalogue.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/api/documents/[id]/route.ts",
+   "target": "ds:documents",
+   "kind": "read"
+  },
+  {
+   "source": "src/app/api/documents/[id]/route.ts",
+   "target": "ds:Fichiers (Storage)",
+   "kind": "read"
+  },
+  {
+   "source": "src/app/api/documents/[id]/route.ts",
+   "target": "ds:documents",
+   "kind": "write"
+  },
+  {
+   "source": "src/app/api/documents/[id]/route.ts",
+   "target": "ds:activity_logs",
+   "kind": "write"
+  },
+  {
+   "source": "src/app/api/documents/[id]/route.ts",
+   "target": "ds:Fichiers (Storage)",
+   "kind": "write"
+  },
+  {
+   "source": "src/app/api/documents/route.ts",
+   "target": "src/lib/api.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/api/documents/route.ts",
+   "target": "src/lib/supabase/server.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/api/documents/route.ts",
+   "target": "src/lib/supabase/query.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/api/documents/route.ts",
+   "target": "src/lib/auth.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/api/documents/route.ts",
+   "target": "src/lib/constants.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/api/documents/route.ts",
+   "target": "src/lib/security.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/api/documents/route.ts",
+   "target": "src/lib/categories.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/api/documents/route.ts",
+   "target": "src/lib/catalogue.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/api/documents/route.ts",
+   "target": "src/lib/search.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/api/documents/route.ts",
+   "target": "ds:documents",
+   "kind": "read"
+  },
+  {
+   "source": "src/app/api/documents/route.ts",
+   "target": "ds:documents",
+   "kind": "write"
+  },
+  {
+   "source": "src/app/api/documents/route.ts",
+   "target": "ds:activity_logs",
+   "kind": "write"
+  },
+  {
+   "source": "src/app/api/documents/route.ts",
+   "target": "ds:Fichiers (Storage)",
+   "kind": "write"
+  },
+  {
+   "source": "src/app/api/download/[id]/route.ts",
+   "target": "src/lib/api.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/api/download/[id]/route.ts",
+   "target": "src/lib/supabase/server.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/api/download/[id]/route.ts",
+   "target": "src/lib/constants.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/api/download/[id]/route.ts",
+   "target": "src/lib/categories.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/api/download/[id]/route.ts",
+   "target": "src/lib/security.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/api/download/[id]/route.ts",
+   "target": "src/lib/gdrive.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/api/download/[id]/route.ts",
+   "target": "ds:documents",
+   "kind": "read"
+  },
+  {
+   "source": "src/app/api/download/[id]/route.ts",
+   "target": "ds:Fichiers (Storage)",
+   "kind": "read"
+  },
+  {
+   "source": "src/app/api/download/[id]/route.ts",
+   "target": "ds:downloads",
+   "kind": "write"
+  },
+  {
+   "source": "src/app/api/downloads/route.ts",
+   "target": "src/lib/api.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/api/downloads/route.ts",
+   "target": "src/lib/supabase/server.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/api/downloads/route.ts",
+   "target": "src/lib/security.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/api/downloads/route.ts",
+   "target": "src/lib/categories.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/api/downloads/route.ts",
+   "target": "ds:downloads",
+   "kind": "read"
+  },
+  {
+   "source": "src/app/api/favorites/route.ts",
+   "target": "src/lib/api.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/api/favorites/route.ts",
+   "target": "src/lib/supabase/server.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/api/favorites/route.ts",
+   "target": "src/lib/security.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/api/favorites/route.ts",
+   "target": "src/lib/categories.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/api/favorites/route.ts",
+   "target": "ds:favorites",
+   "kind": "read"
+  },
+  {
+   "source": "src/app/api/favorites/route.ts",
+   "target": "ds:documents",
+   "kind": "read"
+  },
+  {
+   "source": "src/app/api/favorites/route.ts",
+   "target": "ds:favorites",
+   "kind": "write"
+  },
+  {
+   "source": "src/app/api/reports/route.ts",
+   "target": "src/lib/api.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/api/reports/route.ts",
+   "target": "src/lib/supabase/server.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/api/reports/route.ts",
+   "target": "src/lib/supabase/query.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/api/reports/route.ts",
+   "target": "src/lib/auth.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/api/reports/route.ts",
+   "target": "src/lib/security.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/api/reports/route.ts",
+   "target": "src/lib/categories.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/api/reports/route.ts",
+   "target": "ds:documents",
+   "kind": "read"
+  },
+  {
+   "source": "src/app/api/reports/route.ts",
+   "target": "ds:reports",
+   "kind": "write"
+  },
+  {
+   "source": "src/app/api/reports/route.ts",
+   "target": "ds:reports",
+   "kind": "read"
+  },
+  {
+   "source": "src/app/api/reports/route.ts",
+   "target": "ds:activity_logs",
+   "kind": "write"
+  },
+  {
+   "source": "src/app/api/search/route.ts",
+   "target": "src/lib/api.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/api/search/route.ts",
+   "target": "src/lib/supabase/server.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/api/search/route.ts",
+   "target": "src/lib/supabase/query.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/api/search/route.ts",
+   "target": "src/lib/auth.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/api/search/route.ts",
+   "target": "src/lib/security.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/api/search/route.ts",
+   "target": "src/lib/categories.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/api/search/route.ts",
+   "target": "src/lib/catalogue.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/api/search/route.ts",
+   "target": "src/lib/search.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/api/search/route.ts",
+   "target": "ds:programs",
+   "kind": "read"
+  },
+  {
+   "source": "src/app/api/search/route.ts",
+   "target": "ds:semesters",
+   "kind": "read"
+  },
+  {
+   "source": "src/app/api/search/route.ts",
+   "target": "ds:modules",
+   "kind": "read"
+  },
+  {
+   "source": "src/app/api/search/route.ts",
+   "target": "ds:documents",
+   "kind": "read"
+  },
+  {
+   "source": "src/app/api/search/route.ts",
+   "target": "ds:search_queries",
+   "kind": "write"
+  },
+  {
+   "source": "src/app/api/stats/route.ts",
+   "target": "src/lib/api.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/api/stats/route.ts",
+   "target": "src/lib/supabase/server.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/api/stats/route.ts",
+   "target": "src/lib/categories.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/api/stats/route.ts",
+   "target": "src/lib/catalogue.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/api/tests/route.ts",
+   "target": "src/lib/api.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/api/tests/route.ts",
+   "target": "src/lib/tests/security-tests.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/api/tests/route.ts",
+   "target": "src/lib/tests/functional-tests.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/auth/callback/route.ts",
+   "target": "src/lib/supabase/server.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/auth/callback/route.ts",
+   "target": "src/lib/security.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/robots.ts",
+   "target": "src/lib/routes.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/robots.ts",
+   "target": "src/lib/seo.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/sitemap.ts",
+   "target": "src/lib/categories.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/sitemap.ts",
+   "target": "src/lib/public-data.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/app/sitemap.ts",
+   "target": "src/lib/seo.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/components/admin/AdminHeader.tsx",
+   "target": "src/components/ui/badge.tsx",
+   "kind": "call"
+  },
+  {
+   "source": "src/components/admin/AdminHeader.tsx",
+   "target": "src/components/ui/button.tsx",
+   "kind": "call"
+  },
+  {
+   "source": "src/components/admin/AdminHeader.tsx",
+   "target": "src/lib/supabase/client.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/components/admin/AdminHeader.tsx",
+   "target": "src/lib/admin-data.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/components/admin/AdminHeader.tsx",
+   "target": "src/app/api/reports/route.ts",
+   "kind": "dispatch"
+  },
+  {
+   "source": "src/components/admin/AdminSidebar.tsx",
+   "target": "src/components/ui/badge.tsx",
+   "kind": "call"
+  },
+  {
+   "source": "src/components/admin/AdminSidebar.tsx",
+   "target": "src/components/ui/button.tsx",
+   "kind": "call"
+  },
+  {
+   "source": "src/components/admin/AdminSidebar.tsx",
+   "target": "src/lib/admin-data.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/components/admin/AdminSidebar.tsx",
+   "target": "src/hooks/useAuth.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/components/admin/AdminSidebar.tsx",
+   "target": "src/app/api/admin/stats/route.ts",
+   "kind": "dispatch"
+  },
+  {
+   "source": "src/components/admin/AdminSidebar.tsx",
+   "target": "src/app/api/reports/route.ts",
+   "kind": "dispatch"
+  },
+  {
+   "source": "src/components/admin/DashboardCharts.tsx",
+   "target": "src/components/ui/card.tsx",
+   "kind": "call"
+  },
+  {
+   "source": "src/components/admin/DashboardCharts.tsx",
+   "target": "src/components/ui/badge.tsx",
+   "kind": "call"
+  },
+  {
+   "source": "src/components/admin/DashboardCharts.tsx",
+   "target": "src/lib/admin-data.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/components/admin/FileUploader.tsx",
+   "target": "src/components/ui/button.tsx",
+   "kind": "call"
+  },
+  {
+   "source": "src/components/admin/FileUploader.tsx",
+   "target": "src/components/ui/badge.tsx",
+   "kind": "call"
+  },
+  {
+   "source": "src/components/admin/FileUploader.tsx",
+   "target": "src/lib/utils.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/components/admin/FileUploader.tsx",
+   "target": "src/lib/constants.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/components/admin/FileUploader.tsx",
+   "target": "src/lib/supabase/client.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/components/admin/FileUploader.tsx",
+   "target": "src/types/database.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/components/admin/FileUploader.tsx",
+   "target": "src/app/api/admin/upload/route.ts",
+   "kind": "dispatch"
+  },
+  {
+   "source": "src/components/admin/FileUploader.tsx",
+   "target": "src/app/api/admin/upload/sign/route.ts",
+   "kind": "dispatch"
+  },
+  {
+   "source": "src/components/admin/FileUploader.tsx",
+   "target": "src/app/api/documents/route.ts",
+   "kind": "dispatch"
+  },
+  {
+   "source": "src/components/admin/FileUploader.tsx",
+   "target": "ds:Fichiers (Storage)",
+   "kind": "write"
+  },
+  {
+   "source": "src/components/admin/GoogleDriveImporter.tsx",
+   "target": "src/components/ui/button.tsx",
+   "kind": "call"
+  },
+  {
+   "source": "src/components/admin/GoogleDriveImporter.tsx",
+   "target": "src/components/ui/badge.tsx",
+   "kind": "call"
+  },
+  {
+   "source": "src/components/admin/GoogleDriveImporter.tsx",
+   "target": "src/lib/utils.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/components/admin/GoogleDriveImporter.tsx",
+   "target": "src/types/database.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/components/admin/GoogleDriveImporter.tsx",
+   "target": "src/app/api/admin/gdrive/status/route.ts",
+   "kind": "dispatch"
+  },
+  {
+   "source": "src/components/admin/GoogleDriveImporter.tsx",
+   "target": "src/app/api/admin/gdrive/files/route.ts",
+   "kind": "dispatch"
+  },
+  {
+   "source": "src/components/admin/GoogleDriveImporter.tsx",
+   "target": "src/app/api/admin/gdrive/auth/route.ts",
+   "kind": "dispatch"
+  },
+  {
+   "source": "src/components/admin/GoogleDriveImporter.tsx",
+   "target": "src/app/api/admin/gdrive/import/route.ts",
+   "kind": "dispatch"
+  },
+  {
+   "source": "src/components/admin/QuickEditModal.tsx",
+   "target": "src/components/ui/dialog.tsx",
+   "kind": "call"
+  },
+  {
+   "source": "src/components/admin/QuickEditModal.tsx",
+   "target": "src/components/ui/button.tsx",
+   "kind": "call"
+  },
+  {
+   "source": "src/components/admin/QuickEditModal.tsx",
+   "target": "src/types/database.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/components/admin/QuickEditModal.tsx",
+   "target": "src/app/api/documents/[id]/route.ts",
+   "kind": "dispatch"
+  },
+  {
+   "source": "src/components/documents/CategoryCatalogView.tsx",
+   "target": "src/components/ui/input.tsx",
+   "kind": "call"
+  },
+  {
+   "source": "src/components/documents/CategoryCatalogView.tsx",
+   "target": "src/components/ui/button.tsx",
+   "kind": "call"
+  },
+  {
+   "source": "src/components/documents/CategoryCatalogView.tsx",
+   "target": "src/lib/utils.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/components/documents/CategoryCatalogView.tsx",
+   "target": "src/components/public/PageHero.tsx",
+   "kind": "call"
+  },
+  {
+   "source": "src/components/documents/CategoryCatalogView.tsx",
+   "target": "src/components/documents/StrataCover.tsx",
+   "kind": "call"
+  },
+  {
+   "source": "src/components/documents/CategoryCatalogView.tsx",
+   "target": "src/components/documents/DocumentGrid.tsx",
+   "kind": "call"
+  },
+  {
+   "source": "src/components/documents/CategoryCatalogView.tsx",
+   "target": "src/lib/categories.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/components/documents/CategoryCatalogView.tsx",
+   "target": "src/lib/constants.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/components/documents/CategoryCatalogView.tsx",
+   "target": "src/lib/public-data.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/components/documents/CategoryCatalogView.tsx",
+   "target": "src/types/database.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/components/documents/CategoryCatalogView.tsx",
+   "target": "src/app/api/categories/route.ts",
+   "kind": "dispatch"
+  },
+  {
+   "source": "src/components/documents/CategoryCatalogView.tsx",
+   "target": "src/app/api/documents/route.ts",
+   "kind": "dispatch"
+  },
+  {
+   "source": "src/components/documents/CategoryPage.tsx",
+   "target": "src/components/documents/CategoryCatalogView.tsx",
+   "kind": "call"
+  },
+  {
+   "source": "src/components/documents/CategoryPage.tsx",
+   "target": "src/components/documents/StrataCover.tsx",
+   "kind": "call"
+  },
+  {
+   "source": "src/components/documents/CategoryPage.tsx",
+   "target": "src/lib/categories.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/components/documents/CategoryPage.tsx",
+   "target": "src/lib/public-data.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/components/documents/CategoryPage.tsx",
+   "target": "src/lib/seo.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/components/documents/DocumentCard.tsx",
+   "target": "src/lib/utils.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/components/documents/DocumentCard.tsx",
+   "target": "src/lib/security.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/components/documents/DocumentCard.tsx",
+   "target": "src/lib/document-format.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/components/documents/DocumentCard.tsx",
+   "target": "src/lib/download-document.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/components/documents/DocumentCard.tsx",
+   "target": "src/hooks/useAuth.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/components/documents/DocumentCard.tsx",
+   "target": "src/components/documents/StrataCover.tsx",
+   "kind": "call"
+  },
+  {
+   "source": "src/components/documents/DocumentCard.tsx",
+   "target": "src/components/ui/badge.tsx",
+   "kind": "call"
+  },
+  {
+   "source": "src/components/documents/DocumentCard.tsx",
+   "target": "src/components/ui/button.tsx",
+   "kind": "call"
+  },
+  {
+   "source": "src/components/documents/DocumentCard.tsx",
+   "target": "src/components/ui/dialog.tsx",
+   "kind": "call"
+  },
+  {
+   "source": "src/components/documents/DocumentCard.tsx",
+   "target": "src/types/database.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/components/documents/DocumentCard.tsx",
+   "target": "src/app/api/favorites/route.ts",
+   "kind": "dispatch"
+  },
+  {
+   "source": "src/components/documents/DocumentGrid.tsx",
+   "target": "src/components/documents/DocumentCard.tsx",
+   "kind": "call"
+  },
+  {
+   "source": "src/components/documents/DocumentGrid.tsx",
+   "target": "src/hooks/useFavorites.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/components/documents/DocumentGrid.tsx",
+   "target": "src/types/database.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/components/documents/DocumentView.tsx",
+   "target": "src/components/documents/DocumentViewer.tsx",
+   "kind": "call"
+  },
+  {
+   "source": "src/components/documents/DocumentView.tsx",
+   "target": "src/components/documents/DocumentCard.tsx",
+   "kind": "call"
+  },
+  {
+   "source": "src/components/documents/DocumentView.tsx",
+   "target": "src/components/documents/ReportDialog.tsx",
+   "kind": "call"
+  },
+  {
+   "source": "src/components/documents/DocumentView.tsx",
+   "target": "src/components/ui/button.tsx",
+   "kind": "call"
+  },
+  {
+   "source": "src/components/documents/DocumentView.tsx",
+   "target": "src/components/ui/badge.tsx",
+   "kind": "call"
+  },
+  {
+   "source": "src/components/documents/DocumentView.tsx",
+   "target": "src/lib/utils.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/components/documents/DocumentView.tsx",
+   "target": "src/lib/document-format.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/components/documents/DocumentView.tsx",
+   "target": "src/lib/download-document.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/components/documents/DocumentView.tsx",
+   "target": "src/hooks/useAuth.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/components/documents/DocumentView.tsx",
+   "target": "src/hooks/useFavorites.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/components/documents/DocumentView.tsx",
+   "target": "src/lib/categories.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/components/documents/DocumentView.tsx",
+   "target": "src/types/database.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/components/documents/DocumentView.tsx",
+   "target": "src/app/api/documents/[id]/route.ts",
+   "kind": "dispatch"
+  },
+  {
+   "source": "src/components/documents/DocumentView.tsx",
+   "target": "src/app/api/documents/route.ts",
+   "kind": "dispatch"
+  },
+  {
+   "source": "src/components/documents/DocumentViewer.tsx",
+   "target": "src/components/ui/button.tsx",
+   "kind": "call"
+  },
+  {
+   "source": "src/components/documents/DocumentViewer.tsx",
+   "target": "src/lib/utils.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/components/documents/DocumentViewer.tsx",
+   "target": "src/lib/security.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/components/documents/ReportDialog.tsx",
+   "target": "src/components/ui/dialog.tsx",
+   "kind": "call"
+  },
+  {
+   "source": "src/components/documents/ReportDialog.tsx",
+   "target": "src/components/ui/button.tsx",
+   "kind": "call"
+  },
+  {
+   "source": "src/components/documents/ReportDialog.tsx",
+   "target": "src/app/api/reports/route.ts",
+   "kind": "dispatch"
+  },
+  {
+   "source": "src/components/documents/StrataCover.tsx",
+   "target": "src/lib/utils.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/components/documents/StrataCover.tsx",
+   "target": "src/lib/document-format.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/components/layout/Footer.tsx",
+   "target": "src/hooks/useCategories.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/components/layout/Footer.tsx",
+   "target": "src/lib/categories.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/components/layout/Header.tsx",
+   "target": "src/lib/utils.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/components/layout/Header.tsx",
+   "target": "src/components/ui/button.tsx",
+   "kind": "call"
+  },
+  {
+   "source": "src/components/layout/Header.tsx",
+   "target": "src/components/ui/dropdown-menu.tsx",
+   "kind": "call"
+  },
+  {
+   "source": "src/components/layout/Header.tsx",
+   "target": "src/components/ui/avatar.tsx",
+   "kind": "call"
+  },
+  {
+   "source": "src/components/layout/Header.tsx",
+   "target": "src/components/ui/dialog.tsx",
+   "kind": "call"
+  },
+  {
+   "source": "src/components/layout/Header.tsx",
+   "target": "src/components/providers/ThemeProvider.tsx",
+   "kind": "call"
+  },
+  {
+   "source": "src/components/layout/Header.tsx",
+   "target": "src/components/search/SearchBar.tsx",
+   "kind": "call"
+  },
+  {
+   "source": "src/components/layout/Header.tsx",
+   "target": "src/hooks/useAuth.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/components/layout/Header.tsx",
+   "target": "src/hooks/useCategories.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/components/layout/Header.tsx",
+   "target": "src/lib/categories.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/components/providers/AuthProvider.tsx",
+   "target": "src/lib/supabase/client.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/components/providers/AuthProvider.tsx",
+   "target": "src/types/database.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/components/providers/AuthProvider.tsx",
+   "target": "src/app/api/auth/local/route.ts",
+   "kind": "dispatch"
+  },
+  {
+   "source": "src/components/providers/AuthProvider.tsx",
+   "target": "ds:profiles",
+   "kind": "read"
+  },
+  {
+   "source": "src/components/providers/CategoriesProvider.tsx",
+   "target": "src/types/database.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/components/public/AnnouncementBanner.tsx",
+   "target": "src/lib/utils.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/components/public/AnnouncementBanner.tsx",
+   "target": "src/types/database.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/components/public/MauritaniaSection.tsx",
+   "target": "src/components/public/mauritania-domains.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/components/public/MauritaniaSection.tsx",
+   "target": "src/lib/utils.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/components/public/PageHero.tsx",
+   "target": "src/components/documents/StrataCover.tsx",
+   "kind": "call"
+  },
+  {
+   "source": "src/components/search/SearchBar.tsx",
+   "target": "src/lib/utils.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/components/search/SearchBar.tsx",
+   "target": "src/components/ui/input.tsx",
+   "kind": "call"
+  },
+  {
+   "source": "src/components/search/SearchBar.tsx",
+   "target": "src/components/ui/button.tsx",
+   "kind": "call"
+  },
+  {
+   "source": "src/components/search/SearchBar.tsx",
+   "target": "src/hooks/useCategories.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/components/search/SearchBar.tsx",
+   "target": "src/app/api/search/route.ts",
+   "kind": "dispatch"
+  },
+  {
+   "source": "src/components/ui/avatar.tsx",
+   "target": "src/lib/utils.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/components/ui/badge.tsx",
+   "target": "src/lib/utils.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/components/ui/button.tsx",
+   "target": "src/lib/utils.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/components/ui/card.tsx",
+   "target": "src/lib/utils.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/components/ui/dialog.tsx",
+   "target": "src/lib/utils.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/components/ui/dropdown-menu.tsx",
+   "target": "src/lib/utils.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/components/ui/input.tsx",
+   "target": "src/lib/utils.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/components/ui/tabs.tsx",
+   "target": "src/lib/utils.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/components/ui/textarea.tsx",
+   "target": "src/lib/utils.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/hooks/useAuth.ts",
+   "target": "src/components/providers/AuthProvider.tsx",
+   "kind": "call"
+  },
+  {
+   "source": "src/hooks/useCategories.ts",
+   "target": "src/components/providers/CategoriesProvider.tsx",
+   "kind": "call"
+  },
+  {
+   "source": "src/hooks/useDocuments.ts",
+   "target": "src/types/database.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/hooks/useDocuments.ts",
+   "target": "src/app/api/documents/route.ts",
+   "kind": "dispatch"
+  },
+  {
+   "source": "src/hooks/useFavorites.ts",
+   "target": "src/hooks/useAuth.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/hooks/useFavorites.ts",
+   "target": "src/app/api/favorites/route.ts",
+   "kind": "dispatch"
+  },
+  {
+   "source": "src/hooks/useSearch.ts",
+   "target": "src/types/database.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/hooks/useSearch.ts",
+   "target": "src/app/api/search/route.ts",
+   "kind": "dispatch"
+  },
+  {
+   "source": "src/lib/admin-data.ts",
+   "target": "src/types/database.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/lib/api.ts",
+   "target": "src/lib/auth.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/lib/api.ts",
+   "target": "src/lib/categories.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/lib/auth.ts",
+   "target": "src/lib/supabase/server.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/lib/auth.ts",
+   "target": "src/lib/local-auth.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/lib/auth.ts",
+   "target": "src/types/database.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/lib/auth.ts",
+   "target": "ds:profiles",
+   "kind": "read"
+  },
+  {
+   "source": "src/lib/catalogue.ts",
+   "target": "src/lib/admin-data.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/lib/catalogue.ts",
+   "target": "src/lib/auth.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/lib/catalogue.ts",
+   "target": "src/lib/categories.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/lib/catalogue.ts",
+   "target": "src/lib/security.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/lib/catalogue.ts",
+   "target": "src/lib/supabase/query.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/lib/catalogue.ts",
+   "target": "src/types/database.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/lib/catalogue.ts",
+   "target": "ds:categories",
+   "kind": "read"
+  },
+  {
+   "source": "src/lib/catalogue.ts",
+   "target": "ds:favorites",
+   "kind": "read"
+  },
+  {
+   "source": "src/lib/catalogue.ts",
+   "target": "ds:documents",
+   "kind": "read"
+  },
+  {
+   "source": "src/lib/catalogue.ts",
+   "target": "ds:announcements",
+   "kind": "read"
+  },
+  {
+   "source": "src/lib/document-format.ts",
+   "target": "src/components/ui/badge.tsx",
+   "kind": "call"
+  },
+  {
+   "source": "src/lib/download-document.ts",
+   "target": "src/lib/security.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/lib/download-document.ts",
+   "target": "src/app/api/download/[id]/route.ts",
+   "kind": "dispatch"
+  },
+  {
+   "source": "src/lib/gdrive.ts",
+   "target": "src/lib/supabase/server.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/lib/gdrive.ts",
+   "target": "src/lib/constants.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/lib/gdrive.ts",
+   "target": "ds:google_drive_tokens",
+   "kind": "read"
+  },
+  {
+   "source": "src/lib/gdrive.ts",
+   "target": "ds:google_drive_tokens",
+   "kind": "write"
+  },
+  {
+   "source": "src/lib/local-auth.ts",
+   "target": "src/types/database.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/lib/public-data.ts",
+   "target": "src/lib/catalogue.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/lib/public-data.ts",
+   "target": "src/lib/categories.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/lib/public-data.ts",
+   "target": "src/lib/constants.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/lib/public-data.ts",
+   "target": "src/lib/security.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/lib/public-data.ts",
+   "target": "src/lib/supabase/query.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/lib/public-data.ts",
+   "target": "src/lib/supabase/server.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/lib/public-data.ts",
+   "target": "src/types/database.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/lib/public-data.ts",
+   "target": "ds:documents",
+   "kind": "read"
+  },
+  {
+   "source": "src/lib/search.ts",
+   "target": "src/lib/security.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/lib/seo.ts",
+   "target": "src/lib/constants.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/middleware.ts",
+   "target": "src/lib/local-auth.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/middleware.ts",
+   "target": "src/lib/routes.ts",
+   "kind": "call"
+  },
+  {
+   "source": "src/middleware.ts",
+   "target": "ds:profiles",
+   "kind": "read"
+  }
+ ],
+ "entryPoints": [
+  "src/app/[locale]/(admin)/announcements/page.tsx",
+  "src/app/[locale]/(admin)/categories/page.tsx",
+  "src/app/[locale]/(admin)/dashboard/page.tsx",
+  "src/app/[locale]/(admin)/layout.tsx",
+  "src/app/[locale]/(admin)/logs/page.tsx",
+  "src/app/[locale]/(admin)/reports/page.tsx",
+  "src/app/[locale]/(admin)/resources/page.tsx",
+  "src/app/[locale]/(admin)/trash/page.tsx",
+  "src/app/[locale]/(admin)/users/page.tsx",
+  "src/app/[locale]/(auth)/forgot-password/page.tsx",
+  "src/app/[locale]/(auth)/layout.tsx",
+  "src/app/[locale]/(auth)/login/page.tsx",
+  "src/app/[locale]/(auth)/register/page.tsx",
+  "src/app/[locale]/(auth)/reset-password/page.tsx",
+  "src/app/[locale]/(public)/a-propos/page.tsx",
+  "src/app/[locale]/(public)/about/page.tsx",
+  "src/app/[locale]/(public)/cartes/page.tsx",
+  "src/app/[locale]/(public)/categorie/[slug]/page.tsx",
+  "src/app/[locale]/(public)/cgu/layout.tsx",
+  "src/app/[locale]/(public)/cgu/page.tsx",
+  "src/app/[locale]/(public)/confidentialite/layout.tsx",
+  "src/app/[locale]/(public)/confidentialite/page.tsx",
+  "src/app/[locale]/(public)/contact/layout.tsx",
+  "src/app/[locale]/(public)/contact/page.tsx",
+  "src/app/[locale]/(public)/documents/[id]/page.tsx",
+  "src/app/[locale]/(public)/ecole-de-terrain/page.tsx",
+  "src/app/[locale]/(public)/faq/layout.tsx",
+  "src/app/[locale]/(public)/faq/page.tsx",
+  "src/app/[locale]/(public)/fichiers-ppt/page.tsx",
+  "src/app/[locale]/(public)/formations/[slug]/page.tsx",
+  "src/app/[locale]/(public)/geoformation/arcgis/layout.tsx",
+  "src/app/[locale]/(public)/geoformation/arcgis/page.tsx",
+  "src/app/[locale]/(public)/geoformation/envi/layout.tsx",
+  "src/app/[locale]/(public)/geoformation/envi/page.tsx",
+  "src/app/[locale]/(public)/geoformation/layout.tsx",
+  "src/app/[locale]/(public)/geoformation/page.tsx",
+  "src/app/[locale]/(public)/geoformation/qgis/layout.tsx",
+  "src/app/[locale]/(public)/geoformation/qgis/page.tsx",
+  "src/app/[locale]/(public)/layout.tsx",
+  "src/app/[locale]/(public)/livres/page.tsx",
+  "src/app/[locale]/(public)/manara-al-muqawama/page.tsx",
+  "src/app/[locale]/(public)/manara/page.tsx",
+  "src/app/[locale]/(public)/page.tsx",
+  "src/app/[locale]/(public)/ppt/page.tsx",
+  "src/app/[locale]/(public)/recherche/layout.tsx",
+  "src/app/[locale]/(public)/recherche/page.tsx",
+  "src/app/[locale]/(public)/recherches/page.tsx",
+  "src/app/[locale]/(public)/terrain/page.tsx",
+  "src/app/[locale]/(student)/downloads/page.tsx",
+  "src/app/[locale]/(student)/favorites/page.tsx",
+  "src/app/[locale]/(student)/layout.tsx",
+  "src/app/[locale]/(student)/profile/page.tsx",
+  "src/app/[locale]/[...rest]/page.tsx",
+  "src/app/[locale]/auth/callback/route.ts",
+  "src/app/[locale]/error.tsx",
+  "src/app/[locale]/layout.tsx",
+  "src/app/[locale]/not-found.tsx",
+  "src/app/api/activity-logs/route.ts",
+  "src/app/api/admin/gdrive/auth/route.ts",
+  "src/app/api/admin/gdrive/callback/route.ts",
+  "src/app/api/admin/gdrive/files/route.ts",
+  "src/app/api/admin/gdrive/import/route.ts",
+  "src/app/api/admin/gdrive/status/route.ts",
+  "src/app/api/admin/stats/route.ts",
+  "src/app/api/admin/upload/route.ts",
+  "src/app/api/admin/upload/sign/route.ts",
+  "src/app/api/admin/users/route.ts",
+  "src/app/api/announcements/route.ts",
+  "src/app/api/auth/local/route.ts",
+  "src/app/api/categories/route.ts",
+  "src/app/api/contact/route.ts",
+  "src/app/api/documents/[id]/route.ts",
+  "src/app/api/documents/route.ts",
+  "src/app/api/download/[id]/route.ts",
+  "src/app/api/downloads/route.ts",
+  "src/app/api/favorites/route.ts",
+  "src/app/api/reports/route.ts",
+  "src/app/api/search/route.ts",
+  "src/app/api/stats/route.ts",
+  "src/app/api/tests/route.ts",
+  "src/app/auth/callback/route.ts",
+  "src/app/robots.ts",
+  "src/app/sitemap.ts",
+  "src/i18n.ts",
+  "src/middleware.ts"
+ ],
+ "deadEnds": [
+  "src/app/actions/admin.ts",
+  "src/app/actions/documents.ts",
+  "src/components/ui/tabs.tsx",
+  "src/components/ui/textarea.tsx",
+  "src/hooks/useDocuments.ts",
+  "src/hooks/useSearch.ts"
+ ],
+ "observations": [
+  "Fichiers les plus utilisés : button.tsx (35), utils.ts (32), categories.ts (31), security.ts (30), database.ts (30), server.ts (28). Un changement y touche beaucoup d’écrans.",
+  "Plus gros fichiers : GoogleDriveImporter.tsx (1174), FileUploader.tsx (1046), /categories (1020), Header.tsx (844), /resources (813), gdrive.ts (800) lignes. Les écrans d’administration sont les premiers à découper.",
+  "Tables écrites par le plus de fichiers : activity_logs (12), Fichiers (Storage) (6), documents (5).",
+  "Sans appel trouvé : admin.ts, documents.ts, tabs.tsx, textarea.tsx, useDocuments.ts, useSearch.ts. À confirmer avant toute suppression.",
+  "Adresses d’API non reliées à une route : 1 (src/app/robots.ts → /api/)."
+ ],
+ "flows": [
+  {
+   "name": "Trouver un cours",
+   "persona": "Étudiant de licence",
+   "description": "Un étudiant cherche un cours, ouvre sa fiche et le télécharge.",
+   "steps": [
+    {
+     "label": "Arriver sur l’accueil",
+     "nodes": [
+      "src/app/[locale]/(public)/page.tsx",
+      "src/lib/public-data.ts",
+      "src/lib/catalogue.ts"
+     ]
+    },
+    {
+     "label": "Chercher par mots",
+     "nodes": [
+      "src/app/[locale]/(public)/recherche/page.tsx",
+      "src/app/api/search/route.ts",
+      "src/lib/search.ts",
+      "ds:documents"
+     ]
+    },
+    {
+     "label": "Lire la fiche",
+     "nodes": [
+      "src/app/[locale]/(public)/documents/[id]/page.tsx",
+      "src/components/documents/DocumentView.tsx"
+     ]
+    },
+    {
+     "label": "Télécharger le fichier",
+     "nodes": [
+      "src/lib/download-document.ts",
+      "src/app/api/download/[id]/route.ts",
+      "ds:Fichiers (Storage)",
+      "ds:downloads"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Publier une ressource",
+   "persona": "Administrateur du département",
+   "description": "Un responsable ajoute un document, qui apparaît aussitôt sur le site.",
+   "steps": [
+    {
+     "label": "Déposer le fichier",
+     "nodes": [
+      "src/components/admin/FileUploader.tsx",
+      "src/app/api/admin/upload/sign/route.ts"
+     ]
+    },
+    {
+     "label": "Vérifier les droits",
+     "nodes": [
+      "src/lib/api.ts",
+      "src/lib/auth.ts",
+      "ds:profiles"
+     ]
+    },
+    {
+     "label": "Enregistrer la fiche",
+     "nodes": [
+      "src/app/api/documents/route.ts",
+      "ds:documents",
+      "ds:activity_logs"
+     ]
+    },
+    {
+     "label": "Actualiser les pages publiques",
+     "nodes": [
+      "src/lib/public-data.ts",
+      "src/app/[locale]/(public)/page.tsx"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Signaler un problème",
+   "persona": "Étudiant de master",
+   "description": "Un étudiant signale un fichier illisible et un responsable le traite.",
+   "steps": [
+    {
+     "label": "Remplir le signalement",
+     "nodes": [
+      "src/components/documents/ReportDialog.tsx"
+     ]
+    },
+    {
+     "label": "Enregistrer",
+     "nodes": [
+      "src/app/api/reports/route.ts",
+      "ds:reports"
+     ]
+    },
+    {
+     "label": "Traiter côté administration",
+     "nodes": [
+      "src/app/[locale]/(admin)/reports/page.tsx"
+     ]
+    }
+   ]
+  }
+ ]
+}

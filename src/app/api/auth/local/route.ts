@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { apiError } from '@/lib/api'
 import { z } from 'zod'
 import { isSupabaseConfigured } from '@/lib/supabase/server'
 import {
@@ -52,57 +53,33 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   if (isDisabled()) {
-    return NextResponse.json(
-      { success: false, error: 'Local auth is disabled' },
-      { status: 404, headers: NO_CACHE_HEADERS }
-    )
+    return apiError(404, 'Local auth is disabled')
   }
 
   const ip = getClientIp(request)
   const rate = checkRateLimit(`local-auth:${ip}`, 10, 15 * 60_000)
   if (!rate.allowed) {
-    return NextResponse.json(
-      {
-        success: false,
-        error: `Trop de tentatives de connexion. Réessayez dans ${rate.retryAfterSeconds} secondes.`,
-      },
-      {
-        status: 429,
-        headers: { ...NO_CACHE_HEADERS, 'Retry-After': String(rate.retryAfterSeconds) },
-      }
-    )
+    return apiError(429, `Trop de tentatives de connexion. Réessayez dans ${rate.retryAfterSeconds} secondes.`, { 'Retry-After': String(rate.retryAfterSeconds) })
   }
 
   const parsedBody = await safeJsonBody(request)
   if (!parsedBody.ok) {
-    return NextResponse.json(
-      { success: false, error: parsedBody.error },
-      { status: 400, headers: NO_CACHE_HEADERS }
-    )
+    return apiError(400, parsedBody.error)
   }
 
   const parsed = localLoginSchema.safeParse(parsedBody.data)
   if (!parsed.success) {
-    return NextResponse.json(
-      { success: false, error: parsed.error.issues[0]?.message || 'Email et mot de passe requis' },
-      { status: 400, headers: NO_CACHE_HEADERS }
-    )
+    return apiError(400, parsed.error.issues[0]?.message || 'Email et mot de passe requis')
   }
 
   try {
     const profile = await verifyLocalCredentials(parsed.data.email, parsed.data.password)
     if (!profile) {
-      return NextResponse.json(
-        { success: false, error: 'Identifiants incorrects' },
-        { status: 401, headers: NO_CACHE_HEADERS }
-      )
+      return apiError(401, 'Identifiants incorrects')
     }
 
     if (!profile.is_active) {
-      return NextResponse.json(
-        { success: false, error: 'Ce compte est actuellement suspendu' },
-        { status: 403, headers: NO_CACHE_HEADERS }
-      )
+      return apiError(403, 'Ce compte est actuellement suspendu')
     }
 
     const token = await createLocalSessionToken(profile)
@@ -125,10 +102,7 @@ export async function POST(request: NextRequest) {
 
     return response
   } catch {
-    return NextResponse.json(
-      { success: false, error: 'Erreur lors de la connexion' },
-      { status: 500, headers: NO_CACHE_HEADERS }
-    )
+    return apiError(500, 'Erreur lors de la connexion')
   }
 }
 

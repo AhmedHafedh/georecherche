@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
+import { apiError, authorize } from '@/lib/api'
 import { createClient, isSupabaseConfigured } from '@/lib/supabase/server'
 import { fetchAllRows } from '@/lib/supabase/query'
-import { getAuthContext } from '@/lib/auth'
 import { Json } from '@/types/database'
 import { NO_CACHE_HEADERS } from '@/lib/categories'
 import { AdminStats, computeGrowthStat } from '@/lib/admin-data'
@@ -13,24 +13,10 @@ const CATEGORY_COLORS = ['#0284c7', '#10b981', '#f59e0b', '#8b5cf6', '#ec4899', 
 
 export async function GET() {
   try {
-    const ctx = await getAuthContext()
-    if (!ctx.isAuthenticated) {
-      return NextResponse.json(
-        { success: false, error: 'Non authentifié' },
-        { status: 401, headers: NO_CACHE_HEADERS }
-      )
-    }
-    if (!ctx.isAdmin) {
-      return NextResponse.json(
-        { success: false, error: 'Accès refusé : droits administrateur requis' },
-        { status: 403, headers: NO_CACHE_HEADERS }
-      )
-    }
+    const { denied } = await authorize('admin')
+    if (denied) return denied
     if (!isSupabaseConfigured()) {
-      return NextResponse.json(
-        { success: false, error: 'Base de données Supabase non configurée' },
-        { status: 503, headers: NO_CACHE_HEADERS }
-      )
+      return apiError(503, 'Base de données Supabase non configurée')
     }
 
     const supabase = await createClient()
@@ -172,10 +158,7 @@ export async function GET() {
 
     if (criticalError) {
       console.error('Admin stats database error:', criticalError)
-      return NextResponse.json(
-        { success: false, error: 'Erreur de lecture des statistiques depuis la base de données' },
-        { status: 500, headers: NO_CACHE_HEADERS }
-      )
+      return apiError(500, 'Erreur de lecture des statistiques depuis la base de données')
     }
 
     const activeDocs = (documentsRes.data || []) as Array<{
@@ -342,9 +325,6 @@ export async function GET() {
     return NextResponse.json({ success: true, data: stats }, { headers: NO_CACHE_HEADERS })
   } catch (err) {
     console.error('Admin stats error:', err)
-    return NextResponse.json(
-      { success: false, error: 'Erreur interne lors du calcul des statistiques' },
-      { status: 500, headers: NO_CACHE_HEADERS }
-    )
+    return apiError(500, 'Erreur interne lors du calcul des statistiques')
   }
 }

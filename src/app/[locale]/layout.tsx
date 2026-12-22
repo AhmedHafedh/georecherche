@@ -1,11 +1,11 @@
 import type { Metadata } from 'next'
 import { IBM_Plex_Sans, IBM_Plex_Sans_Arabic } from 'next/font/google'
 import { notFound } from 'next/navigation'
-import { NextIntlClientProvider } from 'next-intl'
-import { getMessages } from 'next-intl/server'
 import { Toaster } from 'sonner'
 import { ThemeProvider } from '@/components/providers/ThemeProvider'
 import { AuthProvider } from '@/components/providers/AuthProvider'
+import { LOCALES } from '@/lib/constants'
+import { siteUrl } from '@/lib/seo'
 import '../globals.css'
 
 // One family drawn for both scripts, so French and Arabic pages share the same voice
@@ -22,9 +22,9 @@ const plexArabic = IBM_Plex_Sans_Arabic({
   variable: '--font-plex-arabic',
 })
 
-const locales = ['fr', 'ar']
-
 const THEME_INIT_SCRIPT = `(function(){try{var t=localStorage.getItem('georecherche-theme')||'light';var r=document.documentElement;r.classList.remove('light','dark');if(t==='system'){var d=window.matchMedia('(prefers-color-scheme: dark)').matches;r.classList.add(d?'dark':'light');}else if(t==='dark'||t==='light'){r.classList.add(t);}else{r.classList.add('light');}}catch(e){}})();`
+
+export const generateStaticParams = () => LOCALES.map((locale) => ({ locale }))
 
 export async function generateMetadata({
   params,
@@ -35,9 +35,13 @@ export async function generateMetadata({
   const isAr = locale === 'ar'
 
   return {
-    title: isAr
-      ? 'GeoRecherche — الموارد الجيوعلمية الجامعية | جامعة نواكشوط'
-      : 'GeoRecherche — Ressources Géoscientifiques Universitaires',
+    metadataBase: new URL(siteUrl()),
+    title: {
+      default: isAr
+        ? 'GeoRecherche — الموارد الجيوعلمية الجامعية | جامعة نواكشوط'
+        : 'GeoRecherche — Ressources Géoscientifiques Universitaires',
+      template: '%s | GeoRecherche',
+    },
     description: isAr
       ? 'منصة جامعية موريتانية متخصصة في الموارد الجيوعلمية والخرائط والكتب لطلبة وباحثي علوم الأرض بجامعة نواكشوط'
       : 'Plateforme universitaire mauritanienne de ressources géoscientifiques pour étudiants et chercheurs',
@@ -52,9 +56,8 @@ export default async function LocaleLayout({
   params: Promise<{ locale: string }>
 }) {
   const { locale } = await params
-  if (!locales.includes(locale)) notFound()
+  if (locale !== 'fr' && locale !== 'ar') notFound()
 
-  const messages = await getMessages()
   const isRtl = locale === 'ar'
 
   return (
@@ -75,10 +78,8 @@ export default async function LocaleLayout({
         </a>
         <ThemeProvider defaultTheme="light">
           <AuthProvider>
-            <NextIntlClientProvider locale={locale} messages={messages}>
-              {children}
-              <Toaster richColors position={isRtl ? 'bottom-left' : 'bottom-right'} />
-            </NextIntlClientProvider>
+            {children}
+            <Toaster richColors position={isRtl ? 'bottom-left' : 'bottom-right'} />
           </AuthProvider>
         </ThemeProvider>
       </body>

@@ -9,6 +9,7 @@ import type { Announcement } from '@/types/database'
 const STORAGE_KEY = 'georecherche-dismissed-announcements'
 
 interface AnnouncementBannerProps {
+  announcements: Announcement[]
   locale?: string
   className?: string
 }
@@ -60,11 +61,10 @@ function getBannerStyle(type: string) {
   }
 }
 
-export function AnnouncementBanner({ locale, className }: AnnouncementBannerProps) {
+export function AnnouncementBanner({ announcements, locale, className }: AnnouncementBannerProps) {
   const pathname = usePathname() || '/'
   const isAr = locale === 'ar' || pathname === '/ar' || pathname.startsWith('/ar/')
 
-  const [announcements, setAnnouncements] = React.useState<Announcement[]>([])
   const [dismissedIds, setDismissedIds] = React.useState<Set<string>>(new Set())
   const [hydrated, setHydrated] = React.useState(false)
 
@@ -82,22 +82,6 @@ export function AnnouncementBanner({ locale, className }: AnnouncementBannerProp
     } finally {
       setHydrated(true)
     }
-  }, [])
-
-  React.useEffect(() => {
-    const controller = new AbortController()
-    fetch('/api/announcements', { cache: 'no-store', signal: controller.signal })
-      .then((res) => (res.ok ? res.json().catch(() => null) : null))
-      .then((json) => {
-        if (controller.signal.aborted) return
-        if (json?.success && Array.isArray(json.data)) {
-          setAnnouncements(json.data as Announcement[])
-        }
-      })
-      .catch(() => {
-        // Non-blocking banner fetch
-      })
-    return () => controller.abort()
   }, [])
 
   const handleDismiss = (id: string) => {
@@ -138,7 +122,7 @@ export function AnnouncementBanner({ locale, className }: AnnouncementBannerProp
             <div
               key={ann.id}
               className={cn(
-                'flex items-start sm:items-center justify-between gap-3 rounded-2xl border px-4 py-2.5 text-xs sm:text-sm shadow-sm transition-all',
+                'flex items-start sm:items-center justify-between gap-3 rounded-2xl border px-4 py-2.5 text-xs sm:text-sm shadow-sm',
                 style.wrapper
               )}
             >

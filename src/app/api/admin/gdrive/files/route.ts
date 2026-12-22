@@ -1,34 +1,23 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { apiError, authorize } from '@/lib/api'
 import {
   getDriveFolderMetadata,
   getValidAccessToken,
   isValidDriveFolderId,
   listDriveFiles,
 } from '@/lib/gdrive'
-import { getAuthContext } from '@/lib/auth'
 
 export const dynamic = 'force-dynamic'
 
 export async function GET(request: NextRequest) {
   try {
-    const ctx = await getAuthContext()
-    if (!ctx.isAuthenticated || !ctx.user) {
-      return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 })
-    }
-    if (!ctx.isAdmin) {
-      return NextResponse.json(
-        { success: false, error: 'Forbidden: Admin access required' },
-        { status: 403 }
-      )
-    }
+    const { ctx, denied } = await authorize('admin')
+    if (denied) return denied
 
     const { searchParams } = new URL(request.url)
     const rawFolderId = (searchParams.get('folderId') || 'root').trim()
     if (!isValidDriveFolderId(rawFolderId)) {
-      return NextResponse.json(
-        { success: false, error: 'Identifiant de dossier Google Drive invalide' },
-        { status: 400 }
-      )
+      return apiError(400, 'Identifiant de dossier Google Drive invalide')
     }
 
     const q = searchParams.get('q') || searchParams.get('query') || undefined
@@ -87,6 +76,6 @@ export async function GET(request: NextRequest) {
     }
   } catch (err) {
     console.error('Google Drive Files GET error:', err)
-    return NextResponse.json({ success: false, error: 'Internal server error' }, { status: 500 })
+    return apiError(500, 'Internal server error')
   }
 }

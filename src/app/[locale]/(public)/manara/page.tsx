@@ -1,15 +1,7 @@
-'use client'
+import { permanentRedirect } from 'next/navigation'
+import { localizedPath } from '@/lib/seo'
 
-import * as React from 'react'
-import { CategoryCatalogView } from '@/components/documents/CategoryCatalogView'
-
-export default function ManaraPage() {
-  return (
-    <CategoryCatalogView
-      slug="manara-al-muqawama"
-      fallbackTitleFr="منارة المقاومة"
-      fallbackTitleAr="منارة المقاومة"
-      palette="earth"
-    />
-  )
+/** Former address of the page */
+export default async function Page({ params }: { params: Promise<{ locale: string }> }) {
+  permanentRedirect(localizedPath((await params).locale, '/manara-al-muqawama'))
 }

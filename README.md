@@ -2,7 +2,7 @@
 
 > **Plateforme universitaire moderne de ressources pédagogiques, scientifiques et documentaires dédiée à la géologie et aux géosciences pour les étudiants et chercheurs de Mauritanie.**
 
-Développée avec **Next.js 14 (App Router)**, **TypeScript**, **Tailwind CSS**, **Supabase (PostgreSQL + RLS + Storage)** et **shadcn/ui**.
+Développée avec **Next.js 15 (App Router)**, **TypeScript**, **Tailwind CSS**, **Supabase (PostgreSQL + RLS + Storage)** et **shadcn/ui**.
 
 ---
 
@@ -44,7 +44,7 @@ Développée avec **Next.js 14 (App Router)**, **TypeScript**, **Tailwind CSS**,
 ## 🚀 Démarrage Rapide
 
 ### Prérequis
-- Node.js 18+ ou 20+
+- Node.js 22.12+ ou 24
 - pnpm (recommandé) ou npm
 - Compte Supabase (pour PostgreSQL, Auth et Storage)
 - Projet Google Cloud Console (pour Google OAuth & Drive API)
@@ -55,18 +55,7 @@ pnpm install
 ```
 
 ### 2. Configuration des variables d'environnement
-Copier le fichier `.env.local` et renseigner vos identifiants :
-```env
-NEXT_PUBLIC_SUPABASE_URL=https://votre-projet.supabase.co
-NEXT_PUBLIC_SUPABASE_ANON_KEY=votre_cle_anon_publique
-SUPABASE_SERVICE_ROLE_KEY=votre_cle_service_role_secrete
-
-NEXT_PUBLIC_GOOGLE_CLIENT_ID=votre_google_client_id.apps.googleusercontent.com
-GOOGLE_CLIENT_SECRET=votre_google_client_secret
-
-NEXT_PUBLIC_APP_URL=http://localhost:3000
-NEXT_PUBLIC_APP_NAME=GeoRecherche
-```
+Copier [`.env.example`](.env.example) vers `.env.local`, puis renseigner vos identifiants.
 
 ### 3. Initialisation de la base de données
 1. Rendez-vous dans le tableau de bord de votre projet Supabase.
@@ -96,13 +85,34 @@ Ouvrez ensuite [http://localhost:3000](http://localhost:3000) dans votre navigat
 
 ---
 
-## 🧪 Tests de Sécurité et Fonctionnels
+## 🧪 Tests et vérifications
 
-Une suite de tests automatisée est intégrée dans le projet :
-- Tests exécutables via l'API interne : `GET /api/tests`
-- Fichiers de tests :
-  - `src/lib/tests/security-tests.ts` (vérification RLS, blocage des routes admin non autorisées, sanitisation SQL/XSS, expiration des URL signées)
-  - `src/lib/tests/functional-tests.ts` (recherche multi-critères, pagination, favoris, imports locaux et Google Drive)
+```bash
+pnpm test        # tests automatiques (Vitest)
+pnpm typecheck   # types TypeScript
+pnpm lint        # règles ESLint
+```
+
+GitHub Actions lance ces trois commandes et le build à chaque *pull request* ([`ci.yml`](.github/workflows/ci.yml)).
+
+- `tests/api-access.test.ts` : qui a le droit d'appeler chaque route de l'API. **Une nouvelle route doit y être déclarée**, sinon le test échoue.
+- `tests/search.test.ts` : recherche sans accents, dans n'importe quel ordre, en français et en arabe.
+- `tests/catalogue.test.ts`, `tests/seo.test.ts`, `tests/auth-context.test.ts` : catégories, adresses publiques, session.
+
+Les anciens contrôles internes restent disponibles pour un administrateur via `GET /api/tests`.
+
+## 🧭 Où écrire quoi
+
+| Besoin | Fichier |
+| --- | --- |
+| Protéger une route API | `authorize('member' \| 'admin')` et `apiError()` dans `src/lib/api.ts` |
+| Lire documents, catégories, statistiques | `src/lib/catalogue.ts` (routes API et pages) |
+| Lire les données d'une page publique | `src/lib/public-data.ts` (sans cookie, donc page en cache) |
+| Chercher dans un texte | `src/lib/search.ts` |
+| Titre et description d'une page | `src/lib/seo.ts` |
+| Ajouter une page protégée | `src/lib/routes.ts` (middleware et robots.txt) |
+
+Les pages publiques sont gardées en cache 5 minutes. Une modification dans l'administration les actualise tout de suite.
 
 ---
 
@@ -127,7 +137,7 @@ Georecherche/
 │   │   ├── layout/              # Header bilingue/RTL, Footer académique, Navbars
 │   │   ├── search/              # SearchBar avec autocomplétion et filtres
 │   │   └── ui/                  # Primitives UI shadcn/ui (Button, Card, Dialog, Dropdown, Input, Tabs, Avatar)
-│   ├── hooks/                   # Hooks React (useAuth, useDocuments, useFavorites, useSearch)
+│   ├── hooks/                   # Hooks React (useAuth, useCategories, useFavorites)
 │   ├── lib/                     # Utilitaires, Auth, Supabase SSR, Client Google Drive, Tests
 │   ├── messages/                # Dictionnaires bilingues i18n (fr.json, ar.json)
 │   └── types/                   # Définitions TypeScript strictes (database.ts)
@@ -135,7 +145,7 @@ Georecherche/
 │   ├── schema.sql               # Schéma PostgreSQL relationnel complet (20 tables + RLS + Triggers)
 │   └── seed.sql                 # Données réelles migrées (234 documents, 13 catégories, 5 programmes)
 ├── tailwind.config.ts           # Palette de design géoscientifique GeoRecherche
-└── package.json                 # Dépendances Next.js 14, Supabase, Tailwind, Recharts
+└── package.json                 # Dépendances Next.js 15, Supabase, Tailwind, Recharts
 ```
 
 ---

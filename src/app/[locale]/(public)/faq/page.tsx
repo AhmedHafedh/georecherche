@@ -64,7 +64,7 @@ export default function FaqPage() {
           return (
             <div
               key={index}
-              className="rounded-2xl border border-border bg-card overflow-hidden transition-all"
+              className="rounded-2xl border border-border bg-card overflow-hidden"
             >
               <button
                 type="button"

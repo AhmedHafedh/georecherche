@@ -18,6 +18,10 @@ export interface AuthContext {
 }
 
 export async function getAuthContext(): Promise<AuthContext> {
+  // Outside the try blocks: Next.js throws here to keep a page out of the static build.
+  // Caught, it would freeze the « signed out » answer for every reader.
+  await cookies()
+
   if (!isSupabaseConfigured()) {
     if (!isLocalAuthAllowed()) {
       return {

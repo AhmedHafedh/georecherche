@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { apiError, authorize } from '@/lib/api'
 import { createClient, isSupabaseConfigured } from '@/lib/supabase/server'
 import { fetchPage } from '@/lib/supabase/query'
-import { getAuthContext } from '@/lib/auth'
 import {
   isUuid,
   parsePagination,
@@ -15,24 +15,10 @@ export const dynamic = 'force-dynamic'
 
 export async function GET(request: NextRequest) {
   try {
-    const ctx = await getAuthContext()
-    if (!ctx.isAuthenticated) {
-      return NextResponse.json(
-        { success: false, error: 'Unauthorized' },
-        { status: 401, headers: NO_CACHE_HEADERS }
-      )
-    }
-    if (!ctx.isAdmin) {
-      return NextResponse.json(
-        { success: false, error: 'Forbidden: Admin access required' },
-        { status: 403, headers: NO_CACHE_HEADERS }
-      )
-    }
+    const { denied } = await authorize('admin')
+    if (denied) return denied
     if (!isSupabaseConfigured()) {
-      return NextResponse.json(
-        { success: false, error: 'Base de données Supabase non configurée' },
-        { status: 503, headers: NO_CACHE_HEADERS }
-      )
+      return apiError(503, 'Base de données Supabase non configurée')
     }
 
     const { searchParams } = new URL(request.url)
@@ -44,25 +30,16 @@ export async function GET(request: NextRequest) {
     const dateToRaw = searchParams.get('dateTo')
 
     if (userId && !isUuid(userId)) {
-      return NextResponse.json(
-        { success: false, error: 'Invalid userId UUID' },
-        { status: 400, headers: NO_CACHE_HEADERS }
-      )
+      return apiError(400, 'Invalid userId UUID')
     }
 
     const parsedDateFrom = parseSafeIsoDate(dateFromRaw)
     if (!parsedDateFrom.valid) {
-      return NextResponse.json(
-        { success: false, error: 'Invalid dateFrom parameter' },
-        { status: 400, headers: NO_CACHE_HEADERS }
-      )
+      return apiError(400, 'Invalid dateFrom parameter')
     }
     const parsedDateTo = parseSafeIsoDate(dateToRaw)
     if (!parsedDateTo.valid) {
-      return NextResponse.json(
-        { success: false, error: 'Invalid dateTo parameter' },
-        { status: 400, headers: NO_CACHE_HEADERS }
-      )
+      return apiError(400, 'Invalid dateTo parameter')
     }
 
     const { page, limit, offset } = parsePagination(searchParams, { page: 1, limit: 20, maxLimit: 100 })
@@ -103,10 +80,7 @@ export async function GET(request: NextRequest) {
     if (error) {
       console.error('Activity logs GET error:', error)
       const mapped = mapSupabaseError(error)
-      return NextResponse.json(
-        { success: false, error: mapped.message },
-        { status: mapped.status, headers: NO_CACHE_HEADERS }
-      )
+      return apiError(mapped.status, mapped.message)
     }
 
     const total = count || 0
@@ -123,9 +97,6 @@ export async function GET(request: NextRequest) {
     )
   } catch (err) {
     console.error('Activity logs GET error:', err)
-    return NextResponse.json(
-      { success: false, error: 'Internal server error' },
-      { status: 500, headers: NO_CACHE_HEADERS }
-    )
+    return apiError(500, 'Internal server error')
   }
 }

@@ -1,87 +1,26 @@
 import { NextResponse } from 'next/server'
+import { apiError } from '@/lib/api'
 import { createClient, isSupabaseConfigured } from '@/lib/supabase/server'
 import { NO_CACHE_HEADERS } from '@/lib/categories'
-import type { PublicPlatformStats } from '@/lib/admin-data'
+import { readPlatformStats } from '@/lib/catalogue'
 
 export const dynamic = 'force-dynamic'
 
 export async function GET() {
   try {
     if (!isSupabaseConfigured()) {
-      return NextResponse.json(
-        { success: false, error: 'Base de données Supabase non configurée' },
-        { status: 503, headers: NO_CACHE_HEADERS }
-      )
+      return apiError(503, 'Base de données Supabase non configurée')
     }
 
-    // 1. Standard anon/authenticated client via read-only SQL aggregate RPC (zero PII, no 1000-row cap)
-    const supabase = await createClient()
-    const { data: rpcData, error: rpcError } = await supabase.rpc('get_public_platform_stats')
-
-    if (!rpcError && rpcData && typeof rpcData === 'object') {
-      const r = rpcData as Record<string, unknown>
-      const stats: PublicPlatformStats = {
-        totalDocuments: Number(r.total_documents || 0),
-        totalCategories: Number(r.total_categories || 0),
-        totalAllCategories: Number(r.total_all_categories || 0),
-        totalPrograms: Number(r.total_programs || 0),
-        totalUsers: Number(r.total_users || 0),
-        totalStudents: Number(r.total_students || 0),
-        totalDownloads: Number(r.total_downloads || 0),
-        totalViews: Number(r.total_views || 0),
-        totalSearches: Number(r.total_searches || 0),
-      }
-      return NextResponse.json({ success: true, data: stats }, { headers: NO_CACHE_HEADERS })
-    }
-
-    // 3. Fallback to direct public-table counts if RPC is not yet deployed
-    const [docsRes, rootCatsRes, allCatsRes, programsRes] = await Promise.all([
-      supabase
-        .from('documents')
-        .select('view_count', { count: 'exact' })
-        .eq('status', 'published')
-        .eq('is_deleted', false),
-      supabase
-        .from('categories')
-        .select('id', { count: 'exact', head: true })
-        .eq('is_active', true)
-        .is('parent_id', null),
-      supabase.from('categories').select('id', { count: 'exact', head: true }).eq('is_active', true),
-      supabase.from('programs').select('id', { count: 'exact', head: true }).eq('is_active', true),
-    ])
-
-    const queryErr = docsRes.error || rootCatsRes.error || allCatsRes.error || programsRes.error
-    if (queryErr) {
-      console.error('Public stats query error:', queryErr)
-      return NextResponse.json(
-        { success: false, error: 'Impossible de récupérer les statistiques depuis la base de données' },
-        { status: 500, headers: NO_CACHE_HEADERS }
-      )
-    }
-
-    const totalViews = (docsRes.data || []).reduce(
-      (acc, row) => acc + Number((row as { view_count?: number }).view_count || 0),
-      0
-    )
-
-    const stats: PublicPlatformStats = {
-      totalDocuments: docsRes.count ?? 0,
-      totalCategories: rootCatsRes.count ?? 0,
-      totalAllCategories: allCatsRes.count ?? 0,
-      totalPrograms: programsRes.count ?? 0,
-      totalUsers: 0,
-      totalStudents: 0,
-      totalDownloads: 0,
-      totalViews,
-      totalSearches: 0,
+    const { stats, error } = await readPlatformStats(await createClient())
+    if (error) {
+      console.error('Public stats query error:', error)
+      return apiError(500, 'Impossible de récupérer les statistiques depuis la base de données')
     }
 
     return NextResponse.json({ success: true, data: stats }, { headers: NO_CACHE_HEADERS })
   } catch (err) {
     console.error('Public stats GET error:', err)
-    return NextResponse.json(
-      { success: false, error: 'Erreur interne lors du chargement des statistiques' },
-      { status: 500, headers: NO_CACHE_HEADERS }
-    )
+    return apiError(500, 'Erreur interne lors du chargement des statistiques')
   }
 }

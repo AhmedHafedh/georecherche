@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { apiError, authorize } from '@/lib/api'
 import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
 import { createClient, isSupabaseConfigured } from '@/lib/supabase/server'
-import { getAuthContext } from '@/lib/auth'
 import {
   isUuid,
   parseSafeIsoDate,
@@ -11,6 +11,7 @@ import {
   getClientIp,
 } from '@/lib/security'
 import { NO_CACHE_HEADERS } from '@/lib/categories'
+import { activeAnnouncements } from '@/lib/catalogue'
 
 export const dynamic = 'force-dynamic'
 
@@ -45,13 +46,8 @@ export async function GET(request: NextRequest) {
     const all = searchParams.get('all') === 'true'
 
     if (all) {
-      const ctx = await getAuthContext()
-      if (!ctx.isAuthenticated) {
-        return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 })
-      }
-      if (!ctx.isAdmin) {
-        return NextResponse.json({ success: false, error: 'Forbidden' }, { status: 403 })
-      }
+      const { denied } = await authorize('admin')
+      if (denied) return denied
     }
 
     if (!isSupabaseConfigured()) {
@@ -59,74 +55,53 @@ export async function GET(request: NextRequest) {
     }
 
     const supabase = await createClient()
-    let query = supabase.from('announcements').select('*')
-
-    if (!all) {
-      const now = new Date().toISOString()
-      query = query
-        .eq('is_active', true)
-        .or(`starts_at.is.null,starts_at.lte.${now}`)
-        .or(`ends_at.is.null,ends_at.gte.${now}`)
-    }
-
-    query = query.order('created_at', { ascending: false })
-
-    const { data, error } = await query
+    const { data, error } = await (all
+      ? supabase.from('announcements').select('*').order('created_at', { ascending: false })
+      : activeAnnouncements(supabase))
 
     if (error) {
       console.error('Error fetching announcements:', error)
       const mapped = mapSupabaseError(error)
-      return NextResponse.json({ success: false, error: mapped.message }, { status: mapped.status })
+      return apiError(mapped.status, mapped.message)
     }
 
     return NextResponse.json({ success: true, data: data || [] }, { headers: NO_CACHE_HEADERS })
   } catch (err) {
     console.error('Announcements GET error:', err)
-    return NextResponse.json({ success: false, error: 'Internal server error' }, { status: 500 })
+    return apiError(500, 'Internal server error')
   }
 }
 
 export async function POST(request: NextRequest) {
   try {
-    const ctx = await getAuthContext()
-    if (!ctx.isAuthenticated || !ctx.user) {
-      return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 })
-    }
-    if (!ctx.isAdmin) {
-      return NextResponse.json({ success: false, error: 'Forbidden: Admin access required' }, { status: 403 })
-    }
+    const { ctx, denied } = await authorize('admin')
+    if (denied) return denied
 
     const parsedBody = await safeJsonBody(request)
     if (!parsedBody.ok) {
-      return NextResponse.json({ success: false, error: parsedBody.error }, { status: 400 })
+      return apiError(400, parsedBody.error)
     }
 
     const parsed = createAnnouncementSchema.safeParse(parsedBody.data)
     if (!parsed.success) {
-      return NextResponse.json(
-        { success: false, error: parsed.error.issues[0]?.message || 'Données invalides' },
-        { status: 400 }
-      )
+      return apiError(400, parsed.error.issues[0]?.message || 'Données invalides')
     }
 
     const v = parsed.data
     const parsedStarts = parseSafeIsoDate(v.starts_at)
     if (!parsedStarts.valid) {
-      return NextResponse.json({ success: false, error: 'Date starts_at invalide' }, { status: 400 })
+      return apiError(400, 'Date starts_at invalide')
     }
     const parsedEnds = parseSafeIsoDate(v.ends_at)
     if (!parsedEnds.valid) {
-      return NextResponse.json({ success: false, error: 'Date ends_at invalide' }, { status: 400 })
+      return apiError(400, 'Date ends_at invalide')
     }
     if (parsedStarts.iso && parsedEnds.iso && new Date(parsedEnds.iso) < new Date(parsedStarts.iso)) {
-      return NextResponse.json(
-        { success: false, error: 'La date de fin doit être postérieure ou égale à la date de début.' },
-        { status: 400 }
-      )
+      return apiError(400, 'La date de fin doit être postérieure ou égale à la date de début.')
     }
 
     if (!isSupabaseConfigured()) {
-      return NextResponse.json({ success: false, error: 'Database not configured' }, { status: 503 })
+      return apiError(503, 'Database not configured')
     }
 
     const supabase = await createClient()
@@ -149,7 +124,7 @@ export async function POST(request: NextRequest) {
     if (error) {
       console.error('Error creating announcement:', error)
       const mapped = mapSupabaseError(error)
-      return NextResponse.json({ success: false, error: mapped.message }, { status: mapped.status })
+      return apiError(mapped.status, mapped.message)
     }
 
     try {
@@ -170,31 +145,23 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ success: true, data: announcement }, { status: 201, headers: NO_CACHE_HEADERS })
   } catch (err) {
     console.error('Announcements POST error:', err)
-    return NextResponse.json({ success: false, error: 'Internal server error' }, { status: 500 })
+    return apiError(500, 'Internal server error')
   }
 }
 
 export async function PUT(request: NextRequest) {
   try {
-    const ctx = await getAuthContext()
-    if (!ctx.isAuthenticated || !ctx.user) {
-      return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 })
-    }
-    if (!ctx.isAdmin) {
-      return NextResponse.json({ success: false, error: 'Forbidden: Admin access required' }, { status: 403 })
-    }
+    const { ctx, denied } = await authorize('admin')
+    if (denied) return denied
 
     const parsedBody = await safeJsonBody(request)
     if (!parsedBody.ok) {
-      return NextResponse.json({ success: false, error: parsedBody.error }, { status: 400 })
+      return apiError(400, parsedBody.error)
     }
 
     const parsed = updateAnnouncementSchema.safeParse(parsedBody.data)
     if (!parsed.success) {
-      return NextResponse.json(
-        { success: false, error: parsed.error.issues[0]?.message || 'Données invalides' },
-        { status: 400 }
-      )
+      return apiError(400, parsed.error.issues[0]?.message || 'Données invalides')
     }
 
     const { id, starts_at, ends_at, ...rest } = parsed.data
@@ -210,7 +177,7 @@ export async function PUT(request: NextRequest) {
     if (starts_at !== undefined) {
       const parsedStarts = parseSafeIsoDate(starts_at)
       if (!parsedStarts.valid) {
-        return NextResponse.json({ success: false, error: 'Date starts_at invalide' }, { status: 400 })
+        return apiError(400, 'Date starts_at invalide')
       }
       updatePayload.starts_at = parsedStarts.iso
     }
@@ -218,17 +185,17 @@ export async function PUT(request: NextRequest) {
     if (ends_at !== undefined) {
       const parsedEnds = parseSafeIsoDate(ends_at)
       if (!parsedEnds.valid) {
-        return NextResponse.json({ success: false, error: 'Date ends_at invalide' }, { status: 400 })
+        return apiError(400, 'Date ends_at invalide')
       }
       updatePayload.ends_at = parsedEnds.iso
     }
 
     if (Object.keys(updatePayload).length === 0) {
-      return NextResponse.json({ success: false, error: 'Aucun champ valide à mettre à jour' }, { status: 400 })
+      return apiError(400, 'Aucun champ valide à mettre à jour')
     }
 
     if (!isSupabaseConfigured()) {
-      return NextResponse.json({ success: false, error: 'Database not configured' }, { status: 503 })
+      return apiError(503, 'Database not configured')
     }
 
     const supabase = await createClient()
@@ -250,10 +217,7 @@ export async function PUT(request: NextRequest) {
           : (existing?.ends_at ?? null)
 
       if (effectiveStart && effectiveEnd && new Date(effectiveEnd) < new Date(effectiveStart)) {
-        return NextResponse.json(
-          { success: false, error: 'La date de fin doit être postérieure ou égale à la date de début.' },
-          { status: 400 }
-        )
+        return apiError(400, 'La date de fin doit être postérieure ou égale à la date de début.')
       }
     }
 
@@ -268,7 +232,7 @@ export async function PUT(request: NextRequest) {
 
     if (error) {
       const mapped = mapSupabaseError(error)
-      return NextResponse.json({ success: false, error: mapped.message }, { status: mapped.status })
+      return apiError(mapped.status, mapped.message)
     }
 
     try {
@@ -289,19 +253,14 @@ export async function PUT(request: NextRequest) {
     return NextResponse.json({ success: true, data: announcement }, { headers: NO_CACHE_HEADERS })
   } catch (err) {
     console.error('Announcements PUT error:', err)
-    return NextResponse.json({ success: false, error: 'Internal server error' }, { status: 500 })
+    return apiError(500, 'Internal server error')
   }
 }
 
 export async function DELETE(request: NextRequest) {
   try {
-    const ctx = await getAuthContext()
-    if (!ctx.isAuthenticated || !ctx.user) {
-      return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 })
-    }
-    if (!ctx.isAdmin) {
-      return NextResponse.json({ success: false, error: 'Forbidden: Admin access required' }, { status: 403 })
-    }
+    const { ctx, denied } = await authorize('admin')
+    if (denied) return denied
 
     const { searchParams } = new URL(request.url)
     let id = searchParams.get('id')
@@ -314,11 +273,11 @@ export async function DELETE(request: NextRequest) {
     }
 
     if (!isUuid(id)) {
-      return NextResponse.json({ success: false, error: 'ID UUID valide requis' }, { status: 400 })
+      return apiError(400, 'ID UUID valide requis')
     }
 
     if (!isSupabaseConfigured()) {
-      return NextResponse.json({ success: false, error: 'Database not configured' }, { status: 503 })
+      return apiError(503, 'Database not configured')
     }
 
     const supabase = await createClient()
@@ -331,11 +290,11 @@ export async function DELETE(request: NextRequest) {
 
     if (error) {
       const mapped = mapSupabaseError(error)
-      return NextResponse.json({ success: false, error: mapped.message }, { status: mapped.status })
+      return apiError(mapped.status, mapped.message)
     }
 
     if (!deleted) {
-      return NextResponse.json({ success: false, error: 'Annonce introuvable' }, { status: 404 })
+      return apiError(404, 'Annonce introuvable')
     }
 
     try {
@@ -359,6 +318,6 @@ export async function DELETE(request: NextRequest) {
     )
   } catch (err) {
     console.error('Announcements DELETE error:', err)
-    return NextResponse.json({ success: false, error: 'Internal server error' }, { status: 500 })
+    return apiError(500, 'Internal server error')
   }
 }

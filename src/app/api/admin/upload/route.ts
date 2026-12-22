@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { apiError, authorize } from '@/lib/api'
 import { createStorageClient, isSupabaseConfigured } from '@/lib/supabase/server'
-import { getAuthContext } from '@/lib/auth'
 import { MAX_FILE_SIZE, STORAGE_BUCKET_DOCUMENTS } from '@/lib/constants'
 import { NO_CACHE_HEADERS } from '@/lib/categories'
 import {
@@ -39,45 +39,16 @@ function isFileSizeExceededError(error: { message?: string; statusCode?: string 
 
 export async function POST(request: NextRequest) {
   try {
-    const ctx = await getAuthContext()
-    if (!ctx.isAuthenticated || !ctx.user) {
-      return NextResponse.json(
-        { success: false, error: 'Authentification requise.' },
-        { status: 401, headers: NO_CACHE_HEADERS }
-      )
-    }
-    if (!ctx.isAdmin) {
-      return NextResponse.json(
-        { success: false, error: 'Accès refusé : privilèges administrateur requis.' },
-        { status: 403, headers: NO_CACHE_HEADERS }
-      )
-    }
+    const { ctx, denied } = await authorize('admin')
+    if (denied) return denied
 
     if (!isSupabaseConfigured()) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: "Le service de stockage n'est pas configuré sur le serveur.",
-        },
-        { status: 503, headers: NO_CACHE_HEADERS }
-      )
+      return apiError(503, "Le service de stockage n'est pas configuré sur le serveur.")
     }
 
     const rate = checkRateLimit(`admin_upload:${ctx.user.id}`, 30, 10 * 60_000)
     if (!rate.allowed) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: 'Trop de téléversements en peu de temps. Veuillez patienter avant de réessayer.',
-        },
-        {
-          status: 429,
-          headers: {
-            ...NO_CACHE_HEADERS,
-            'Retry-After': String(rate.retryAfterSeconds),
-          },
-        }
-      )
+      return apiError(429, 'Trop de téléversements en peu de temps. Veuillez patienter avant de réessayer.', { 'Retry-After': String(rate.retryAfterSeconds) })
     }
 
     let formData: FormData
@@ -85,35 +56,20 @@ export async function POST(request: NextRequest) {
       formData = await request.formData()
     } catch (parseErr) {
       console.error('Upload multipart parse error:', parseErr)
-      return NextResponse.json(
-        { success: false, error: 'Requête de téléversement invalide.' },
-        { status: 400, headers: NO_CACHE_HEADERS }
-      )
+      return apiError(400, 'Requête de téléversement invalide.')
     }
 
     const rawFile = formData.get('file')
     if (!rawFile || !(rawFile instanceof File)) {
-      return NextResponse.json(
-        { success: false, error: "Aucun fichier n'a été fourni." },
-        { status: 400, headers: NO_CACHE_HEADERS }
-      )
+      return apiError(400, "Aucun fichier n'a été fourni.")
     }
 
     if (rawFile.size <= 0) {
-      return NextResponse.json(
-        { success: false, error: 'Le fichier sélectionné est vide.' },
-        { status: 400, headers: NO_CACHE_HEADERS }
-      )
+      return apiError(400, 'Le fichier sélectionné est vide.')
     }
 
     if (rawFile.size > MAX_FILE_SIZE) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: 'Le fichier dépasse la taille maximale autorisée (50 Mo).',
-        },
-        { status: 413, headers: NO_CACHE_HEADERS }
-      )
+      return apiError(413, 'Le fichier dépasse la taille maximale autorisée (50 Mo).')
     }
 
     // Validate extension against strict allowlist
@@ -124,20 +80,14 @@ export async function POST(request: NextRequest) {
     const canonicalMime = getCanonicalMime(extension)
 
     if (!allowedMimesForExt || !canonicalMime) {
-      return NextResponse.json(
-        { success: false, error: "Ce format de fichier n'est pas pris en charge." },
-        { status: 400, headers: NO_CACHE_HEADERS }
-      )
+      return apiError(400, "Ce format de fichier n'est pas pris en charge.")
     }
 
     // Validate claimed MIME type (allow empty or application/octet-stream only if magic bytes match)
     const claimedMime = (rawFile.type || '').toLowerCase().trim()
     const isGenericMime = claimedMime === '' || claimedMime === 'application/octet-stream'
     if (!isGenericMime && !allowedMimesForExt.includes(claimedMime)) {
-      return NextResponse.json(
-        { success: false, error: "Ce format de fichier n'est pas pris en charge." },
-        { status: 400, headers: NO_CACHE_HEADERS }
-      )
+      return apiError(400, "Ce format de fichier n'est pas pris en charge.")
     }
 
     const arrayBuffer = await rawFile.arrayBuffer()
@@ -145,10 +95,7 @@ export async function POST(request: NextRequest) {
 
     // Enforce binary signature (magic bytes) verification
     if (!validateFileMagicBytes(buffer, extension)) {
-      return NextResponse.json(
-        { success: false, error: "Ce format de fichier n'est pas pris en charge." },
-        { status: 400, headers: NO_CACHE_HEADERS }
-      )
+      return apiError(400, "Ce format de fichier n'est pas pris en charge.")
     }
 
     // Sanitize filename (handles accents, spaces, Arabic, and rejects '..')
@@ -180,13 +127,7 @@ export async function POST(request: NextRequest) {
         !createBucketError.message?.toLowerCase().includes('already exists')
       ) {
         console.error('Storage createBucket error:', createBucketError)
-        return NextResponse.json(
-          {
-            success: false,
-            error: "Une erreur est survenue lors de l'enregistrement du fichier.",
-          },
-          { status: 503, headers: NO_CACHE_HEADERS }
-        )
+        return apiError(503, "Une erreur est survenue lors de l'enregistrement du fichier.")
       }
 
       const retryRes = await storageClient.storage
@@ -209,22 +150,10 @@ export async function POST(request: NextRequest) {
       })
 
       if (isFileSizeExceededError(uploadError)) {
-        return NextResponse.json(
-          {
-            success: false,
-            error: 'Le fichier dépasse la taille maximale autorisée (50 Mo).',
-          },
-          { status: 413, headers: NO_CACHE_HEADERS }
-        )
+        return apiError(413, 'Le fichier dépasse la taille maximale autorisée (50 Mo).')
       }
 
-      return NextResponse.json(
-        {
-          success: false,
-          error: "Une erreur est survenue lors de l'enregistrement du fichier.",
-        },
-        { status: 500, headers: NO_CACHE_HEADERS }
-      )
+      return apiError(500, "Une erreur est survenue lors de l'enregistrement du fichier.")
     }
 
     // Log admin upload action (best-effort)
@@ -261,56 +190,27 @@ export async function POST(request: NextRequest) {
     )
   } catch (err) {
     console.error('Admin upload unexpected error:', err)
-    return NextResponse.json(
-      {
-        success: false,
-        error: "Une erreur est survenue lors de l'enregistrement du fichier.",
-      },
-      { status: 500, headers: NO_CACHE_HEADERS }
-    )
+    return apiError(500, "Une erreur est survenue lors de l'enregistrement du fichier.")
   }
 }
 
 export async function DELETE(request: NextRequest) {
   try {
-    const ctx = await getAuthContext()
-    if (!ctx.isAuthenticated || !ctx.user) {
-      return NextResponse.json(
-        { success: false, error: 'Authentification requise.' },
-        { status: 401, headers: NO_CACHE_HEADERS }
-      )
-    }
-    if (!ctx.isAdmin) {
-      return NextResponse.json(
-        { success: false, error: 'Accès refusé : privilèges administrateur requis.' },
-        { status: 403, headers: NO_CACHE_HEADERS }
-      )
-    }
+    const { denied } = await authorize('admin')
+    if (denied) return denied
 
     if (!isSupabaseConfigured()) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: "Le service de stockage n'est pas configuré sur le serveur.",
-        },
-        { status: 503, headers: NO_CACHE_HEADERS }
-      )
+      return apiError(503, "Le service de stockage n'est pas configuré sur le serveur.")
     }
 
     const parsedBody = await safeJsonBody<{ path?: string }>(request)
     if (!parsedBody.ok) {
-      return NextResponse.json(
-        { success: false, error: 'Requête de suppression invalide.' },
-        { status: 400, headers: NO_CACHE_HEADERS }
-      )
+      return apiError(400, 'Requête de suppression invalide.')
     }
 
     const safePath = extractSafeDocumentsBucketPath(parsedBody.data.path)
     if (!safePath) {
-      return NextResponse.json(
-        { success: false, error: 'Chemin de fichier invalide.' },
-        { status: 400, headers: NO_CACHE_HEADERS }
-      )
+      return apiError(400, 'Chemin de fichier invalide.')
     }
 
     const { client: storageClient, isServiceRole } = await createStorageClient()
@@ -324,10 +224,7 @@ export async function DELETE(request: NextRequest) {
         isServiceRole,
         path: safePath,
       })
-      return NextResponse.json(
-        { success: false, error: 'Impossible de supprimer le fichier du stockage.' },
-        { status: 500, headers: NO_CACHE_HEADERS }
-      )
+      return apiError(500, 'Impossible de supprimer le fichier du stockage.')
     }
 
     return NextResponse.json(
@@ -336,9 +233,6 @@ export async function DELETE(request: NextRequest) {
     )
   } catch (err) {
     console.error('Admin upload DELETE unexpected error:', err)
-    return NextResponse.json(
-      { success: false, error: 'Impossible de supprimer le fichier du stockage.' },
-      { status: 500, headers: NO_CACHE_HEADERS }
-    )
+    return apiError(500, 'Impossible de supprimer le fichier du stockage.')
   }
 }

@@ -1,0 +1,38 @@
+graph TD
+  Administration["Administration"]
+  Espaceetudiant["Espace étudiant"]
+  Connexion["Connexion"]
+  RoutesAPI["Routes API"]
+  Pagespubliques["Pages publiques"]
+  Composants["Composants"]
+  Soclecommun["Socle commun"]
+  Donnees["Données"]
+  Administration -->|37| Composants
+  Administration -->|29| Soclecommun
+  Administration -->|22| RoutesAPI
+  Administration -->|4| Connexion
+  Connexion -->|8| Composants
+  Connexion -->|13| Soclecommun
+  Connexion -->|2| RoutesAPI
+  Connexion -->|5| Donnees
+  Pagespubliques -->|41| Soclecommun
+  Pagespubliques -->|37| Composants
+  Pagespubliques -->|4| RoutesAPI
+  Espaceetudiant -->|4| Connexion
+  Espaceetudiant -->|9| Composants
+  Espaceetudiant -->|5| Soclecommun
+  Espaceetudiant -->|1| RoutesAPI
+  Pagespubliques -->|1| Connexion
+  Administration -->|11| Donnees
+  Soclecommun -->|5| Connexion
+  Soclecommun -->|9| Donnees
+  RoutesAPI -->|102| Soclecommun
+  RoutesAPI -->|58| Donnees
+  RoutesAPI -->|7| Administration
+  RoutesAPI -->|8| Connexion
+  Composants -->|45| Soclecommun
+  Composants -->|7| RoutesAPI
+  Composants -->|3| Connexion
+  Soclecommun -->|2| Composants
+  Soclecommun -->|4| RoutesAPI
+  Soclecommun -->|1| Administration

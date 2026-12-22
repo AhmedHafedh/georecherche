@@ -235,7 +235,7 @@ export function Header({ user: propUser }: HeaderProps) {
     <>
       <header
         className={cn(
-          'sticky top-0 z-40 w-full transition-all duration-300',
+          'sticky top-0 z-40 w-full transition-[background-color,border-color,box-shadow] duration-200',
           scrolled
             ? 'border-b border-border/80 bg-background/95 backdrop-blur-md shadow-sm'
             : 'border-b border-border/40 bg-background/85 backdrop-blur-sm'

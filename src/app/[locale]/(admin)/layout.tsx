@@ -4,8 +4,11 @@ import { getAuthContext } from '@/lib/auth'
 import { AdminSidebar } from '@/components/admin/AdminSidebar'
 import { AdminHeader } from '@/components/admin/AdminHeader'
 
+// Every request checks the session again
+export const dynamic = 'force-dynamic'
+
 export const metadata = {
-  title: 'Espace Administrateur | GeoRecherche',
+  title: 'Espace Administrateur',
   description: "Console de gestion des ressources géoscientifiques de l'Université de Nouakchott",
 }
 

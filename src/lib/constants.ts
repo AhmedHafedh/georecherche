@@ -19,6 +19,9 @@ export const CATEGORIES = {
   GEOFORMATION: 'geoformation',
 } as const
 
+/** Documents on one page of a category */
+export const CATALOG_PAGE_SIZE = 12
+
 export const DOCUMENT_SOURCES = {
   LOCAL: 'local',
   GDRIVE: 'gdrive',

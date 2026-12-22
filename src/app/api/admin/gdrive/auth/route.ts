@@ -1,5 +1,6 @@
 import crypto from 'crypto'
 import { NextRequest, NextResponse } from 'next/server'
+import { apiError, authorize } from '@/lib/api'
 import {
   disconnectGoogleDrive,
   getGoogleDriveAuthUrl,
@@ -7,7 +8,6 @@ import {
   getUserGoogleDriveStatus,
   resolveAppOrigin,
 } from '@/lib/gdrive'
-import { getAuthContext } from '@/lib/auth'
 import { createClient, isSupabaseConfigured } from '@/lib/supabase/server'
 import { getClientIp, sanitizeRedirectPath } from '@/lib/security'
 import { NO_CACHE_HEADERS } from '@/lib/categories'
@@ -18,16 +18,8 @@ const OAUTH_STATE_COOKIE = 'gdrive_oauth_state'
 
 export async function GET(request: NextRequest) {
   try {
-    const ctx = await getAuthContext()
-    if (!ctx.isAuthenticated || !ctx.user) {
-      return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 })
-    }
-    if (!ctx.isAdmin) {
-      return NextResponse.json(
-        { success: false, error: 'Forbidden: Admin access required' },
-        { status: 403 }
-      )
-    }
+    const { ctx, denied } = await authorize('admin')
+    if (denied) return denied
 
     const { searchParams } = new URL(request.url)
 
@@ -90,25 +82,14 @@ export async function GET(request: NextRequest) {
     return response
   } catch (err) {
     console.error('Google Drive Auth GET error:', err)
-    return NextResponse.json(
-      { success: false, error: 'Google Drive OAuth configuration error' },
-      { status: 500 }
-    )
+    return apiError(500, 'Google Drive OAuth configuration error')
   }
 }
 
 export async function DELETE(request: NextRequest) {
   try {
-    const ctx = await getAuthContext()
-    if (!ctx.isAuthenticated || !ctx.user) {
-      return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 })
-    }
-    if (!ctx.isAdmin) {
-      return NextResponse.json(
-        { success: false, error: 'Forbidden: Admin access required' },
-        { status: 403 }
-      )
-    }
+    const { ctx, denied } = await authorize('admin')
+    if (denied) return denied
 
     const result = await disconnectGoogleDrive(ctx.user.id)
 
@@ -135,12 +116,6 @@ export async function DELETE(request: NextRequest) {
     )
   } catch (err) {
     console.error('Google Drive Auth DELETE error:', err)
-    return NextResponse.json(
-      {
-        success: false,
-        error: 'Impossible de déconnecter Google Drive',
-      },
-      { status: 500, headers: NO_CACHE_HEADERS }
-    )
+    return apiError(500, 'Impossible de déconnecter Google Drive')
   }
 }

@@ -6,26 +6,10 @@ import {
   isLocalAuthAllowed,
   verifyLocalSessionToken,
 } from '@/lib/local-auth'
+import { ADMIN_ROUTE_PREFIXES, STUDENT_ROUTE_PREFIXES } from '@/lib/routes'
 
 const LOCALES = ['fr', 'ar'] as const
 const DEFAULT_LOCALE = 'fr'
-
-const ADMIN_ROUTE_PREFIXES = [
-  '/dashboard',
-  '/resources',
-  '/users',
-  '/categories',
-  '/announcements',
-  '/logs',
-  '/trash',
-  '/reports',
-] as const
-
-const STUDENT_ROUTE_PREFIXES = [
-  '/profile',
-  '/favorites',
-  '/downloads',
-] as const
 
 const intlMiddleware = createMiddleware({
   locales: [...LOCALES],

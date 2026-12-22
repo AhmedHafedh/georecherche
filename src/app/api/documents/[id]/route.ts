@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { apiError, authorize } from '@/lib/api'
 import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
 import { createClient, createStorageClient, isSupabaseConfigured } from '@/lib/supabase/server'
@@ -13,6 +14,7 @@ import {
   getClientIp,
 } from '@/lib/security'
 import { NO_CACHE_HEADERS } from '@/lib/categories'
+import { DOCUMENT_DETAIL_SELECT, personalizeDocuments } from '@/lib/catalogue'
 
 export const dynamic = 'force-dynamic'
 
@@ -92,17 +94,11 @@ export async function GET(
   try {
     const { id } = await context.params
     if (!id || id.length > 200) {
-      return NextResponse.json(
-        { success: false, error: 'Invalid document identifier' },
-        { status: 400, headers: NO_CACHE_HEADERS }
-      )
+      return apiError(400, 'Invalid document identifier')
     }
 
     if (!isSupabaseConfigured()) {
-      return NextResponse.json(
-        { success: false, error: 'Base de données Supabase non configurée' },
-        { status: 503, headers: NO_CACHE_HEADERS }
-      )
+      return apiError(503, 'Base de données Supabase non configurée')
     }
 
     const supabase = await createClient()
@@ -110,17 +106,7 @@ export async function GET(
 
     let query = supabase
       .from('documents')
-      .select(`
-        *,
-        category:categories(id, name_fr, name_ar, slug, icon),
-        module:modules(
-          id, name_fr, name_ar, code,
-          semester:semesters(
-            id, name_fr, name_ar, number,
-            program:programs(id, name_fr, name_ar, slug)
-          )
-        )
-      `)
+      .select(DOCUMENT_DETAIL_SELECT)
 
     if (isUuid(id)) {
       query = query.eq('id', id)
@@ -135,10 +121,7 @@ export async function GET(
     const { data: document, error } = await query.single()
 
     if (error || !document) {
-      return NextResponse.json(
-        { success: false, error: 'Document not found' },
-        { status: 404, headers: NO_CACHE_HEADERS }
-      )
+      return apiError(404, 'Document not found')
     }
 
     // Increment view count atomically via SECURITY DEFINER RPC
@@ -152,19 +135,7 @@ export async function GET(
     } catch {}
 
     const isActiveAuthenticated = ctx.isAuthenticated && ctx.isActive
-
-    // Check if authenticated active user has favorited
-    let is_favorited = false
-    if (isActiveAuthenticated && ctx.user) {
-      const { data: fav } = await supabase
-        .from('favorites')
-        .select('id')
-        .eq('user_id', ctx.user.id)
-        .eq('document_id', document.id)
-        .maybeSingle()
-
-      is_favorited = !!fav
-    }
+    const [visible] = await personalizeDocuments(supabase, ctx, [document])
 
     // Generate inline signed preview URL for local Storage documents when user is authenticated & active
     let preview_url: string | null = null
@@ -187,15 +158,7 @@ export async function GET(
       }
     }
 
-    const responseDoc = isActiveAuthenticated
-      ? { ...document, is_favorited, preview_url }
-      : {
-          ...document,
-          file_url: null,
-          gdrive_download_url: null,
-          preview_url: null,
-          is_favorited,
-        }
+    const responseDoc = { ...visible, preview_url }
 
     return NextResponse.json(
       {
@@ -206,10 +169,7 @@ export async function GET(
     )
   } catch (err) {
     console.error('Document detail GET error:', err)
-    return NextResponse.json(
-      { success: false, error: 'Internal server error' },
-      { status: 500, headers: NO_CACHE_HEADERS }
-    )
+    return apiError(500, 'Internal server error')
   }
 }
 
@@ -218,48 +178,25 @@ export async function PUT(
   context: { params: Promise<{ id: string }> }
 ) {
   try {
-    const ctx = await getAuthContext()
-    if (!ctx.isAuthenticated || !ctx.user) {
-      return NextResponse.json(
-        { success: false, error: 'Unauthorized' },
-        { status: 401, headers: NO_CACHE_HEADERS }
-      )
-    }
-    if (!ctx.isAdmin) {
-      return NextResponse.json(
-        { success: false, error: 'Forbidden: Admin access required' },
-        { status: 403, headers: NO_CACHE_HEADERS }
-      )
-    }
+    const { ctx, denied } = await authorize('admin')
+    if (denied) return denied
     if (!isSupabaseConfigured()) {
-      return NextResponse.json(
-        { success: false, error: 'Base de données Supabase non configurée' },
-        { status: 503, headers: NO_CACHE_HEADERS }
-      )
+      return apiError(503, 'Base de données Supabase non configurée')
     }
 
     const { id } = await context.params
     if (!isUuid(id)) {
-      return NextResponse.json(
-        { success: false, error: 'Invalid document ID' },
-        { status: 400, headers: NO_CACHE_HEADERS }
-      )
+      return apiError(400, 'Invalid document ID')
     }
 
     const parsedBody = await safeJsonBody(request)
     if (!parsedBody.ok) {
-      return NextResponse.json(
-        { success: false, error: parsedBody.error },
-        { status: 400, headers: NO_CACHE_HEADERS }
-      )
+      return apiError(400, parsedBody.error)
     }
 
     const parsed = updateDocumentSchema.safeParse(parsedBody.data)
     if (!parsed.success) {
-      return NextResponse.json(
-        { success: false, error: parsed.error.issues[0]?.message || 'Invalid update payload' },
-        { status: 400, headers: NO_CACHE_HEADERS }
-      )
+      return apiError(400, parsed.error.issues[0]?.message || 'Invalid update payload')
     }
 
     const updatePayload: Record<string, unknown> = {}
@@ -270,10 +207,7 @@ export async function PUT(
     }
 
     if (Object.keys(updatePayload).length === 0) {
-      return NextResponse.json(
-        { success: false, error: 'No valid update fields provided' },
-        { status: 400, headers: NO_CACHE_HEADERS }
-      )
+      return apiError(400, 'No valid update fields provided')
     }
 
     const supabase = await createClient()
@@ -287,16 +221,10 @@ export async function PUT(
 
     if (existingErr) {
       const mapped = mapSupabaseError(existingErr)
-      return NextResponse.json(
-        { success: false, error: mapped.message },
-        { status: mapped.status, headers: NO_CACHE_HEADERS }
-      )
+      return apiError(mapped.status, mapped.message)
     }
     if (!existingDoc) {
-      return NextResponse.json(
-        { success: false, error: 'Document not found' },
-        { status: 404, headers: NO_CACHE_HEADERS }
-      )
+      return apiError(404, 'Document not found')
     }
 
     if (
@@ -322,10 +250,7 @@ export async function PUT(
     if (error) {
       console.error('Error updating document:', error)
       const mapped = mapSupabaseError(error)
-      return NextResponse.json(
-        { success: false, error: mapped.message },
-        { status: mapped.status, headers: NO_CACHE_HEADERS }
-      )
+      return apiError(mapped.status, mapped.message)
     }
 
     try {
@@ -346,10 +271,7 @@ export async function PUT(
     return NextResponse.json({ success: true, data: updatedDoc }, { headers: NO_CACHE_HEADERS })
   } catch (err) {
     console.error('Document PUT error:', err)
-    return NextResponse.json(
-      { success: false, error: 'Internal server error' },
-      { status: 500, headers: NO_CACHE_HEADERS }
-    )
+    return apiError(500, 'Internal server error')
   }
 }
 
@@ -358,32 +280,15 @@ export async function DELETE(
   context: { params: Promise<{ id: string }> }
 ) {
   try {
-    const ctx = await getAuthContext()
-    if (!ctx.isAuthenticated || !ctx.user) {
-      return NextResponse.json(
-        { success: false, error: 'Unauthorized' },
-        { status: 401, headers: NO_CACHE_HEADERS }
-      )
-    }
-    if (!ctx.isAdmin) {
-      return NextResponse.json(
-        { success: false, error: 'Forbidden: Admin access required' },
-        { status: 403, headers: NO_CACHE_HEADERS }
-      )
-    }
+    const { ctx, denied } = await authorize('admin')
+    if (denied) return denied
     if (!isSupabaseConfigured()) {
-      return NextResponse.json(
-        { success: false, error: 'Base de données Supabase non configurée' },
-        { status: 503, headers: NO_CACHE_HEADERS }
-      )
+      return apiError(503, 'Base de données Supabase non configurée')
     }
 
     const { id } = await context.params
     if (!isUuid(id)) {
-      return NextResponse.json(
-        { success: false, error: 'Invalid document ID' },
-        { status: 400, headers: NO_CACHE_HEADERS }
-      )
+      return apiError(400, 'Invalid document ID')
     }
 
     const { searchParams } = new URL(request.url)
@@ -400,16 +305,10 @@ export async function DELETE(
 
       if (error) {
         const mapped = mapSupabaseError(error)
-        return NextResponse.json(
-          { success: false, error: mapped.message },
-          { status: mapped.status, headers: NO_CACHE_HEADERS }
-        )
+        return apiError(mapped.status, mapped.message)
       }
       if (!deleted) {
-        return NextResponse.json(
-          { success: false, error: 'Document not found' },
-          { status: 404, headers: NO_CACHE_HEADERS }
-        )
+        return apiError(404, 'Document not found')
       }
 
       // Clean up physical file in private Storage bucket if managed locally
@@ -442,16 +341,10 @@ export async function DELETE(
 
       if (error) {
         const mapped = mapSupabaseError(error)
-        return NextResponse.json(
-          { success: false, error: mapped.message },
-          { status: mapped.status, headers: NO_CACHE_HEADERS }
-        )
+        return apiError(mapped.status, mapped.message)
       }
       if (!updated) {
-        return NextResponse.json(
-          { success: false, error: 'Document not found' },
-          { status: 404, headers: NO_CACHE_HEADERS }
-        )
+        return apiError(404, 'Document not found')
       }
     }
 
@@ -478,9 +371,6 @@ export async function DELETE(
     )
   } catch (err) {
     console.error('Document DELETE error:', err)
-    return NextResponse.json(
-      { success: false, error: 'Internal server error' },
-      { status: 500, headers: NO_CACHE_HEADERS }
-    )
+    return apiError(500, 'Internal server error')
   }
 }

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { apiError } from '@/lib/api'
 import { z } from 'zod'
 import {
   createAdminClient,
@@ -32,33 +33,21 @@ export async function POST(request: NextRequest) {
     const ip = getClientIp(request)
     const rate = checkRateLimit(`contact:${ip}`, 5, 15 * 60_000)
     if (!rate.allowed) {
-      return NextResponse.json(
-        { success: false, error: 'Trop de messages envoyés. Veuillez réessayer dans quelques minutes.' },
-        { status: 429, headers: { ...NO_CACHE_HEADERS, 'Retry-After': String(rate.retryAfterSeconds) } }
-      )
+      return apiError(429, 'Trop de messages envoyés. Veuillez réessayer dans quelques minutes.', { 'Retry-After': String(rate.retryAfterSeconds) })
     }
 
     const parsedBody = await safeJsonBody(request)
     if (!parsedBody.ok) {
-      return NextResponse.json(
-        { success: false, error: parsedBody.error },
-        { status: 400, headers: NO_CACHE_HEADERS }
-      )
+      return apiError(400, parsedBody.error)
     }
 
     const parsed = contactSchema.safeParse(parsedBody.data)
     if (!parsed.success) {
-      return NextResponse.json(
-        { success: false, error: parsed.error.issues[0]?.message || 'Formulaire invalide' },
-        { status: 400, headers: NO_CACHE_HEADERS }
-      )
+      return apiError(400, parsed.error.issues[0]?.message || 'Formulaire invalide')
     }
 
     if (!isSupabaseConfigured()) {
-      return NextResponse.json(
-        { success: false, error: PERSISTENCE_ERROR_MSG },
-        { status: 503, headers: NO_CACHE_HEADERS }
-      )
+      return apiError(503, PERSISTENCE_ERROR_MSG)
     }
 
     const { name, email, subject, message } = parsed.data
@@ -116,10 +105,7 @@ export async function POST(request: NextRequest) {
     }
 
     if (!persisted) {
-      return NextResponse.json(
-        { success: false, error: PERSISTENCE_ERROR_MSG },
-        { status: 503, headers: NO_CACHE_HEADERS }
-      )
+      return apiError(503, PERSISTENCE_ERROR_MSG)
     }
 
     return NextResponse.json(
@@ -132,9 +118,6 @@ export async function POST(request: NextRequest) {
     )
   } catch (err) {
     console.error('Contact POST error:', err)
-    return NextResponse.json(
-      { success: false, error: PERSISTENCE_ERROR_MSG },
-      { status: 500, headers: NO_CACHE_HEADERS }
-    )
+    return apiError(500, PERSISTENCE_ERROR_MSG)
   }
 }

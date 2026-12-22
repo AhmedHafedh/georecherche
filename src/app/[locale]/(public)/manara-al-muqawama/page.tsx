@@ -1,3 +1,10 @@
-import ManaraPage from '../manara/page'
+import { dedicatedCategoryPage } from '@/components/documents/CategoryPage'
 
-export default ManaraPage
+const { Page, generateMetadata } = dedicatedCategoryPage({
+  slug: 'manara-al-muqawama',
+  fallbackTitle: { fr: 'منارة المقاومة', ar: 'منارة المقاومة' },
+  palette: 'earth',
+})
+
+export { generateMetadata }
+export default Page

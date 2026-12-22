@@ -316,7 +316,7 @@ export function SearchBar({
               type="button"
               onClick={() => setSelectedCategory('all')}
               className={cn(
-                'rounded-lg px-2.5 py-1.5 text-xs font-medium transition-all',
+                'rounded-lg px-2.5 py-1.5 text-xs font-medium transition-colors',
                 selectedCategory === 'all'
                   ? 'bg-geo-700 text-white dark:bg-geo-600 shadow-sm'
                   : 'bg-muted/70 text-muted-foreground hover:bg-muted hover:text-foreground'
@@ -330,7 +330,7 @@ export function SearchBar({
                 type="button"
                 onClick={() => setSelectedCategory(cat.slug)}
                 className={cn(
-                  'rounded-lg px-2.5 py-1.5 text-xs font-medium transition-all',
+                  'rounded-lg px-2.5 py-1.5 text-xs font-medium transition-colors',
                   selectedCategory === cat.slug
                     ? 'bg-geo-700 text-white dark:bg-geo-600 shadow-sm'
                     : 'bg-muted/70 text-muted-foreground hover:bg-muted hover:text-foreground'
@@ -359,7 +359,7 @@ export function SearchBar({
                 type="button"
                 onClick={() => setSelectedFormat(fmt.id)}
                 className={cn(
-                  'rounded-lg px-2.5 py-1.5 text-xs font-medium transition-all',
+                  'rounded-lg px-2.5 py-1.5 text-xs font-medium transition-colors',
                   selectedFormat === fmt.id
                     ? 'bg-mineral-700 text-white shadow-sm'
                     : 'bg-muted/70 text-muted-foreground hover:bg-muted hover:text-foreground'
@@ -422,7 +422,7 @@ export function SearchBar({
                       </div>
                     </div>
                     <ArrowRight
-                      className="h-4 w-4 shrink-0 text-muted-foreground opacity-0 transition-all group-hover:opacity-100 rtl:rotate-180"
+                      className="h-4 w-4 shrink-0 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100 rtl:rotate-180"
                       aria-hidden="true"
                     />
                   </button>

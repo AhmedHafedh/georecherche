@@ -1,3 +1,7 @@
-import AboutPage from '../a-propos/page'
+import { permanentRedirect } from 'next/navigation'
+import { localizedPath } from '@/lib/seo'
 
-export default AboutPage
+/** Former address of the page */
+export default async function Page({ params }: { params: Promise<{ locale: string }> }) {
+  permanentRedirect(localizedPath((await params).locale, '/a-propos'))
+}

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { apiError, authorize } from '@/lib/api'
 import { createStorageClient, isSupabaseConfigured } from '@/lib/supabase/server'
-import { getAuthContext } from '@/lib/auth'
 import {
   ALLOWED_FILE_EXTENSIONS,
   MAX_FILE_SIZE,
@@ -29,45 +29,16 @@ function isBucketNotFoundError(error: { message?: string; statusCode?: string | 
 
 export async function POST(request: NextRequest) {
   try {
-    const ctx = await getAuthContext()
-    if (!ctx.isAuthenticated || !ctx.user) {
-      return NextResponse.json(
-        { success: false, error: 'Authentification requise.' },
-        { status: 401, headers: NO_CACHE_HEADERS }
-      )
-    }
-    if (!ctx.isAdmin) {
-      return NextResponse.json(
-        { success: false, error: 'Accès refusé : privilèges administrateur requis.' },
-        { status: 403, headers: NO_CACHE_HEADERS }
-      )
-    }
+    const { ctx, denied } = await authorize('admin')
+    if (denied) return denied
 
     if (!isSupabaseConfigured()) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: "Le service de stockage n'est pas configuré sur le serveur.",
-        },
-        { status: 503, headers: NO_CACHE_HEADERS }
-      )
+      return apiError(503, "Le service de stockage n'est pas configuré sur le serveur.")
     }
 
     const rate = checkRateLimit(`admin_upload:${ctx.user.id}`, 30, 10 * 60_000)
     if (!rate.allowed) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: 'Trop de téléversements en peu de temps. Veuillez patienter avant de réessayer.',
-        },
-        {
-          status: 429,
-          headers: {
-            ...NO_CACHE_HEADERS,
-            'Retry-After': String(rate.retryAfterSeconds),
-          },
-        }
-      )
+      return apiError(429, 'Trop de téléversements en peu de temps. Veuillez patienter avant de réessayer.', { 'Retry-After': String(rate.retryAfterSeconds) })
     }
 
     const parsedBody = await safeJsonBody<{
@@ -77,10 +48,7 @@ export async function POST(request: NextRequest) {
     }>(request)
 
     if (!parsedBody.ok) {
-      return NextResponse.json(
-        { success: false, error: 'Requête de téléversement invalide.' },
-        { status: 400, headers: NO_CACHE_HEADERS }
-      )
+      return apiError(400, 'Requête de téléversement invalide.')
     }
 
     const rawFileName =
@@ -95,27 +63,15 @@ export async function POST(request: NextRequest) {
         : ''
 
     if (!rawFileName || rawFileName.length > 300) {
-      return NextResponse.json(
-        { success: false, error: "Aucun fichier valide n'a été fourni." },
-        { status: 400, headers: NO_CACHE_HEADERS }
-      )
+      return apiError(400, "Aucun fichier valide n'a été fourni.")
     }
 
     if (!Number.isFinite(rawFileSize) || rawFileSize <= 0) {
-      return NextResponse.json(
-        { success: false, error: 'Le fichier sélectionné est vide.' },
-        { status: 400, headers: NO_CACHE_HEADERS }
-      )
+      return apiError(400, 'Le fichier sélectionné est vide.')
     }
 
     if (rawFileSize > MAX_FILE_SIZE) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: 'Le fichier dépasse la taille maximale autorisée (50 Mo).',
-        },
-        { status: 413, headers: NO_CACHE_HEADERS }
-      )
+      return apiError(413, 'Le fichier dépasse la taille maximale autorisée (50 Mo).')
     }
 
     const extension = rawFileName.includes('.')
@@ -126,18 +82,12 @@ export async function POST(request: NextRequest) {
     const canonicalMime = getCanonicalMime(extension)
 
     if (!allowedExts.includes(extension) || !allowedMimesForExt || !canonicalMime) {
-      return NextResponse.json(
-        { success: false, error: "Ce format de fichier n'est pas pris en charge." },
-        { status: 400, headers: NO_CACHE_HEADERS }
-      )
+      return apiError(400, "Ce format de fichier n'est pas pris en charge.")
     }
 
     const isGenericMime = rawFileType === '' || rawFileType === 'application/octet-stream'
     if (!isGenericMime && !allowedMimesForExt.includes(rawFileType)) {
-      return NextResponse.json(
-        { success: false, error: "Ce format de fichier n'est pas pris en charge." },
-        { status: 400, headers: NO_CACHE_HEADERS }
-      )
+      return apiError(400, "Ce format de fichier n'est pas pris en charge.")
     }
 
     const safeName = sanitizeStorageFilename(rawFileName, extension)
@@ -215,12 +165,6 @@ export async function POST(request: NextRequest) {
     )
   } catch (err) {
     console.error('Admin upload sign unexpected error:', err)
-    return NextResponse.json(
-      {
-        success: false,
-        error: "Une erreur est survenue lors de l'enregistrement du fichier.",
-      },
-      { status: 500, headers: NO_CACHE_HEADERS }
-    )
+    return apiError(500, "Une erreur est survenue lors de l'enregistrement du fichier.")
   }
 }

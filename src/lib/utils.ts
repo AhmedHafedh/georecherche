@@ -28,5 +28,7 @@ export function formatDate(date: string | Date | null | undefined, locale = 'fr'
   if (Number.isNaN(parsed.getTime())) return '—'
   return new Intl.DateTimeFormat(locale === 'ar' ? 'ar-MR' : 'fr-FR', {
     dateStyle: 'medium',
+    // The server and the browser must write the same day
+    timeZone: 'UTC',
   }).format(parsed)
 }

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { apiError, authorize } from '@/lib/api'
 import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
 import {
@@ -13,7 +14,6 @@ import {
   createStorageClient,
   isSupabaseConfigured,
 } from '@/lib/supabase/server'
-import { getAuthContext } from '@/lib/auth'
 import { MAX_FILE_SIZE, STORAGE_BUCKET_DOCUMENTS } from '@/lib/constants'
 import {
   isUuid,
@@ -95,44 +95,21 @@ function inferExtensionFromMime(mimeType: string): string {
 
 export async function POST(request: NextRequest) {
   try {
-    const ctx = await getAuthContext()
-    if (!ctx.isAuthenticated || !ctx.user) {
-      return NextResponse.json(
-        { success: false, error: 'Unauthorized' },
-        { status: 401, headers: NO_CACHE_HEADERS }
-      )
-    }
-    if (!ctx.isAdmin) {
-      return NextResponse.json(
-        { success: false, error: 'Forbidden: Admin access required' },
-        { status: 403, headers: NO_CACHE_HEADERS }
-      )
-    }
+    const { ctx, denied } = await authorize('admin')
+    if (denied) return denied
 
     if (!isSupabaseConfigured()) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: 'Supabase n’est pas configuré sur le serveur. Impossible d’enregistrer les documents importés.',
-        },
-        { status: 503, headers: NO_CACHE_HEADERS }
-      )
+      return apiError(503, 'Supabase n’est pas configuré sur le serveur. Impossible d’enregistrer les documents importés.')
     }
 
     const parsedBody = await safeJsonBody(request)
     if (!parsedBody.ok) {
-      return NextResponse.json(
-        { success: false, error: parsedBody.error },
-        { status: 400, headers: NO_CACHE_HEADERS }
-      )
+      return apiError(400, parsedBody.error)
     }
 
     const parsed = importPayloadSchema.safeParse(parsedBody.data)
     if (!parsed.success) {
-      return NextResponse.json(
-        { success: false, error: parsed.error.issues[0]?.message || 'Invalid import payload' },
-        { status: 400, headers: NO_CACHE_HEADERS }
-      )
+      return apiError(400, parsed.error.issues[0]?.message || 'Invalid import payload')
     }
 
     const { files, mode } = parsed.data
@@ -149,10 +126,7 @@ export async function POST(request: NextRequest) {
           code === 'GOOGLE_DRIVE_REAUTH_REQUIRED'
             ? 'Votre session Google Drive a expiré ou a été révoquée. Veuillez reconnecter votre compte.'
             : 'Google Drive non connecté. Veuillez connecter votre compte Google.'
-        return NextResponse.json(
-          { success: false, error: msg },
-          { status: 400, headers: NO_CACHE_HEADERS }
-        )
+        return apiError(400, msg)
       }
 
       storageCtx = await createStorageClient()
@@ -429,9 +403,6 @@ export async function POST(request: NextRequest) {
     )
   } catch (err) {
     console.error('Google Drive Import error:', err)
-    return NextResponse.json(
-      { success: false, error: 'Internal server error' },
-      { status: 500, headers: NO_CACHE_HEADERS }
-    )
+    return apiError(500, 'Internal server error')
   }
 }

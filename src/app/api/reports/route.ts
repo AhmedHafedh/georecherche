@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { apiError, authorize } from '@/lib/api'
 import { z } from 'zod'
 import { createClient, isSupabaseConfigured } from '@/lib/supabase/server'
 import { fetchPage } from '@/lib/supabase/query'
@@ -34,41 +35,26 @@ export async function POST(request: NextRequest) {
     const ip = getClientIp(request)
     const rate = checkRateLimit(`reports:${ip}`, 10, 15 * 60_000)
     if (!rate.allowed) {
-      return NextResponse.json(
-        { success: false, error: 'Trop de signalements envoyés. Veuillez réessayer plus tard.' },
-        { status: 429, headers: { ...NO_CACHE_HEADERS, 'Retry-After': String(rate.retryAfterSeconds) } }
-      )
+      return apiError(429, 'Trop de signalements envoyés. Veuillez réessayer plus tard.', { 'Retry-After': String(rate.retryAfterSeconds) })
     }
 
     if (!isSupabaseConfigured()) {
-      return NextResponse.json(
-        { success: false, error: 'Base de données Supabase non configurée' },
-        { status: 503, headers: NO_CACHE_HEADERS }
-      )
+      return apiError(503, 'Base de données Supabase non configurée')
     }
 
     const parsedBody = await safeJsonBody(request)
     if (!parsedBody.ok) {
-      return NextResponse.json(
-        { success: false, error: parsedBody.error },
-        { status: 400, headers: NO_CACHE_HEADERS }
-      )
+      return apiError(400, parsedBody.error)
     }
 
     const parsed = createReportSchema.safeParse(parsedBody.data)
     if (!parsed.success) {
-      return NextResponse.json(
-        { success: false, error: parsed.error.issues[0]?.message || 'Données de signalement invalides' },
-        { status: 400, headers: NO_CACHE_HEADERS }
-      )
+      return apiError(400, parsed.error.issues[0]?.message || 'Données de signalement invalides')
     }
 
     const ctx = await getAuthContext()
     if (ctx.isAuthenticated && !ctx.isActive) {
-      return NextResponse.json(
-        { success: false, error: 'Forbidden: Account is suspended' },
-        { status: 403, headers: NO_CACHE_HEADERS }
-      )
+      return apiError(403, 'Forbidden: Account is suspended')
     }
 
     const { document_id, reason, description } = parsed.data
@@ -82,10 +68,7 @@ export async function POST(request: NextRequest) {
       .maybeSingle()
 
     if (docError || !doc) {
-      return NextResponse.json(
-        { success: false, error: 'Document introuvable' },
-        { status: 404, headers: NO_CACHE_HEADERS }
-      )
+      return apiError(404, 'Document introuvable')
     }
 
     // The row is not read back: RLS hides reports from anonymous reporters, so asking for it
@@ -101,10 +84,7 @@ export async function POST(request: NextRequest) {
     if (error) {
       console.error('Error inserting report:', error)
       const mapped = mapSupabaseError(error)
-      return NextResponse.json(
-        { success: false, error: mapped.message },
-        { status: mapped.status, headers: NO_CACHE_HEADERS }
-      )
+      return apiError(mapped.status, mapped.message)
     }
 
     return NextResponse.json(
@@ -116,42 +96,22 @@ export async function POST(request: NextRequest) {
     )
   } catch (err) {
     console.error('Reports POST error:', err)
-    return NextResponse.json(
-      { success: false, error: 'Internal server error' },
-      { status: 500, headers: NO_CACHE_HEADERS }
-    )
+    return apiError(500, 'Internal server error')
   }
 }
 
 export async function GET(request: NextRequest) {
   try {
-    const ctx = await getAuthContext()
-    if (!ctx.isAuthenticated) {
-      return NextResponse.json(
-        { success: false, error: 'Unauthorized' },
-        { status: 401, headers: NO_CACHE_HEADERS }
-      )
-    }
-    if (!ctx.isAdmin) {
-      return NextResponse.json(
-        { success: false, error: 'Forbidden: Admin access required' },
-        { status: 403, headers: NO_CACHE_HEADERS }
-      )
-    }
+    const { denied } = await authorize('admin')
+    if (denied) return denied
     if (!isSupabaseConfigured()) {
-      return NextResponse.json(
-        { success: false, error: 'Base de données Supabase non configurée' },
-        { status: 503, headers: NO_CACHE_HEADERS }
-      )
+      return apiError(503, 'Base de données Supabase non configurée')
     }
 
     const { searchParams } = new URL(request.url)
     const status = searchParams.get('status')
     if (status && !(REPORT_STATUSES as readonly string[]).includes(status)) {
-      return NextResponse.json(
-        { success: false, error: 'Invalid status filter' },
-        { status: 400, headers: NO_CACHE_HEADERS }
-      )
+      return apiError(400, 'Invalid status filter')
     }
 
     const { page, limit, offset } = parsePagination(searchParams, { page: 1, limit: 20, maxLimit: 100 })
@@ -179,10 +139,7 @@ export async function GET(request: NextRequest) {
     if (error) {
       console.error('Reports GET error:', error)
       const mapped = mapSupabaseError(error)
-      return NextResponse.json(
-        { success: false, error: mapped.message },
-        { status: mapped.status, headers: NO_CACHE_HEADERS }
-      )
+      return apiError(mapped.status, mapped.message)
     }
 
     const total = count || 0
@@ -199,49 +156,26 @@ export async function GET(request: NextRequest) {
     )
   } catch (err) {
     console.error('Reports GET error:', err)
-    return NextResponse.json(
-      { success: false, error: 'Internal server error' },
-      { status: 500, headers: NO_CACHE_HEADERS }
-    )
+    return apiError(500, 'Internal server error')
   }
 }
 
 export async function PATCH(request: NextRequest) {
   try {
-    const ctx = await getAuthContext()
-    if (!ctx.isAuthenticated || !ctx.user) {
-      return NextResponse.json(
-        { success: false, error: 'Unauthorized' },
-        { status: 401, headers: NO_CACHE_HEADERS }
-      )
-    }
-    if (!ctx.isAdmin) {
-      return NextResponse.json(
-        { success: false, error: 'Forbidden: Admin access required' },
-        { status: 403, headers: NO_CACHE_HEADERS }
-      )
-    }
+    const { ctx, denied } = await authorize('admin')
+    if (denied) return denied
     if (!isSupabaseConfigured()) {
-      return NextResponse.json(
-        { success: false, error: 'Base de données Supabase non configurée' },
-        { status: 503, headers: NO_CACHE_HEADERS }
-      )
+      return apiError(503, 'Base de données Supabase non configurée')
     }
 
     const parsedBody = await safeJsonBody(request)
     if (!parsedBody.ok) {
-      return NextResponse.json(
-        { success: false, error: parsedBody.error },
-        { status: 400, headers: NO_CACHE_HEADERS }
-      )
+      return apiError(400, parsedBody.error)
     }
 
     const parsed = updateReportSchema.safeParse(parsedBody.data)
     if (!parsed.success) {
-      return NextResponse.json(
-        { success: false, error: parsed.error.issues[0]?.message || 'Données invalides' },
-        { status: 400, headers: NO_CACHE_HEADERS }
-      )
+      return apiError(400, parsed.error.issues[0]?.message || 'Données invalides')
     }
 
     const { id, status, resolution_note } = parsed.data
@@ -262,10 +196,7 @@ export async function PATCH(request: NextRequest) {
 
     if (error) {
       const mapped = mapSupabaseError(error)
-      return NextResponse.json(
-        { success: false, error: mapped.message },
-        { status: mapped.status, headers: NO_CACHE_HEADERS }
-      )
+      return apiError(mapped.status, mapped.message)
     }
 
     try {
@@ -286,9 +217,6 @@ export async function PATCH(request: NextRequest) {
     return NextResponse.json({ success: true, data: updatedReport }, { headers: NO_CACHE_HEADERS })
   } catch (err) {
     console.error('Reports PATCH error:', err)
-    return NextResponse.json(
-      { success: false, error: 'Internal server error' },
-      { status: 500, headers: NO_CACHE_HEADERS }
-    )
+    return apiError(500, 'Internal server error')
   }
 }

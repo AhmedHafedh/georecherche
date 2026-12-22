@@ -132,6 +132,10 @@ const config: Config = {
         sans: ['var(--font-plex)', 'var(--font-plex-arabic)', 'sans-serif'],
         arabic: ['var(--font-plex-arabic)', 'sans-serif'],
       },
+      transitionTimingFunction: {
+        // Stronger than the default curve: the interface answers at once
+        out: 'cubic-bezier(0.23, 1, 0.32, 1)',
+      },
       keyframes: {
         'accordion-down': {
           from: { height: '0' },

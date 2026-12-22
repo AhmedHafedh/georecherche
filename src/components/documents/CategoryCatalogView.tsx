@@ -2,7 +2,6 @@
 
 import * as React from 'react'
 import Link from 'next/link'
-import { useParams } from 'next/navigation'
 import {
   Search,
   RefreshCw,
@@ -20,45 +19,44 @@ import { Button } from '@/components/ui/button'
 import { countFr } from '@/lib/utils'
 import { PageHero } from '@/components/public/PageHero'
 import type { StrataPalette } from '@/components/documents/StrataCover'
-import { DocumentCard } from '@/components/documents/DocumentCard'
+import { DocumentGrid } from '@/components/documents/DocumentGrid'
 import { resolveCanonicalCategorySlug } from '@/lib/categories'
+import { CATALOG_PAGE_SIZE } from '@/lib/constants'
+import type { CategoryView } from '@/lib/public-data'
 import type { Category, Document } from '@/types/database'
 
 interface CategoryCatalogViewProps {
   slug: string
-  fallbackTitleFr?: string
-  fallbackTitleAr?: string
-  fallbackDescFr?: string
-  fallbackDescAr?: string
+  locale: string
+  /** Category and first documents read by the server, or null when it could not */
+  initial: CategoryView | null
+  fallbackTitle?: { fr: string; ar: string }
   palette?: StrataPalette
 }
 
 export function CategoryCatalogView({
   slug,
-  fallbackTitleFr,
-  fallbackTitleAr,
-  fallbackDescFr,
-  fallbackDescAr,
+  locale,
+  initial,
+  fallbackTitle,
   palette = 'geo',
 }: CategoryCatalogViewProps) {
-  const params = useParams()
-  const locale = (params?.locale as string) || 'fr'
   const isAr = locale === 'ar'
   const prefix = isAr ? '/ar' : ''
   const canonicalSlug = resolveCanonicalCategorySlug(slug)
 
-  const [category, setCategory] = React.useState<Category | null>(null)
-  const [categoryNotFound, setCategoryNotFound] = React.useState(false)
-  const [documents, setDocuments] = React.useState<Document[]>([])
-  const [total, setTotal] = React.useState(0)
+  const [category, setCategory] = React.useState<Category | null>(initial?.category ?? null)
+  const [categoryNotFound, setCategoryNotFound] = React.useState(initial !== null && !initial.category)
+  const [documents, setDocuments] = React.useState<Document[]>(initial?.documents ?? [])
+  const [total, setTotal] = React.useState(initial?.total ?? 0)
   const [page, setPage] = React.useState(1)
-  const [totalPages, setTotalPages] = React.useState(1)
   const [search, setSearch] = React.useState('')
   const [sortBy, setSortBy] = React.useState<'created_at' | 'download_count' | 'title'>('created_at')
-  const [isLoading, setIsLoading] = React.useState(true)
+  const [isLoading, setIsLoading] = React.useState(!initial)
   const [error, setError] = React.useState<string | null>(null)
 
-  const pageSize = 12
+  const totalPages = Math.max(1, Math.ceil(total / CATALOG_PAGE_SIZE))
+  const isArrivalView = page === 1 && sortBy === 'created_at' && !search.trim()
 
   const loadData = React.useCallback(
     async (signal?: AbortSignal) => {
@@ -69,7 +67,7 @@ export function CategoryCatalogView({
           categorySlug: canonicalSlug,
           includeChildren: 'true',
           page: String(page),
-          limit: String(pageSize),
+          limit: String(CATALOG_PAGE_SIZE),
           sortBy,
           sortOrder: sortBy === 'title' ? 'asc' : 'desc',
         })
@@ -78,10 +76,9 @@ export function CategoryCatalogView({
         }
 
         const [catRes, docsRes] = await Promise.all([
-          fetch(`/api/categories?slug=${encodeURIComponent(canonicalSlug)}`, {
-            cache: 'no-store',
-            signal,
-          }),
+          initial
+            ? null
+            : fetch(`/api/categories?slug=${encodeURIComponent(canonicalSlug)}`, { cache: 'no-store', signal }),
           fetch(`/api/documents?${docParams.toString()}`, {
             cache: 'no-store',
             signal,
@@ -90,22 +87,22 @@ export function CategoryCatalogView({
 
         if (signal?.aborted) return
 
-        const catJson = await catRes.json().catch(() => ({}))
         const docsJson = await docsRes.json().catch(() => ({}))
 
-        if (!catRes.ok || !catJson.success) {
-          setError(
-            isAr
-              ? 'تعذر تحميل بيانات التصنيف من قاعدة البيانات'
-              : 'Impossible de charger cette catégorie depuis la base de données'
-          )
-          return
+        if (catRes) {
+          const catJson = await catRes.json().catch(() => ({}))
+          if (!catRes.ok || !catJson.success) {
+            setError(
+              isAr
+                ? 'تعذر تحميل بيانات التصنيف من قاعدة البيانات'
+                : 'Impossible de charger cette catégorie depuis la base de données'
+            )
+            return
+          }
+          const foundCat = ((catJson.flat ?? []) as Category[])[0] ?? null
+          setCategory(foundCat)
+          setCategoryNotFound(!foundCat)
         }
-
-        const catList = Array.isArray(catJson.flat) ? (catJson.flat as Category[]) : []
-        const foundCat = catList.find((c) => c.slug === canonicalSlug) || catList[0] || null
-        setCategory(foundCat)
-        setCategoryNotFound(!foundCat)
 
         if (!docsRes.ok || !docsJson.success) {
           setError(
@@ -118,7 +115,6 @@ export function CategoryCatalogView({
 
         setDocuments(Array.isArray(docsJson.data) ? (docsJson.data as Document[]) : [])
         setTotal(Number(docsJson.total ?? 0))
-        setTotalPages(Math.max(1, Number(docsJson.totalPages ?? 1)))
       } catch (err: unknown) {
         if (err instanceof Error && err.name === 'AbortError') return
         setError(
@@ -132,10 +128,17 @@ export function CategoryCatalogView({
         }
       }
     },
-    [canonicalSlug, page, sortBy, search, isAr]
+    [canonicalSlug, page, sortBy, search, isAr, initial]
   )
 
   React.useEffect(() => {
+    if (initial && isArrivalView) {
+      setDocuments(initial.documents)
+      setTotal(initial.total)
+      setError(null)
+      setIsLoading(false)
+      return
+    }
     const controller = new AbortController()
     const timer = setTimeout(() => {
       loadData(controller.signal)
@@ -144,23 +147,19 @@ export function CategoryCatalogView({
       clearTimeout(timer)
       controller.abort()
     }
-  }, [loadData, search])
+  }, [loadData, search, initial, isArrivalView])
 
   const title = category
     ? isAr
       ? category.name_ar || category.name_fr
       : category.name_fr
-    : isAr
-    ? fallbackTitleAr || slug
-    : fallbackTitleFr || slug
+    : fallbackTitle?.[isAr ? 'ar' : 'fr'] || slug
 
   const description = category
     ? isAr
       ? category.description_ar || category.description_fr || ''
       : category.description_fr || category.description_ar || ''
-    : isAr
-    ? fallbackDescAr || ''
-    : fallbackDescFr || ''
+    : ''
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8 space-y-8">
@@ -184,9 +183,9 @@ export function CategoryCatalogView({
       <PageHero
         seed={canonicalSlug}
         palette={palette}
-        title={isLoading && !category ? (isAr ? 'جاري التحميل...' : 'Chargement...') : title}
+        title={title}
         description={description}
-        meta={!isLoading && !categoryNotFound && (isAr ? `${total} مورد متاح` : countFr(total, 'document'))}
+        meta={(category ? !error : !isLoading && !categoryNotFound) && (isAr ? `${total} مورد متاح` : countFr(total, 'document'))}
       />
 
       {error && (
@@ -280,20 +279,7 @@ export function CategoryCatalogView({
             </div>
           ) : documents.length > 0 ? (
             <>
-              <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-                {documents.map((doc) => (
-                  <DocumentCard
-                    key={doc.id}
-                    locale={locale}
-                    document={{
-                      ...doc,
-                      category_name: isAr
-                        ? doc.category?.name_ar || doc.category?.name_fr || title
-                        : doc.category?.name_fr || title,
-                    }}
-                  />
-                ))}
-              </div>
+              <DocumentGrid documents={documents} locale={locale} fallbackCategory={title} />
 
               {totalPages > 1 && (
                 <div className="flex items-center justify-center gap-3 pt-4">

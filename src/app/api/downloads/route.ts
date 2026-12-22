@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
+import { apiError, authorize } from '@/lib/api'
 import { createClient, isSupabaseConfigured } from '@/lib/supabase/server'
-import { getAuthContext } from '@/lib/auth'
 import { mapSupabaseError } from '@/lib/security'
 import { NO_CACHE_HEADERS } from '@/lib/categories'
 
@@ -8,24 +8,10 @@ export const dynamic = 'force-dynamic'
 
 export async function GET() {
   try {
-    const ctx = await getAuthContext()
-    if (!ctx.isAuthenticated || !ctx.user) {
-      return NextResponse.json(
-        { success: false, error: 'Unauthorized' },
-        { status: 401, headers: NO_CACHE_HEADERS }
-      )
-    }
-    if (!ctx.isActive) {
-      return NextResponse.json(
-        { success: false, error: 'Forbidden: Account is suspended' },
-        { status: 403, headers: NO_CACHE_HEADERS }
-      )
-    }
+    const { ctx, denied } = await authorize('member')
+    if (denied) return denied
     if (!isSupabaseConfigured()) {
-      return NextResponse.json(
-        { success: false, error: 'Base de données Supabase non configurée' },
-        { status: 503, headers: NO_CACHE_HEADERS }
-      )
+      return apiError(503, 'Base de données Supabase non configurée')
     }
 
     const supabase = await createClient()
@@ -55,10 +41,7 @@ export async function GET() {
     if (error) {
       console.error('Downloads GET error:', error)
       const mapped = mapSupabaseError(error)
-      return NextResponse.json(
-        { success: false, error: mapped.message },
-        { status: mapped.status, headers: NO_CACHE_HEADERS }
-      )
+      return apiError(mapped.status, mapped.message)
     }
 
     const filtered = (data || []).filter((item) => {
@@ -72,9 +55,6 @@ export async function GET() {
     return NextResponse.json({ success: true, data: filtered }, { headers: NO_CACHE_HEADERS })
   } catch (err) {
     console.error('Downloads GET exception:', err)
-    return NextResponse.json(
-      { success: false, error: 'Internal server error' },
-      { status: 500, headers: NO_CACHE_HEADERS }
-    )
+    return apiError(500, 'Internal server error')
   }
 }

@@ -1,29 +1,12 @@
-'use client'
-
-import * as React from 'react'
-import { useParams } from 'next/navigation'
 import { GraduationCap, Globe, Layers } from 'lucide-react'
-import type { PublicPlatformStats } from '@/lib/admin-data'
+import { getPlatformStats } from '@/lib/public-data'
+import { staticPageMetadata } from '@/lib/seo'
 
-export default function AboutPage() {
-  const params = useParams()
-  const locale = (params?.locale as string) || 'fr'
-  const isAr = locale === 'ar'
+export const generateMetadata = staticPageMetadata('/a-propos')
 
-  const [stats, setStats] = React.useState<PublicPlatformStats | null>(null)
-
-  React.useEffect(() => {
-    const controller = new AbortController()
-    fetch('/api/stats', { cache: 'no-store', signal: controller.signal })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((json) => {
-        if (json?.success && json.data) {
-          setStats(json.data as PublicPlatformStats)
-        }
-      })
-      .catch(() => {})
-    return () => controller.abort()
-  }, [])
+export default async function AboutPage({ params }: { params: Promise<{ locale: string }> }) {
+  const isAr = (await params).locale === 'ar'
+  const stats = await getPlatformStats()
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-12 sm:px-6 lg:px-8 space-y-16">

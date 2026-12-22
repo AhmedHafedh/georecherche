@@ -1,15 +1,10 @@
-'use client'
+import { dedicatedCategoryPage } from '@/components/documents/CategoryPage'
 
-import * as React from 'react'
-import { CategoryCatalogView } from '@/components/documents/CategoryCatalogView'
+const { Page, generateMetadata } = dedicatedCategoryPage({
+  slug: 'fichiers-ppt',
+  fallbackTitle: { fr: 'Fichiers PPT', ar: 'عروض تقديمية PPT' },
+  palette: 'terracotta',
+})
 
-export default function FichiersPptPage() {
-  return (
-    <CategoryCatalogView
-      slug="fichiers-ppt"
-      fallbackTitleFr="Fichiers PPT"
-      fallbackTitleAr="عروض تقديمية PPT"
-      palette="terracotta"
-    />
-  )
-}
+export { generateMetadata }
+export default Page

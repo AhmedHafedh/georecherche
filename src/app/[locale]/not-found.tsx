@@ -24,7 +24,7 @@ export default function NotFound() {
         </div>
 
         <div className="space-y-2">
-          <div className="text-7xl md:text-8xl font-black tracking-widest bg-gradient-to-r from-sky-400 via-emerald-300 to-amber-400 bg-clip-text text-transparent">
+          <div className="text-7xl md:text-8xl font-black tracking-widest text-sky-300">
             404
           </div>
           <p className="text-xs uppercase tracking-widest font-semibold text-sky-400">

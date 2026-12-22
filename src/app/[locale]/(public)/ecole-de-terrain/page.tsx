@@ -1,15 +1,10 @@
-'use client'
+import { dedicatedCategoryPage } from '@/components/documents/CategoryPage'
 
-import * as React from 'react'
-import { CategoryCatalogView } from '@/components/documents/CategoryCatalogView'
+const { Page, generateMetadata } = dedicatedCategoryPage({
+  slug: 'ecole-terrain',
+  fallbackTitle: { fr: 'École de Terrain', ar: 'المدرسة الميدانية' },
+  palette: 'earth',
+})
 
-export default function EcoleDeTerrainPage() {
-  return (
-    <CategoryCatalogView
-      slug="ecole-terrain"
-      fallbackTitleFr="École de Terrain"
-      fallbackTitleAr="المدرسة الميدانية"
-      palette="earth"
-    />
-  )
-}
+export { generateMetadata }
+export default Page

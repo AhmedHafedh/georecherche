@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { apiError } from '@/lib/api'
 import { createClient, isSupabaseConfigured } from '@/lib/supabase/server'
 import { fetchPage } from '@/lib/supabase/query'
 import { getAuthContext } from '@/lib/auth'
@@ -11,7 +12,9 @@ import {
   getClientIp,
   checkRateLimit,
 } from '@/lib/security'
-import { NO_CACHE_HEADERS, resolveCanonicalCategorySlug } from '@/lib/categories'
+import { NO_CACHE_HEADERS } from '@/lib/categories'
+import { DOCUMENT_LIST_SELECT, DOCUMENT_TEXT_COLUMNS, personalizeDocuments, resolveCategoryIds } from '@/lib/catalogue'
+import { buildFormatFilter, buildTextFilters } from '@/lib/search'
 
 export const dynamic = 'force-dynamic'
 
@@ -30,51 +33,12 @@ function emptySearchResponse(page: number, limit: number, q: string) {
   )
 }
 
-function buildSearchFormatOrFilter(rawFormat: string): string | null {
-  const clean = sanitizePostgrestSearch(rawFormat.toLowerCase().replace(/^\./, ''), 30)
-  if (!clean) return null
-
-  switch (clean) {
-    case 'pdf':
-      return 'file_type.ilike.%pdf%,file_name.ilike.%.pdf'
-    case 'image':
-    case 'images':
-    case 'jpg':
-    case 'jpeg':
-      return 'file_type.ilike.image/%,file_name.ilike.%.jpg,file_name.ilike.%.jpeg,file_name.ilike.%.png,file_name.ilike.%.webp'
-    case 'png':
-      return 'file_type.ilike.%png%,file_name.ilike.%.png'
-    case 'webp':
-      return 'file_type.ilike.%webp%,file_name.ilike.%.webp'
-    case 'ppt':
-    case 'pptx':
-    case 'presentation':
-      return 'file_type.ilike.%powerpoint%,file_type.ilike.%presentation%,file_type.ilike.%ppt%,file_name.ilike.%.ppt,file_name.ilike.%.pptx'
-    case 'doc':
-    case 'docx':
-    case 'word':
-      return 'file_type.ilike.%word%,file_type.ilike.%msword%,file_name.ilike.%.doc,file_name.ilike.%.docx'
-    case 'xls':
-    case 'xlsx':
-    case 'excel':
-    case 'spreadsheet':
-      return 'file_type.ilike.%excel%,file_type.ilike.%spreadsheet%,file_name.ilike.%.xls,file_name.ilike.%.xlsx'
-    case 'zip':
-      return 'file_type.ilike.%zip%,file_name.ilike.%.zip'
-    default:
-      return `file_type.ilike.%${clean}%,file_name.ilike.%.${clean}%`
-  }
-}
-
 export async function GET(request: NextRequest) {
   try {
     const ip = getClientIp(request)
     const rate = checkRateLimit(`search:${ip}`, 120, 60_000)
     if (!rate.allowed) {
-      return NextResponse.json(
-        { success: false, error: 'Too many search requests. Please try again shortly.' },
-        { status: 429, headers: { ...NO_CACHE_HEADERS, 'Retry-After': String(rate.retryAfterSeconds) } }
-      )
+      return apiError(429, 'Too many search requests. Please try again shortly.', { 'Retry-After': String(rate.retryAfterSeconds) })
     }
 
     const { searchParams } = new URL(request.url)
@@ -94,17 +58,11 @@ export async function GET(request: NextRequest) {
 
     const parsedDateFrom = parseSafeIsoDate(dateFromRaw)
     if (!parsedDateFrom.valid) {
-      return NextResponse.json(
-        { success: false, error: 'Invalid date_from parameter' },
-        { status: 400, headers: NO_CACHE_HEADERS }
-      )
+      return apiError(400, 'Invalid date_from parameter')
     }
     const parsedDateTo = parseSafeIsoDate(dateToRaw)
     if (!parsedDateTo.valid) {
-      return NextResponse.json(
-        { success: false, error: 'Invalid date_to parameter' },
-        { status: 400, headers: NO_CACHE_HEADERS }
-      )
+      return apiError(400, 'Invalid date_to parameter')
     }
 
     if (!isSupabaseConfigured()) {
@@ -115,36 +73,9 @@ export async function GET(request: NextRequest) {
     const ctx = await getAuthContext()
 
     // Resolve optional category filter (with canonical slug alias normalization + subcategories)
-    let resolvedCategoryIds: string[] | null = null
-    if (category) {
-      let baseCategoryId: string | null = null
-      if (isUuid(category)) {
-        baseCategoryId = category
-      } else {
-        const canonicalSlug = resolveCanonicalCategorySlug(category)
-        const { data: cat } = await supabase
-          .from('categories')
-          .select('id')
-          .eq('slug', canonicalSlug)
-          .maybeSingle()
-
-        if (!cat) {
-          return emptySearchResponse(page, limit, rawQ)
-        }
-        baseCategoryId = cat.id
-      }
-
-      if (baseCategoryId) {
-        resolvedCategoryIds = [baseCategoryId]
-        const { data: childCats } = await supabase
-          .from('categories')
-          .select('id')
-          .eq('parent_id', baseCategoryId)
-          .eq('is_active', true)
-        for (const child of childCats || []) {
-          resolvedCategoryIds.push(child.id)
-        }
-      }
+    const categoryIds = category ? await resolveCategoryIds(supabase, category) : null
+    if (category && !categoryIds) {
+      return emptySearchResponse(page, limit, rawQ)
     }
 
     // Resolve optional program & semester filters -> list of allowed module IDs
@@ -207,23 +138,16 @@ export async function GET(request: NextRequest) {
 
     let query = supabase
       .from('documents')
-      .select(
-        '*, category:categories(id, name_fr, name_ar, slug, icon), module:modules(id, name_fr, name_ar, code)',
-        { count: 'exact' }
-      )
+      .select(DOCUMENT_LIST_SELECT, { count: 'exact' })
       .eq('is_deleted', false)
       .eq('status', 'published')
 
-    if (safeQ) {
-      query = query.or(
-        `title.ilike.%${safeQ}%,title_ar.ilike.%${safeQ}%,description.ilike.%${safeQ}%,description_ar.ilike.%${safeQ}%`
-      )
+    for (const filter of buildTextFilters(rawQ, DOCUMENT_TEXT_COLUMNS)) {
+      query = query.or(filter)
     }
 
-    if (resolvedCategoryIds && resolvedCategoryIds.length === 1) {
-      query = query.eq('category_id', resolvedCategoryIds[0])
-    } else if (resolvedCategoryIds && resolvedCategoryIds.length > 1) {
-      query = query.in('category_id', resolvedCategoryIds)
+    if (categoryIds) {
+      query = query.in('category_id', categoryIds)
     }
 
     if (allowedModuleIds) {
@@ -231,7 +155,7 @@ export async function GET(request: NextRequest) {
     }
 
     if (format) {
-      const formatFilter = buildSearchFormatOrFilter(format)
+      const formatFilter = buildFormatFilter(format)
       if (formatFilter) {
         query = query.or(formatFilter)
       }
@@ -272,41 +196,12 @@ export async function GET(request: NextRequest) {
     if (error) {
       console.error('Search error:', error)
       const mapped = mapSupabaseError(error)
-      return NextResponse.json(
-        { success: false, error: mapped.message },
-        { status: mapped.status, headers: NO_CACHE_HEADERS }
-      )
+      return apiError(mapped.status, mapped.message)
     }
 
     const total = count || 0
     const totalPages = Math.ceil(total / limit)
-    const docs = (data || []) as Array<Record<string, unknown>>
-    const isActiveAuthenticated = ctx.isAuthenticated && ctx.isActive
-
-    // Batch-fetch favorites for authenticated active user
-    const favoritedIds = new Set<string>()
-    if (isActiveAuthenticated && ctx.user && docs.length > 0) {
-      const docIds = docs.map((d) => String(d.id))
-      const { data: favRows } = await supabase
-        .from('favorites')
-        .select('document_id')
-        .eq('user_id', ctx.user.id)
-        .in('document_id', docIds)
-      for (const row of favRows || []) {
-        favoritedIds.add(String((row as { document_id: string }).document_id))
-      }
-    }
-
-    const maskedData = docs.map((doc) =>
-      isActiveAuthenticated
-        ? { ...doc, is_favorited: favoritedIds.has(String(doc.id)) }
-        : {
-            ...doc,
-            file_url: null,
-            gdrive_download_url: null,
-            is_favorited: false,
-          }
-    )
+    const maskedData = await personalizeDocuments(supabase, ctx, data || [])
 
     if (safeQ) {
       try {
@@ -334,9 +229,6 @@ export async function GET(request: NextRequest) {
     )
   } catch (err) {
     console.error('Search route error:', err)
-    return NextResponse.json(
-      { success: false, error: 'Internal server error' },
-      { status: 500, headers: NO_CACHE_HEADERS }
-    )
+    return apiError(500, 'Internal server error')
   }
 }
