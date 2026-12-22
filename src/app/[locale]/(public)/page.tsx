@@ -4,42 +4,33 @@ import * as React from 'react'
 import Link from 'next/link'
 import { useParams, useRouter } from 'next/navigation'
 import {
+  AlertCircle,
+  Award,
   BookOpen,
   Compass,
-  MapPin,
-  Layers,
-  GraduationCap,
-  Sparkles,
-  ArrowRight,
-  TrendingUp,
-  Download,
-  Users,
   FileText,
-  Presentation,
-  Award,
-  CheckCircle2,
-  Tv,
-  Globe,
-  Bell,
-  ChevronRight,
-  Mountain,
-  Pickaxe,
   Flame,
   FlaskConical,
-  Tent,
   Folder,
+  Globe,
+  GraduationCap,
+  Layers,
   Map as MapIcon,
+  MapPin,
   MonitorPlay,
-  AlertCircle,
-  RefreshCw,
+  Mountain,
+  Pickaxe,
+  Presentation,
+  Search,
+  Tent,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { Badge } from '@/components/ui/badge'
 import { SearchBar } from '@/components/search/SearchBar'
 import { DocumentCard } from '@/components/documents/DocumentCard'
 import { AnnouncementBanner } from '@/components/public/AnnouncementBanner'
+import { MauritaniaSection } from '@/components/public/MauritaniaSection'
+import { SectionHeading } from '@/components/public/SectionHeading'
 import { useCategories } from '@/hooks/useCategories'
-import { useFavorites } from '@/hooks/useFavorites'
 import { toast } from 'sonner'
 import {
   FORMATION_CATEGORY_SLUGS,
@@ -49,46 +40,25 @@ import {
 } from '@/lib/categories'
 import type { PublicPlatformStats } from '@/lib/admin-data'
 import type { Announcement, Document } from '@/types/database'
-import { cn } from '@/lib/utils'
+import { cn, countFr } from '@/lib/utils'
 
-function Counter({ value, locale = 'fr' }: { value: number; locale?: string }) {
-  const [count, setCount] = React.useState(value)
-  const [mounted, setMounted] = React.useState(false)
+const CONTAINER = 'mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8'
 
-  React.useEffect(() => {
-    setMounted(true)
-    if (
-      value <= 0 ||
-      typeof window === 'undefined' ||
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    ) {
-      setCount(value)
-      return
-    }
-
-    let frameId = 0
-    const duration = 700
-    const startTime = performance.now()
-    const startVal = Math.floor(value * 0.65)
-
-    const tick = (now: number) => {
-      const progress = Math.min((now - startTime) / duration, 1)
-      const eased = 1 - Math.pow(1 - progress, 3)
-      setCount(Math.round(startVal + (value - startVal) * eased))
-      if (progress < 1) {
-        frameId = requestAnimationFrame(tick)
-      }
-    }
-
-    frameId = requestAnimationFrame(tick)
-    return () => cancelAnimationFrame(frameId)
-  }, [value])
-
-  const formatted = mounted
-    ? count.toLocaleString(locale === 'ar' ? 'ar-MR' : 'fr-FR')
-    : String(value)
-
-  return <span suppressHydrationWarning>{formatted}</span>
+function LoadError({ message, retryLabel, onRetry }: { message: string; retryLabel: string; onRetry: () => void }) {
+  return (
+    <div
+      role="alert"
+      className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-red-500/40 bg-red-500/10 p-5 text-sm text-red-700 dark:text-red-300"
+    >
+      <span className="flex items-center gap-2">
+        <AlertCircle className="h-5 w-5 shrink-0" aria-hidden="true" />
+        {message}
+      </span>
+      <Button type="button" size="sm" variant="outline" onClick={onRetry}>
+        {retryLabel}
+      </Button>
+    </div>
+  )
 }
 
 function renderCategoryIcon(iconName: string | null | undefined) {
@@ -143,11 +113,8 @@ export default function HomePage() {
     error: categoriesError,
     refetch: refetchCategories,
   } = useCategories()
-  const { isFavorite } = useFavorites()
 
   const [stats, setStats] = React.useState<PublicPlatformStats | null>(null)
-  const [statsLoading, setStatsLoading] = React.useState(true)
-  const [statsError, setStatsError] = React.useState<string | null>(null)
 
   const [recentDocuments, setRecentDocuments] = React.useState<Document[]>([])
   const [popularDocuments, setPopularDocuments] = React.useState<Document[]>([])
@@ -173,9 +140,7 @@ export default function HomePage() {
   }, [isAr, router])
 
   const loadLiveHomeData = React.useCallback(async (signal?: AbortSignal) => {
-    setStatsLoading(true)
     setContentLoading(true)
-    setStatsError(null)
     setContentError(null)
     setPopularError(null)
 
@@ -199,19 +164,7 @@ export default function HomePage() {
         const statsJson = await statsRes.json().catch(() => ({}))
         if (statsJson?.success && statsJson.data) {
           setStats(statsJson.data as PublicPlatformStats)
-        } else {
-          setStatsError(
-            isAr
-              ? 'تعذر تحميل الإحصائيات حالياً'
-              : 'Impossible de charger les statistiques pour le moment'
-          )
         }
-      } else {
-        setStatsError(
-          isAr
-            ? 'تعذر تحميل الإحصائيات من قاعدة البيانات'
-            : 'Impossible de charger les statistiques depuis la base de données'
-        )
       }
 
       if (recRes?.ok) {
@@ -258,9 +211,6 @@ export default function HomePage() {
       }
     } catch (err: unknown) {
       if (err instanceof Error && err.name === 'AbortError') return
-      setStatsError(
-        isAr ? 'خطأ في الاتصال بقاعدة البيانات' : 'Erreur de connexion à la base de données'
-      )
       setContentError(
         isAr ? 'خطأ في الاتصال بالخادم' : 'Erreur de connexion au serveur'
       )
@@ -269,7 +219,6 @@ export default function HomePage() {
       )
     } finally {
       if (!signal?.aborted) {
-        setStatsLoading(false)
         setContentLoading(false)
       }
     }
@@ -281,704 +230,385 @@ export default function HomePage() {
     return () => controller.abort()
   }, [loadLiveHomeData])
 
-  // Academic LMD formations derived strictly from live DB categories
   const formationCategories = React.useMemo(
     () => categories.filter((c) => FORMATION_CATEGORY_SLUGS.has(c.slug)),
     [categories]
   )
+  const resourceCategories = React.useMemo(
+    () => categories.filter((c) => !FORMATION_CATEGORY_SLUGS.has(c.slug)),
+    [categories]
+  )
+
+  const retryLabel = isAr ? 'إعادة المحاولة' : 'Réessayer'
+  const formatCount = (count: number) => (isAr ? `${count} مستند` : countFr(count, 'document'))
 
   const softwareTools = [
     {
       slug: 'qgis',
       name: 'QGIS',
-      version: 'SIG Libre',
-      desc: 'Système d’Information Géographique open-source. Géoréférencement, numérisation de failles et cartes géologiques.',
-      desc_ar: 'نظام معلومات جغرافي مفتوح المصدر. إسقاط الخرائط، ورقمنة الصدوع والطبقات.',
-      icon: Globe,
-      color: 'bg-emerald-600',
+      desc: 'Logiciel libre. Géoréférencer une carte, numériser des failles et mettre en page une carte géologique.',
+      desc_ar: 'برنامج حر. إسقاط الخرائط ورقمنة الصدوع وإخراج خريطة جيولوجية.',
+      action: 'Suivre le cours QGIS',
+      action_ar: 'ابدأ دورة QGIS',
     },
     {
       slug: 'arcgis',
-      name: 'ArcGIS Pro / Desktop',
-      version: 'ESRI Geo',
-      desc: 'Outil de référence pour la cartographie des concessions minières et la gestion spatiale des forages.',
-      desc_ar: 'المنظومة الاحترافية لإدارة رخص التعدين والتخطيط المكاني لآبار التنقيب.',
-      icon: Layers,
-      color: 'bg-geo-600',
+      name: 'ArcGIS',
+      desc: 'Le logiciel le plus répandu dans les mines. Cartographier des permis et gérer des forages.',
+      desc_ar: 'البرنامج الأكثر استعمالاً في المناجم. رسم خرائط الرخص وإدارة آبار التنقيب.',
+      action: 'Suivre le cours ArcGIS',
+      action_ar: 'ابدأ دورة ArcGIS',
     },
     {
       slug: 'envi',
-      name: 'ENVI & Télédétection',
-      version: 'Spectrale',
-      desc: 'Traitement avancé d’images satellites multispectrales (Landsat, ASTER, Sentinel) pour l’exploration des minéraux.',
-      desc_ar:
-        'المعالجة الطيفية المتقدمة لصور الأقمار الصناعية لاستكشاف مؤشرات المعادن السطحية.',
-      icon: Tv,
-      color: 'bg-purple-600',
+      name: 'ENVI',
+      desc: 'Télédétection. Traiter des images Landsat, ASTER et Sentinel pour repérer des minéraux.',
+      desc_ar: 'الاستشعار عن بعد. معالجة صور Landsat و ASTER و Sentinel لتحديد المعادن.',
+      action: 'Suivre le cours ENVI',
+      action_ar: 'ابدأ دورة ENVI',
     },
   ]
 
   const getAnnouncementBadge = (type: Announcement['type']) => {
     switch (type) {
       case 'warning':
-        return {
-          fr: 'Important',
-          ar: 'هام',
-          className: 'text-earth-600 dark:text-earth-400 bg-earth-50 dark:bg-earth-950',
-        }
+        return { fr: 'Important', ar: 'هام', className: 'text-earth-700 dark:text-earth-400' }
       case 'success':
-        return {
-          fr: 'Nouveauté',
-          ar: 'جديد',
-          className: 'text-mineral-600 dark:text-mineral-400 bg-mineral-50 dark:bg-mineral-950',
-        }
+        return { fr: 'Nouveauté', ar: 'جديد', className: 'text-mineral-700 dark:text-mineral-400' }
       case 'error':
-        return {
-          fr: 'Urgent',
-          ar: 'عاجل',
-          className: 'text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950',
-        }
+        return { fr: 'Urgent', ar: 'عاجل', className: 'text-red-700 dark:text-red-400' }
       default:
-        return {
-          fr: 'Actualité',
-          ar: 'مستجدات',
-          className: 'text-geo-600 dark:text-geo-400 bg-geo-50 dark:bg-geo-950',
-        }
+        return { fr: 'Actualité', ar: 'مستجدات', className: 'text-geo-700 dark:text-geo-400' }
     }
   }
 
+  const withCategoryName = (doc: Document) => ({
+    ...doc,
+    category_name: isAr ? doc.category?.name_ar || doc.category?.name_fr : doc.category?.name_fr,
+  })
+
   return (
-    <div className="flex flex-col pb-20 overflow-x-clip">
-      {/* 0. ACTIVE ANNOUNCEMENT BANNERS */}
+    <div className="flex flex-col">
       <AnnouncementBanner locale={locale} />
 
-      <div className="flex flex-col space-y-20">
-      {/* 1. HERO SECTION */}
-      <section className="relative min-h-[580px] sm:min-h-[640px] w-full flex items-center justify-center bg-gradient-to-b from-geo-950 via-slate-900 to-background pt-14 sm:pt-16 pb-20 px-4 sm:px-6 lg:px-8">
-        <div className="absolute inset-0 opacity-20 bg-[radial-gradient(#0284c7_1px,transparent_1px)] [background-size:28px_28px] pointer-events-none" />
-        <div className="absolute -top-40 start-1/4 h-96 w-96 rounded-full bg-geo-600/20 blur-3xl pointer-events-none" />
-        <div className="absolute -bottom-20 end-1/4 h-96 w-96 rounded-full bg-mineral-600/15 blur-3xl pointer-events-none" />
-
-        <div className="relative z-10 mx-auto max-w-5xl text-center space-y-8">
-          <div className="inline-flex items-center gap-2 rounded-full border border-geo-400/30 bg-geo-950/70 px-4 py-1.5 text-xs font-semibold text-geo-200 backdrop-blur-md shadow-lg">
-            <span className="flex h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
-            <span>
-              <span aria-hidden="true">🇲🇷 </span>
-              {isAr
-                ? 'المنصة الأكاديمية لعلوم الأرض في موريتانيا'
-                : 'Plateforme Nationale des Géosciences en Mauritanie'}
-            </span>
-          </div>
-
-          <div className="space-y-4">
-            <h1 className="text-4xl sm:text-6xl lg:text-7xl font-black tracking-tight text-white leading-tight">
-              Geo<span className="text-mineral-400">Recherche</span>
-            </h1>
-            <p className="text-base sm:text-xl text-slate-300 max-w-3xl mx-auto leading-relaxed">
-              {isAr
-                ? 'المستودع الرقمي المفتوح لجامعة نواكشوط : كتب جيولوجية، خرائط عالية الدقة، محاضرات، وعروض موجهة لطلبة ومهندسي علوم الأرض.'
-                : 'Accédez librement aux mémoires, cartes géologiques haute résolution, cours magistraux et tutoriels SIG de la Faculté des Sciences de Nouakchott.'}
-            </p>
-          </div>
-
-          <div className="max-w-3xl mx-auto w-full pt-2">
+      <section className="pt-10 sm:pt-16">
+        <div className={CONTAINER}>
+          <h1 className="max-w-4xl text-balance text-4xl font-bold leading-[1.08] tracking-tight text-foreground sm:text-5xl lg:text-6xl rtl:leading-[1.3] rtl:tracking-normal">
+            {isAr ? 'دروس وخرائط ومذكرات في الجيولوجيا' : 'Cours, cartes et mémoires de géologie'}
+          </h1>
+          <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground">
+            {isAr
+              ? `المكتبة الرقمية لقسم الجيولوجيا بجامعة نواكشوط${
+                  stats ? `: ${stats.totalDocuments} مستنداً متاحاً للتصفح` : ''
+                }.`
+              : `La bibliothèque numérique du Département de Géologie de l’Université de Nouakchott${
+                  stats ? ` : ${countFr(stats.totalDocuments, 'document')} à consulter en ligne` : ''
+                }.`}
+          </p>
+          <div className="relative z-30 mt-7 max-w-3xl">
             <SearchBar variant="hero" locale={locale} />
           </div>
-
-          <div className="flex flex-wrap items-center justify-center gap-3 pt-4">
-            <Button
-              asChild
-              size="lg"
-              variant="geo"
-              className="rounded-xl px-6 font-semibold shadow-lg shadow-geo-900/30 hover:shadow-geo-800/50 transition-all text-sm"
-            >
-              <Link href={`${prefix}/livres`}>
-                <BookOpen className="h-4 w-4 me-2" aria-hidden="true" />
-                <span>{isAr ? 'تصفح مكتبة الكتب' : 'Explorer les Livres'}</span>
-              </Link>
-            </Button>
-
-            <Button
-              asChild
-              size="lg"
-              variant="outline"
-              className="rounded-xl border-slate-700 bg-slate-900/80 text-white hover:bg-slate-800 hover:text-white px-6 font-semibold text-sm backdrop-blur-sm"
-            >
-              <Link href={`${prefix}/cartes`}>
-                <MapPin className="h-4 w-4 me-2 text-emerald-400" aria-hidden="true" />
-                <span>{isAr ? 'الخرائط الجيولوجية' : 'Cartes & Coupes'}</span>
-              </Link>
-            </Button>
-
-            <Button
-              asChild
-              size="lg"
-              variant="outline"
-              className="rounded-xl border-slate-700 bg-slate-900/80 text-white hover:bg-slate-800 hover:text-white px-6 font-semibold text-sm backdrop-blur-sm"
-            >
-              <Link href={`${prefix}/geoformation`}>
-                <Tv className="h-4 w-4 me-2 text-amber-400" aria-hidden="true" />
-                <span>{isAr ? 'دروس QGIS و ArcGIS' : 'Formations SIG'}</span>
-              </Link>
-            </Button>
-          </div>
         </div>
+        <MauritaniaSection isAr={isAr} className="mt-10 sm:mt-6" />
       </section>
 
-      {/* 2. REAL-TIME DATABASE STATS SECTION */}
-      <section className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 xl:px-10 -mt-10 sm:-mt-14 relative z-20">
-        {statsError ? (
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-red-500/40 bg-card/95 p-6 shadow-xl backdrop-blur-xl text-sm text-red-600 dark:text-red-300">
-            <div className="flex items-center gap-2">
-              <AlertCircle className="h-5 w-5 shrink-0" aria-hidden="true" />
-              <span>{statsError}</span>
-            </div>
-            <Button type="button" size="sm" variant="outline" onClick={() => loadLiveHomeData()}>
-              {isAr ? 'إعادة المحاولة' : 'Réessayer'}
-            </Button>
-          </div>
-        ) : (
-          <div className="grid grid-cols-2 gap-4 rounded-3xl border border-border/80 bg-card/95 p-5 sm:p-8 shadow-2xl backdrop-blur-xl md:grid-cols-4">
-            <div className="flex flex-col items-center justify-center text-center p-3 md:border-e border-border/40">
-              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-geo-50 text-geo-700 dark:bg-geo-950/80 dark:text-geo-300 mb-2">
-                <FileText className="h-6 w-6" aria-hidden="true" />
-              </div>
-              <div className="text-2xl sm:text-3xl font-extrabold text-foreground">
-                {statsLoading ? '—' : <Counter value={stats?.totalDocuments ?? 0} locale={locale} />}
-              </div>
-              <p className="text-xs text-muted-foreground mt-1 font-medium">
-                {isAr ? 'مستند ومرجع منشور' : 'Documents publiés'}
-              </p>
-            </div>
-
-            <div className="flex flex-col items-center justify-center text-center p-3 md:border-e border-border/40">
-              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-mineral-50 text-mineral-700 dark:bg-mineral-950/80 dark:text-mineral-300 mb-2">
-                <Layers className="h-6 w-6" aria-hidden="true" />
-              </div>
-              <div className="text-2xl sm:text-3xl font-extrabold text-foreground">
-                {statsLoading ? '—' : <Counter value={stats?.totalCategories ?? 0} locale={locale} />}
-              </div>
-              <p className="text-xs text-muted-foreground mt-1 font-medium">
-                {isAr ? 'تصنيف ومسار نشط' : 'Catégories actives'}
-              </p>
-            </div>
-
-            <div className="flex flex-col items-center justify-center text-center p-3 md:border-e border-border/40">
-              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-earth-50 text-earth-700 dark:bg-earth-950/80 dark:text-earth-300 mb-2">
-                <Users className="h-6 w-6" aria-hidden="true" />
-              </div>
-              <div className="text-2xl sm:text-3xl font-extrabold text-foreground">
-                {statsLoading ? '—' : <Counter value={stats?.totalUsers ?? 0} locale={locale} />}
-              </div>
-              <p className="text-xs text-muted-foreground mt-1 font-medium">
-                {isAr ? 'مستخدم مسجل' : 'Utilisateurs inscrits'}
-              </p>
-            </div>
-
-            <div className="flex flex-col items-center justify-center text-center p-3">
-              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-rose-50 text-rose-700 dark:bg-rose-950/80 dark:text-rose-300 mb-2">
-                <Download className="h-6 w-6" aria-hidden="true" />
-              </div>
-              <div className="text-2xl sm:text-3xl font-extrabold text-foreground">
-                {statsLoading ? '—' : <Counter value={stats?.totalDownloads ?? 0} locale={locale} />}
-              </div>
-              <p className="text-xs text-muted-foreground mt-1 font-medium">
-                {isAr ? 'تحميل مسجل' : 'Téléchargements'}
-              </p>
-            </div>
-          </div>
-        )}
-      </section>
-
-      {/* 3. CATÉGORIES (SYNCHRONISÉES EN DIRECT DEPUIS SUPABASE) */}
-      <section className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 xl:px-10">
-        <div className="flex flex-wrap items-end justify-between gap-4 mb-10">
-          <div>
-            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-geo-600 dark:text-geo-400 mb-1">
-              <Layers className="h-4 w-4" aria-hidden="true" />
-              <span>{isAr ? 'استكشف حسب القسم' : 'Architecture thématique'}</span>
-            </div>
-            <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-foreground">
-              {isAr
-                ? `أقسام ومجالات GeoRecherche${!isCategoriesLoading ? ` (${categories.length})` : ''}`
-                : `Catégories de Ressources${!isCategoriesLoading ? ` (${categories.length})` : ''}`}
-            </h2>
-          </div>
-          <p className="text-xs sm:text-sm text-muted-foreground max-w-md">
-            {isAr
-              ? 'تصنيفات محدثة مباشرة من قاعدة البيانات المركزية لمنصة GeoRecherche.'
-              : 'Organisation thématique synchronisée directement depuis la base de données.'}
-          </p>
-        </div>
-
+      <div className="flex flex-col gap-16 py-14 sm:gap-24 sm:py-20">
         {categoriesError ? (
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-red-500/40 bg-red-500/10 p-5 text-sm text-red-600 dark:text-red-300">
-            <div className="flex items-center gap-2">
-              <AlertCircle className="h-5 w-5 shrink-0" aria-hidden="true" />
-              <span>
-                {isAr
-                  ? 'تعذر تحميل التصنيفات حالياً. يرجى إعادة المحاولة.'
-                  : 'Impossible de charger les catégories pour le moment.'}
-              </span>
-            </div>
-            <Button type="button" size="sm" variant="outline" onClick={() => refetchCategories()}>
-              {isAr ? 'إعادة المحاولة' : 'Réessayer'}
-            </Button>
-          </div>
-        ) : isCategoriesLoading ? (
-          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-            {Array.from({ length: 8 }).map((_, idx) => (
-              <div
-                key={idx}
-                className="h-48 rounded-2xl border border-border/60 bg-card/60 animate-pulse"
-              />
-            ))}
-          </div>
-        ) : categories.length === 0 ? (
-          <div className="rounded-3xl border border-dashed border-border p-12 text-center text-sm text-muted-foreground">
-            {isAr
-              ? 'لا توجد تصنيفات متاحة حالياً.'
-              : 'Aucune catégorie disponible pour le moment.'}
-          </div>
+          <section className={CONTAINER}>
+            <LoadError
+              message={
+                isAr ? 'تعذر تحميل التصنيفات.' : 'Les catégories n’ont pas pu être chargées.'
+              }
+              retryLabel={retryLabel}
+              onRetry={() => refetchCategories()}
+            />
+          </section>
         ) : (
-          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-            {categories.map((cat) => {
-              const Icon = renderCategoryIcon(cat.icon)
-              const gradient = getCategoryGradient(cat.slug, cat.color)
-              const docCount = Number(cat.document_count ?? 0)
-              const href = getCategoryPublicHref(cat.slug, prefix)
+          <>
+            {(isCategoriesLoading || formationCategories.length > 0) && (
+              <section className={CONTAINER}>
+                <SectionHeading
+                  title={isAr ? 'حسب السنة الدراسية' : 'Par année d’études'}
+                  description={
+                    isAr
+                      ? 'من السنة الأولى في الليسانس إلى الماستر.'
+                      : 'De la première année de licence au master.'
+                  }
+                />
+                {isCategoriesLoading ? (
+                  <div className="h-80 animate-pulse rounded-2xl border border-border bg-card motion-reduce:animate-none" />
+                ) : (
+                  <ul className="grid gap-px overflow-hidden rounded-2xl border border-border bg-border sm:grid-cols-2 lg:grid-cols-3">
+                    {formationCategories.map((prog) => {
+                      const description = isAr
+                        ? prog.description_ar || prog.description_fr
+                        : prog.description_fr || prog.description_ar
+                      return (
+                        <li key={prog.id} className="bg-card">
+                          <Link
+                            href={getCategoryPublicHref(prog.slug, prefix)}
+                            className="group flex h-full gap-5 p-5 transition-colors hover:bg-geo-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring dark:hover:bg-geo-950/50 sm:p-6"
+                          >
+                            <span
+                              dir="ltr"
+                              className="w-14 shrink-0 text-4xl font-bold leading-none tracking-tight text-geo-700 dark:text-geo-300"
+                            >
+                              {getFormationBadgeCode(prog.slug)}
+                            </span>
+                            <span className="flex min-w-0 flex-col">
+                              <span className="text-base font-semibold text-foreground">
+                                {isAr ? prog.name_ar || prog.name_fr : prog.name_fr}
+                              </span>
+                              {description && (
+                                <span className="mt-1 text-sm leading-relaxed text-muted-foreground">
+                                  {description}
+                                </span>
+                              )}
+                              <span className="mt-auto pt-3 text-sm font-medium text-foreground">
+                                {formatCount(Number(prog.document_count ?? 0))}
+                              </span>
+                            </span>
+                          </Link>
+                        </li>
+                      )
+                    })}
+                  </ul>
+                )}
+              </section>
+            )}
 
-              return (
-                <div key={cat.id} className="transition-transform duration-200 hover:-translate-y-1">
-                  <Link
-                    href={href}
-                    className="group flex flex-col justify-between h-full rounded-2xl border border-border/80 bg-card p-5 shadow-sm transition-all duration-200 hover:border-geo-500/80 hover:shadow-lg dark:bg-card/80"
-                  >
-                    <div className="space-y-3">
-                      <div className="flex items-center justify-between gap-2">
-                        <div
+            <section className={CONTAINER}>
+              <SectionHeading title={isAr ? 'حسب نوع المورد' : 'Par type de ressource'} />
+              {isCategoriesLoading ? (
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                  {Array.from({ length: 8 }).map((_, idx) => (
+                    <div
+                      key={idx}
+                      className="h-32 animate-pulse rounded-2xl border border-border bg-card motion-reduce:animate-none"
+                    />
+                  ))}
+                </div>
+              ) : (
+                <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                  {[
+                    ...resourceCategories.map((cat) => ({
+                      key: cat.id,
+                      href: getCategoryPublicHref(cat.slug, prefix),
+                      Icon: renderCategoryIcon(cat.icon),
+                      gradient: getCategoryGradient(cat.slug, cat.color),
+                      color: cat.color || '#0284c7',
+                      name: isAr ? cat.name_ar || cat.name_fr : cat.name_fr,
+                      count: Number(cat.document_count ?? 0) as number | undefined,
+                    })),
+                    {
+                      key: 'all',
+                      href: `${prefix}/recherche`,
+                      Icon: Search,
+                      gradient: null,
+                      color: '#334155',
+                      name: isAr ? 'كل الموارد' : 'Toutes les ressources',
+                      count: stats?.totalDocuments,
+                    },
+                  ].map(({ key, href, Icon, gradient, color, name, count }) => (
+                    <li key={key}>
+                      <Link
+                        href={href}
+                        className="group flex h-full items-center gap-4 rounded-2xl border border-border bg-card p-4 transition-colors hover:border-geo-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:hover:border-geo-400 sm:flex-col sm:items-start sm:p-5"
+                      >
+                        <span
                           className={cn(
-                            'flex h-11 w-11 items-center justify-center rounded-xl text-white shadow-md shrink-0',
-                            gradient ? `bg-gradient-to-br ${gradient}` : ''
+                            'flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-white',
+                            gradient && `bg-gradient-to-br ${gradient}`
                           )}
-                          style={!gradient ? { backgroundColor: cat.color || '#0284c7' } : undefined}
+                          style={gradient ? undefined : { backgroundColor: color }}
                         >
                           <Icon className="h-5 w-5" aria-hidden="true" />
-                        </div>
-                        <Badge variant="outline" className="text-[11px] font-mono text-muted-foreground">
-                          {docCount} {isAr ? 'مستند' : 'doc(s)'}
-                        </Badge>
-                      </div>
-
-                      <div>
-                        <h3 className="text-base font-bold text-foreground group-hover:text-geo-600 dark:group-hover:text-geo-400 transition-colors">
-                          {isAr ? cat.name_ar || cat.name_fr : cat.name_fr}
-                        </h3>
-                        <p className="mt-1.5 text-xs text-muted-foreground line-clamp-2 leading-relaxed">
-                          {isAr
-                            ? cat.description_ar || cat.description_fr || ''
-                            : cat.description_fr || cat.description_ar || ''}
-                        </p>
-                      </div>
-                    </div>
-
-                    <div className="mt-4 flex items-center text-xs font-semibold text-geo-600 dark:text-geo-400 group-hover:translate-x-1 rtl:group-hover:-translate-x-1 transition-transform">
-                      <span>{isAr ? 'عرض الوثائق' : 'Accéder'}</span>
-                      <ChevronRight className="h-3.5 w-3.5 ms-1 rtl:rotate-180" aria-hidden="true" />
-                    </div>
-                  </Link>
-                </div>
-              )
-            })}
-          </div>
+                        </span>
+                        <span className="min-w-0">
+                          <span className="block text-base font-semibold leading-snug text-foreground group-hover:text-geo-700 dark:group-hover:text-geo-300">
+                            {name}
+                          </span>
+                          {count !== undefined && (
+                            <span className="mt-0.5 block text-sm text-muted-foreground">{formatCount(count)}</span>
+                          )}
+                        </span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          </>
         )}
-      </section>
 
-      {/* 4. DOCUMENTS RÉCENTS */}
-      <section className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 xl:px-10">
-        <div className="flex flex-wrap items-center justify-between gap-3 mb-8">
-          <div>
-            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-geo-600 dark:text-geo-400 mb-1">
-              <Sparkles className="h-4 w-4" aria-hidden="true" />
-              <span>{isAr ? 'أحدث الإضافات' : 'Nouveautés académiques'}</span>
-            </div>
-            <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-foreground">
-              {isAr ? 'آخر الموارد والوثائق المضافة' : 'Dernières Ressources Publiées'}
-            </h2>
-          </div>
-
-          <Button asChild variant="outline" size="sm" className="rounded-xl border-border">
-            <Link
-              href={`${prefix}/recherche?sort=recent`}
-              className="inline-flex items-center gap-1.5 whitespace-nowrap"
-            >
-              <span>{isAr ? 'مشاهدة الكل' : 'Voir tout'}</span>
-              <ArrowRight className="h-4 w-4 rtl:rotate-180" aria-hidden="true" />
-            </Link>
-          </Button>
-        </div>
-
-        {contentLoading ? (
-          <div className="py-12 flex items-center justify-center gap-2 text-xs text-muted-foreground">
-            <RefreshCw className="h-5 w-5 animate-spin text-geo-600" aria-hidden="true" />
-            <span>{isAr ? 'جاري التحميل...' : 'Chargement des ressources...'}</span>
-          </div>
-        ) : contentError ? (
-          <div className="rounded-2xl border border-red-500/30 bg-red-500/10 p-6 flex flex-wrap items-center justify-between gap-3 text-xs text-red-600 dark:text-red-300">
-            <span>{contentError}</span>
-            <Button type="button" size="sm" variant="outline" onClick={() => loadLiveHomeData()}>
-              {isAr ? 'إعادة المحاولة' : 'Réessayer'}
-            </Button>
-          </div>
-        ) : recentDocuments.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-border p-10 text-center text-sm text-muted-foreground">
-            {isAr
-              ? 'لا توجد وثائق منشورة حتى الآن.'
-              : 'Aucun document publié pour le moment.'}
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {recentDocuments.map((doc) => (
-              <DocumentCard
-                key={doc.id}
-                locale={locale}
-                document={{
-                  ...doc,
-                  is_favorited: Boolean(doc.is_favorited) || isFavorite(doc.id),
-                  category_name: isAr
-                    ? doc.category?.name_ar || doc.category?.name_fr
-                    : doc.category?.name_fr,
-                }}
-              />
-            ))}
-          </div>
-        )}
-      </section>
-
-      {/* 5. DOCUMENTS POPULAIRES */}
-      <section className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 xl:px-10">
-        <div className="rounded-3xl border border-border/80 bg-muted/30 p-5 sm:p-10">
-          <div className="flex flex-wrap items-center justify-between gap-3 mb-8">
-            <div>
-              <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-earth-600 dark:text-earth-400 mb-1">
-                <TrendingUp className="h-4 w-4" aria-hidden="true" />
-                <span>{isAr ? 'الأكثر طلباً' : 'Ressources les plus consultées'}</span>
-              </div>
-              <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-foreground">
-                {isAr ? 'أعلى المستندات تحميلاً' : 'Documents les Plus Populaires'}
-              </h2>
-            </div>
-
-            <Button asChild variant="outline" size="sm" className="rounded-xl border-border bg-background">
-              <Link
-                href={`${prefix}/recherche?sort=downloads`}
-                className="inline-flex items-center gap-1.5 whitespace-nowrap"
-              >
-                <span>{isAr ? 'كل الشائع' : 'Classement'}</span>
-                <ArrowRight className="h-4 w-4 rtl:rotate-180" aria-hidden="true" />
-              </Link>
-            </Button>
-          </div>
-
+        <section className={CONTAINER}>
+          <SectionHeading
+            title={isAr ? 'أحدث الإضافات' : 'Derniers ajouts'}
+            link={{
+              href: `${prefix}/recherche?sort=recent`,
+              label: isAr ? 'عرض كل الإضافات' : 'Voir tous les ajouts',
+            }}
+          />
           {contentLoading ? (
-            <div className="py-10 flex items-center justify-center gap-2 text-xs text-muted-foreground">
-              <RefreshCw className="h-5 w-5 animate-spin text-geo-600" aria-hidden="true" />
-              <span>{isAr ? 'جاري التحميل...' : 'Chargement...'}</span>
-            </div>
-          ) : popularError ? (
-            <div className="rounded-2xl border border-red-500/30 bg-red-500/10 p-6 flex flex-wrap items-center justify-between gap-3 text-xs text-red-600 dark:text-red-300">
-              <span>{popularError}</span>
-              <Button type="button" size="sm" variant="outline" onClick={() => loadLiveHomeData()}>
-                {isAr ? 'إعادة المحاولة' : 'Réessayer'}
-              </Button>
-            </div>
-          ) : popularDocuments.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-border p-10 text-center text-sm text-muted-foreground">
-              {isAr
-                ? 'لا توجد بيانات شعبية متاحة حالياً.'
-                : 'Aucun document disponible pour le classement.'}
-            </div>
-          ) : (
             <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-              {popularDocuments.map((doc) => (
-                <DocumentCard
-                  key={doc.id}
-                  locale={locale}
-                  document={{
-                    ...doc,
-                    is_favorited: Boolean(doc.is_favorited) || isFavorite(doc.id),
-                    category_name: isAr
-                      ? doc.category?.name_ar || doc.category?.name_fr
-                      : doc.category?.name_fr,
-                  }}
+              {Array.from({ length: 6 }).map((_, idx) => (
+                <div
+                  key={idx}
+                  className="h-80 animate-pulse rounded-2xl border border-border bg-card motion-reduce:animate-none"
                 />
               ))}
             </div>
-          )}
-        </div>
-      </section>
-
-      {/* 6. FORMATIONS UNIVERSITAIRES (SYNCHRONISÉES AVEC LES CATÉGORIES EN BASE) */}
-      {formationCategories.length > 0 && (
-        <section className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 xl:px-10">
-          <div className="text-center max-w-3xl mx-auto mb-12 space-y-3">
-            <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-geo-700 dark:text-geo-300 bg-geo-50 dark:bg-geo-950 px-3.5 py-1 rounded-full border border-geo-200 dark:border-geo-800 shadow-sm">
-              <GraduationCap className="h-4 w-4" aria-hidden="true" />
-              <span>{isAr ? 'المسارات التكوينية' : 'Cursus LMD & Spécialisations'}</span>
+          ) : contentError ? (
+            <LoadError message={contentError} retryLabel={retryLabel} onRetry={() => loadLiveHomeData()} />
+          ) : recentDocuments.length === 0 ? (
+            <p className="rounded-2xl border border-dashed border-border p-10 text-center text-muted-foreground">
+              {isAr ? 'لا توجد وثائق منشورة حتى الآن.' : 'Aucun document publié pour le moment.'}
+            </p>
+          ) : (
+            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+              {recentDocuments.map((doc) => (
+                <DocumentCard key={doc.id} locale={locale} document={withCategoryName(doc)} />
+              ))}
             </div>
-            <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-foreground">
-              {isAr ? 'التكوينات الجامعية المشمولة بالمنصة' : 'Formations Universitaires'}
-            </h2>
-            <p className="text-sm text-muted-foreground max-w-2xl mx-auto">
-              {isAr
-                ? 'تدرج بيداغوجي كامل من السنة التحضيرية الأولى وحتى التخرج بالماستر والبحث الميداني.'
-                : 'Programmes dispensés au Département de Géologie de l’Université de Nouakchott.'}
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            {formationCategories.map((prog) => {
-              const code = getFormationBadgeCode(prog.slug)
-              const href = getCategoryPublicHref(prog.slug, prefix)
-              const docCount = Number(prog.document_count ?? 0)
-
-              return (
-                <div
-                  key={prog.id}
-                  className="group relative flex flex-col justify-between rounded-2xl border border-border/80 bg-card p-6 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-xl dark:bg-card/90 border-t-4 border-t-geo-500"
-                >
-                  <div>
-                    <div className="flex items-center justify-between mb-4 gap-2">
-                      <span className="flex h-8 px-2.5 items-center justify-center rounded-lg border font-mono text-xs font-bold tracking-wider bg-geo-50 text-geo-800 dark:bg-geo-950 dark:text-geo-300 border-geo-200 dark:border-geo-800">
-                        {code}
-                      </span>
-                      <span className="text-xs font-medium text-muted-foreground">
-                        {docCount} {isAr ? 'مستند' : 'document(s)'}
-                      </span>
-                    </div>
-
-                    <h3 className="text-base font-bold text-foreground group-hover:text-geo-600 dark:group-hover:text-geo-400 transition-colors leading-snug">
-                      {isAr ? prog.name_ar || prog.name_fr : prog.name_fr}
-                    </h3>
-
-                    <p className="mt-2.5 text-xs text-muted-foreground leading-relaxed line-clamp-3">
-                      {isAr
-                        ? prog.description_ar || prog.description_fr || ''
-                        : prog.description_fr || prog.description_ar || ''}
-                    </p>
-                  </div>
-
-                  <div className="mt-6 pt-4 border-t border-border/60 flex items-center justify-end">
-                    <Link
-                      href={href}
-                      className="text-xs font-semibold text-geo-700 dark:text-geo-300 hover:text-geo-900 dark:hover:text-white inline-flex items-center gap-1 whitespace-nowrap"
-                    >
-                      <span>{isAr ? 'عرض المقررات' : 'Voir les ressources'}</span>
-                      <ArrowRight className="h-3 w-3 rtl:rotate-180" aria-hidden="true" />
-                    </Link>
-                  </div>
-                </div>
-              )
-            })}
-          </div>
+          )}
         </section>
-      )}
 
-      {/* 7. GEOFORMATION (LOGICIELS SIG) */}
-      <section className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 xl:px-10">
-        <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-slate-950 via-geo-950 to-slate-900 border border-slate-800 p-6 sm:p-12 text-white">
-          <div className="relative z-10 max-w-3xl mb-10 space-y-3">
-            <Badge variant="mineral" className="uppercase font-mono text-xs">
-              GeoFormation
-            </Badge>
-            <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight">
-              {isAr
-                ? 'ورشات التكوين في البرمجيات والـ SIG'
-                : 'Formations Logiciels : QGIS, ArcGIS & ENVI'}
-            </h2>
-            <p className="text-slate-300 text-sm leading-relaxed">
-              {isAr
-                ? 'تعلم التطبيقات العملية لنظم المعلومات الجغرافية والاستشعار الفضائي لمعالجة الخرائط الموريتانية وإعداد مشاريع التنقيب.'
-                : 'Cours pratiques et supports pédagogiques pour maîtriser la cartographie numérique et le traitement spectral.'}
-            </p>
-          </div>
-
-          <div className="relative z-10 grid grid-cols-1 gap-6 md:grid-cols-3">
-            {softwareTools.map((tool) => {
-              const Icon = tool.icon
-              return (
-                <div
-                  key={tool.slug}
-                  className="rounded-2xl border border-slate-800 bg-slate-900/80 p-6 backdrop-blur-md flex flex-col justify-between"
-                >
-                  <div className="space-y-3">
-                    <div className="flex items-center justify-between">
-                      <div
-                        className={`flex h-10 w-10 items-center justify-center rounded-xl ${tool.color} text-white`}
-                      >
-                        <Icon className="h-5 w-5" aria-hidden="true" />
-                      </div>
-                      <span className="text-xs font-mono font-medium text-slate-400">
-                        {tool.version}
-                      </span>
-                    </div>
-
-                    <h3 className="text-lg font-bold text-white">{tool.name}</h3>
-
-                    <p className="text-xs text-slate-400 leading-relaxed">
-                      {isAr ? tool.desc_ar : tool.desc}
-                    </p>
-                  </div>
-
-                  <div className="mt-6 pt-4 border-t border-slate-800 flex items-center justify-end">
-                    <Button asChild size="sm" variant="mineral" className="rounded-lg text-xs">
+        {(contentLoading || popularError || popularDocuments.length > 0) && (
+          <section className={CONTAINER}>
+            <SectionHeading
+              title={isAr ? 'الأكثر تحميلاً' : 'Les plus téléchargés'}
+              link={{
+                href: `${prefix}/recherche?sort=downloads`,
+                label: isAr ? 'عرض الترتيب الكامل' : 'Voir tout le classement',
+              }}
+            />
+            {contentLoading ? (
+              <div className="h-60 animate-pulse rounded-2xl border border-border bg-card motion-reduce:animate-none" />
+            ) : popularError ? (
+              <LoadError message={popularError} retryLabel={retryLabel} onRetry={() => loadLiveHomeData()} />
+            ) : (
+              <ol className="grid gap-x-12 md:grid-flow-col md:grid-cols-2 md:grid-rows-3">
+                {popularDocuments.map((doc, index) => {
+                  const title = isAr && doc.title_ar ? doc.title_ar : doc.title
+                  const downloads = Number(doc.download_count ?? 0)
+                  return (
+                    <li key={doc.id} className="border-b border-border">
                       <Link
-                        href={`${prefix}/geoformation/${tool.slug}`}
-                        className="whitespace-nowrap inline-flex items-center gap-1.5"
+                        href={`${prefix}/documents/${doc.id}`}
+                        className="group flex items-center gap-4 rounded-lg py-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                       >
-                        {isAr ? 'بدء التكوين' : 'Suivre le cours'}
+                        <span className="w-8 shrink-0 text-2xl font-bold tabular-nums text-geo-700 dark:text-geo-300">
+                          {index + 1}
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          <span
+                            dir="auto"
+                            className="line-clamp-2 text-base font-semibold text-foreground group-hover:text-geo-700 dark:group-hover:text-geo-300"
+                          >
+                            {title}
+                          </span>
+                          <span className="mt-0.5 block text-sm text-muted-foreground">
+                            {withCategoryName(doc).category_name}
+                          </span>
+                        </span>
+                        <span className="shrink-0 text-end text-sm text-muted-foreground">
+                          <span className="block text-base font-semibold tabular-nums text-foreground">
+                            {downloads.toLocaleString('fr-FR')}
+                          </span>
+                          {isAr ? 'تحميل' : downloads > 1 ? 'téléchargements' : 'téléchargement'}
+                        </span>
+                      </Link>
+                    </li>
+                  )
+                })}
+              </ol>
+            )}
+          </section>
+        )}
+
+        <section className="border-y border-border bg-card py-12 sm:py-16">
+          <div className={CONTAINER}>
+            <SectionHeading
+              title={isAr ? 'تعلّم رسم الخرائط الرقمية' : 'Apprendre la cartographie numérique'}
+              description={
+                isAr
+                  ? 'دروس بالفيديو ومواد تطبيقية في ثلاثة برامج.'
+                  : 'Des leçons en vidéo et des supports pratiques sur trois logiciels.'
+              }
+              link={{
+                href: `${prefix}/geoformation`,
+                label: isAr ? 'عرض كل التكوينات' : 'Voir toutes les formations',
+              }}
+            />
+            <ul className="grid gap-8 md:grid-cols-3 md:gap-0 md:divide-x md:divide-border rtl:md:divide-x-reverse">
+              {softwareTools.map((tool) => (
+                <li key={tool.slug} className="flex flex-col md:px-8 md:first:ps-0 md:last:pe-0">
+                  <h3 className="text-xl font-bold text-foreground">{tool.name}</h3>
+                  <p className="mt-2 max-w-prose text-base leading-relaxed text-muted-foreground">
+                    {isAr ? tool.desc_ar : tool.desc}
+                  </p>
+                  <div className="mt-auto pt-5">
+                    <Button asChild variant="outline">
+                      <Link href={`${prefix}/geoformation/${tool.slug}`}>
+                        {isAr ? tool.action_ar : tool.action}
                       </Link>
                     </Button>
                   </div>
-                </div>
-              )
-            })}
+                </li>
+              ))}
+            </ul>
           </div>
-        </div>
-      </section>
+        </section>
 
-      {/* 8. ANNONCES / ACTUALITÉS (RÉELLES DEPUIS SUPABASE) */}
-      <section className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 xl:px-10">
-        <div className="flex flex-wrap items-center justify-between gap-3 mb-8">
-          <div>
-            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-geo-600 dark:text-geo-400 mb-1">
-              <Bell className="h-4 w-4" aria-hidden="true" />
-              <span>{isAr ? 'المستجدات والإعلانات' : 'Actualités & Vie Universitaire'}</span>
-            </div>
-            <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-foreground">
-              {isAr ? 'إعلانات القسم والرحلات الميدانية' : 'Annonces Récentes'}
-            </h2>
-          </div>
-        </div>
-
-        {contentLoading ? (
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-            {Array.from({ length: 3 }).map((_, idx) => (
-              <div key={idx} className="h-36 rounded-2xl border border-border bg-card/60 animate-pulse" />
-            ))}
-          </div>
-        ) : announcements.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-border p-10 text-center text-sm text-muted-foreground">
-            {isAr
-              ? 'لا توجد إعلانات نشطة حالياً.'
-              : 'Aucune annonce active publiée pour le moment.'}
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-            {announcements.map((ann) => {
-              const badge = getAnnouncementBadge(ann.type)
-              return (
-                <div key={ann.id} className="rounded-2xl border border-border bg-card p-6 shadow-sm">
-                  <span className={cn('text-[11px] font-semibold px-2.5 py-1 rounded-md', badge.className)}>
-                    {isAr ? badge.ar : badge.fr}
-                  </span>
-                  <h3 className="mt-3 text-base font-bold text-foreground">
-                    {isAr ? ann.title_ar || ann.title_fr : ann.title_fr}
-                  </h3>
-                  <p className="mt-2 text-xs text-muted-foreground leading-relaxed">
-                    {isAr ? ann.content_ar || ann.content_fr : ann.content_fr}
-                  </p>
-                </div>
-              )
-            })}
-          </div>
-        )}
-      </section>
-
-      {/* 9. À PROPOS DE GEORECHERCHE */}
-      <section className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 xl:px-10">
-        <div className="rounded-3xl border border-border bg-gradient-to-br from-card via-card to-geo-50/30 dark:to-geo-950/20 p-6 sm:p-14 shadow-sm">
-          <div className="grid grid-cols-1 gap-10 lg:grid-cols-2 items-center">
-            <div className="space-y-4">
-              <Badge variant="geo" className="font-semibold text-xs">
-                {isAr ? 'عن مبادرة GeoRecherche' : 'Notre Mission Universitaire'}
-              </Badge>
-              <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-foreground">
-                {isAr
-                  ? 'منصة وطنية لخدمة أجيال الجيولوجيين الموريتانيين'
-                  : 'Démocratiser le Savoir Géologique en Mauritanie'}
-              </h2>
-              <p className="text-sm text-muted-foreground leading-relaxed">
-                {isAr
-                  ? 'تم تأسيس GeoRecherche كمبادرة أكاديمية لتسهيل الوصول إلى المراجع المتخصصة والخرائط الجيولوجية والدروس الجامعية مجاناً للطلاب والباحثين.'
-                  : 'Née au sein du campus de l’Université de Nouakchott, GeoRecherche est une bibliothèque numérique mutualisée dédiée à l’accès libre aux manuels, cartes géologiques et données de terrain.'}
-              </p>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
-                <div className="flex items-start gap-2.5">
-                  <CheckCircle2 className="h-5 w-5 text-emerald-600 shrink-0 mt-0.5" aria-hidden="true" />
-                  <span className="text-xs text-foreground font-medium">
-                    {isAr ? 'وصول أكاديمي حر 100%' : 'Accès 100% libre et gratuit'}
-                  </span>
-                </div>
-                <div className="flex items-start gap-2.5">
-                  <CheckCircle2 className="h-5 w-5 text-emerald-600 shrink-0 mt-0.5" aria-hidden="true" />
-                  <span className="text-xs text-foreground font-medium">
-                    {isAr ? 'توافق كامل مع نظام LMD' : 'Conformité stricte cursus LMD'}
-                  </span>
-                </div>
-                <div className="flex items-start gap-2.5">
-                  <CheckCircle2 className="h-5 w-5 text-emerald-600 shrink-0 mt-0.5" aria-hidden="true" />
-                  <span className="text-xs text-foreground font-medium">
-                    {isAr ? 'واجهة ثنائية اللغة (عربي / فرنسي)' : 'Bilinguisme intégral FR / AR'}
-                  </span>
-                </div>
-                <div className="flex items-start gap-2.5">
-                  <CheckCircle2 className="h-5 w-5 text-emerald-600 shrink-0 mt-0.5" aria-hidden="true" />
-                  <span className="text-xs text-foreground font-medium">
-                    {isAr ? 'حفظ دائم للتراث الجيولوجي' : 'Sauvegarde du patrimoine minier'}
-                  </span>
-                </div>
-              </div>
-
-              <div className="pt-4">
-                <Button asChild variant="geo" className="rounded-xl">
-                  <Link href={`${prefix}/a-propos`}>
-                    {isAr ? 'اقرأ المزيد عن المشروع' : 'En savoir plus sur GeoRecherche'}
-                  </Link>
-                </Button>
-              </div>
-            </div>
-
-            <div className="relative flex items-center justify-center">
-              <div className="w-full max-w-md rounded-2xl border border-border bg-background p-6 shadow-xl">
-                <div className="flex items-center gap-4 mb-4">
-                  <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-geo-800 to-mineral-700 text-white shadow-md shrink-0">
-                    <Compass className="h-6 w-6 text-emerald-300" aria-hidden="true" />
-                  </div>
-                  <div>
-                    <h3 className="font-bold text-foreground">
-                      {isAr
-                        ? 'كلية العلوم والتقنيات (FST)'
-                        : 'Faculté des Sciences & Techniques'}
+        {announcements.length > 0 && (
+          <section className={CONTAINER}>
+            <SectionHeading title={isAr ? 'إعلانات القسم' : 'Annonces du département'} />
+            <ul className="grid gap-x-12 gap-y-8 md:grid-cols-2 lg:grid-cols-3">
+              {announcements.map((ann) => {
+                const badge = getAnnouncementBadge(ann.type)
+                return (
+                  <li key={ann.id} className="border-t-2 border-border pt-4">
+                    <p className={cn('text-sm font-semibold', badge.className)}>{isAr ? badge.ar : badge.fr}</p>
+                    <h3 className="mt-1 text-lg font-semibold text-foreground">
+                      {isAr ? ann.title_ar || ann.title_fr : ann.title_fr}
                     </h3>
-                    <p className="text-xs text-muted-foreground">
-                      {isAr
-                        ? 'قسم الجيولوجيا — جامعة نواكشوط'
-                        : 'Département de Géologie — Nouakchott'}
+                    <p className="mt-2 text-base leading-relaxed text-muted-foreground">
+                      {isAr ? ann.content_ar || ann.content_fr : ann.content_fr}
                     </p>
-                  </div>
-                </div>
-                <p className="text-xs text-muted-foreground leading-relaxed border-t border-border pt-4">
-                  {isAr
-                    ? '« تزخر الأرض الموريتانية، من درع الركيبات إلى سلسلة الموريتانيد والحوض الساحلي، بثروات جيولوجية استثنائية. مهمتنا هي نقل مفاتيح هذه المعرفة للأجيال القادمة. »'
-                    : '« La terre mauritanienne, de la dorsale Reguibat aux confins de la chaîne des Mauritanides et du bassin côtier, recèle des richesses géologiques exceptionnelles. Notre mission est d’en transmettre la clé aux générations futures. »'}
-                </p>
-              </div>
-            </div>
+                  </li>
+                )
+              })}
+            </ul>
+          </section>
+        )}
+
+        <section className={cn(CONTAINER, 'grid items-start gap-10 lg:grid-cols-[5fr_7fr] lg:gap-16')}>
+          <div>
+            <h2 className="text-balance text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+              {isAr ? 'مكتبة يبنيها القسم لطلابه' : 'Une bibliothèque faite par le département, pour ses étudiants'}
+            </h2>
+            <p className="mt-4 text-base leading-relaxed text-muted-foreground">
+              {isAr
+                ? 'يجمع GeoRecherche الكتب والخرائط الجيولوجية والدروس وتقارير الميدان، بالعربية والفرنسية، ومجاناً للطلاب والباحثين.'
+                : 'GeoRecherche rassemble manuels, cartes géologiques, cours et rapports de terrain, en français et en arabe, gratuitement pour les étudiants et les chercheurs.'}
+            </p>
+            <Button asChild variant="geo" className="mt-6">
+              <Link href={`${prefix}/a-propos`}>{isAr ? 'تعرّف على المشروع' : 'Découvrir le projet'}</Link>
+            </Button>
           </div>
-        </div>
-      </section>
+          <figure className="border-s-4 border-earth-500 ps-6 sm:ps-8">
+            <blockquote className="text-pretty text-xl font-medium leading-relaxed text-foreground sm:text-2xl sm:leading-relaxed">
+              {isAr
+                ? '« تزخر الأرض الموريتانية، من درع الركيبات إلى سلسلة الموريتانيد والحوض الساحلي، بثروات جيولوجية استثنائية. مهمتنا هي نقل مفاتيح هذه المعرفة للأجيال القادمة. »'
+                : '« La terre mauritanienne, de la dorsale Reguibat aux confins de la chaîne des Mauritanides et du bassin côtier, recèle des richesses géologiques exceptionnelles. Notre mission est d’en transmettre la clé aux générations futures. »'}
+            </blockquote>
+            <figcaption className="mt-4 text-sm text-muted-foreground">
+              {isAr
+                ? 'قسم الجيولوجيا، كلية العلوم والتقنيات، جامعة نواكشوط'
+                : 'Département de Géologie, Faculté des Sciences et Techniques, Université de Nouakchott'}
+            </figcaption>
+          </figure>
+        </section>
       </div>
     </div>
   )

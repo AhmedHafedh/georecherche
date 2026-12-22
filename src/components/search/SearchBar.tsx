@@ -214,10 +214,10 @@ export function SearchBar({
       <form onSubmit={handleSearchSubmit} className="relative w-full" role="search">
         <div
           className={cn(
-            'flex items-center gap-1 rounded-2xl border bg-background/95 backdrop-blur-md shadow-sm transition-all duration-300',
+            'flex items-center gap-1 rounded-2xl border bg-card transition-[border-color,box-shadow] duration-200',
             isFocused
-              ? 'border-geo-500 ring-4 ring-geo-500/15 shadow-lg'
-              : 'border-border/80 hover:border-geo-400',
+              ? 'border-geo-500 ring-4 ring-geo-500/15'
+              : 'border-slate-300 hover:border-geo-500 dark:border-slate-700',
             variant === 'hero' ? 'p-1.5 sm:p-2.5' : 'p-1.5'
           )}
         >
@@ -299,7 +299,7 @@ export function SearchBar({
             size={variant === 'hero' ? 'default' : 'sm'}
             className="rounded-xl px-3 sm:px-5 font-medium transition-transform active:scale-95 shrink-0 h-9 sm:h-10 text-xs sm:text-sm"
           >
-            {isAr ? 'بحث' : 'Explorer'}
+            {isAr ? 'بحث' : 'Rechercher'}
           </Button>
         </div>
       </form>
@@ -307,7 +307,7 @@ export function SearchBar({
       {/* Hero Collapsible Filters Bar (live categories from DB) */}
       {variant === 'hero' && showFilters && (
         <div className="mt-2.5 flex flex-wrap items-center gap-2 rounded-xl border border-border bg-card/95 p-3 shadow-md backdrop-blur-md animate-in fade-in-50 slide-in-from-top-1 text-start">
-          <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1 me-1">
+          <span className="text-sm font-semibold text-foreground flex items-center gap-1 me-1">
             <Layers className="h-3.5 w-3.5" aria-hidden="true" />{' '}
             {isAr ? 'التصنيف :' : 'Rubrique :'}
           </span>
@@ -343,7 +343,7 @@ export function SearchBar({
 
           <div className="h-4 w-px bg-border mx-1 hidden sm:block" aria-hidden="true" />
 
-          <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1 me-1">
+          <span className="text-sm font-semibold text-foreground flex items-center gap-1 me-1">
             <FileText className="h-3.5 w-3.5" aria-hidden="true" />{' '}
             {isAr ? 'الصيغة :' : 'Format :'}
           </span>
@@ -387,7 +387,7 @@ export function SearchBar({
           ) : suggestions.length > 0 ? (
             <div className="py-2">
               <div className="flex items-center justify-between px-4 py-1.5 text-xs font-semibold text-muted-foreground">
-                <span>{isAr ? 'اقتراحات سريعة' : 'Suggestions en direct'}</span>
+                <span>{isAr ? 'اقتراحات سريعة' : 'Suggestions'}</span>
                 <span>
                   {suggestions.length} {isAr ? 'نتائج' : 'résultat(s)'}
                 </span>
@@ -417,8 +417,7 @@ export function SearchBar({
                         </p>
                         <div className="flex items-center gap-2 mt-0.5 text-xs text-muted-foreground">
                           <span>{item.category_name}</span>
-                          <span aria-hidden="true">•</span>
-                          <span className="uppercase font-mono text-[10px]">{item.format}</span>
+                          <span className="font-medium uppercase">{item.format}</span>
                         </div>
                       </div>
                     </div>

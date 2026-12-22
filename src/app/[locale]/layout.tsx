@@ -1,5 +1,5 @@
 import type { Metadata } from 'next'
-import { Inter, Cairo } from 'next/font/google'
+import { IBM_Plex_Sans, IBM_Plex_Sans_Arabic } from 'next/font/google'
 import { notFound } from 'next/navigation'
 import { NextIntlClientProvider } from 'next-intl'
 import { getMessages } from 'next-intl/server'
@@ -8,15 +8,18 @@ import { ThemeProvider } from '@/components/providers/ThemeProvider'
 import { AuthProvider } from '@/components/providers/AuthProvider'
 import '../globals.css'
 
-const inter = Inter({
-  subsets: ['latin'],
+// One family drawn for both scripts, so French and Arabic pages share the same voice
+const plex = IBM_Plex_Sans({
+  subsets: ['latin', 'latin-ext'],
+  weight: ['400', '500', '600', '700'],
   display: 'swap',
-  variable: '--font-inter',
+  variable: '--font-plex',
 })
-const cairo = Cairo({
+const plexArabic = IBM_Plex_Sans_Arabic({
   subsets: ['arabic', 'latin'],
+  weight: ['400', '500', '600', '700'],
   display: 'swap',
-  variable: '--font-cairo',
+  variable: '--font-plex-arabic',
 })
 
 const locales = ['fr', 'ar']
@@ -60,7 +63,7 @@ export default async function LocaleLayout({
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
       </head>
       <body
-        className={`${inter.variable} ${cairo.variable} ${
+        className={`${plex.variable} ${plexArabic.variable} ${
           isRtl ? 'font-arabic' : 'font-sans'
         } antialiased min-h-screen bg-background text-foreground`}
       >

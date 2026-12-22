@@ -16,13 +16,12 @@ import {
   ChevronLeft,
   ChevronRight,
 } from 'lucide-react'
-import { cn } from '@/lib/utils'
+import { cn, countFr } from '@/lib/utils'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { DocumentCard } from '@/components/documents/DocumentCard'
 import { useCategories } from '@/hooks/useCategories'
-import { useFavorites } from '@/hooks/useFavorites'
 import { resolveCanonicalCategorySlug } from '@/lib/categories'
 import type { Document } from '@/types/database'
 
@@ -36,7 +35,6 @@ function SearchPageContent() {
   const isAr = locale === 'ar'
 
   const { categories: liveCategories } = useCategories()
-  const { isFavorite } = useFavorites()
 
   const parseFormat = (raw: string | null) => {
     if (!raw || raw === 'all') return 'all'
@@ -181,19 +179,15 @@ function SearchPageContent() {
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 space-y-8">
       {/* Header Search Box */}
-      <div className="rounded-3xl border border-border bg-gradient-to-br from-card via-card to-muted/40 p-6 sm:p-10 shadow-sm">
+      <div>
         <div className="max-w-3xl space-y-4">
-          <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-geo-600 dark:text-geo-400">
-            <Search className="h-4 w-4" aria-hidden="true" />
-            <span>{isAr ? 'محرك البحث المتقدم' : 'Recherche Globale'}</span>
-          </div>
-          <h1 className="text-3xl font-extrabold tracking-tight text-foreground sm:text-4xl">
-            {isAr ? 'البحث في المستودع الأكاديمي' : 'Explorez les Ressources Géoscientifiques'}
+          <h1 className="text-balance text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
+            {isAr ? 'البحث في المستودع الأكاديمي' : 'Rechercher une ressource'}
           </h1>
-          <p className="text-sm text-muted-foreground">
+          <p className="text-base text-muted-foreground">
             {isAr
-              ? 'ابحث مباشرة داخل قاعدة البيانات المركزية لـ GeoRecherche.'
-              : 'Filtrez en temps réel par catégorie, format de fichier et mot-clé.'}
+              ? 'ابحث بكلمة مفتاحية، ثم حدد التصنيف أو الصيغة.'
+              : 'Cherchez par mot-clé, puis affinez par catégorie ou par format.'}
           </p>
 
           <div className="relative pt-2">
@@ -244,7 +238,7 @@ function SearchPageContent() {
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-border pb-4">
         <div className="flex items-center gap-2 flex-wrap">
           <h2 className="text-sm font-semibold text-foreground">
-            {total} {isAr ? 'مستند مطابق' : 'ressource(s) trouvée(s)'}
+            {isAr ? `${total} مستند مطابق` : countFr(total, 'ressource trouvée', 'ressources trouvées')}
           </h2>
           {isSearchingApi && (
             <RefreshCw className="h-3.5 w-3.5 text-geo-600 animate-spin" aria-hidden="true" />
@@ -269,7 +263,7 @@ function SearchPageContent() {
             <span>{isAr ? 'الفلاتر' : 'Filtres'}</span>
           </Button>
 
-          <div className="flex items-center gap-1.5 rounded-xl border border-border px-3 py-1.5 text-xs bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100">
+          <div className="flex items-center gap-1.5 rounded-xl border border-border h-9 px-3 text-sm bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100">
             <ArrowUpDown className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
             <label htmlFor="search-sort" className="text-muted-foreground">
               {isAr ? 'الترتيب :' : 'Trier :'}
@@ -302,7 +296,7 @@ function SearchPageContent() {
         {/* SIDEBAR FILTERS (100% live categories from Supabase) */}
         <aside
           className={cn(
-            'lg:block rounded-2xl border border-border bg-card p-6 shadow-sm space-y-6',
+            'lg:block rounded-2xl border border-border bg-card p-5 space-y-6',
             mobileFiltersOpen ? 'block' : 'hidden'
           )}
         >
@@ -324,11 +318,11 @@ function SearchPageContent() {
 
           {/* Live Categories from DB */}
           <div className="space-y-2">
-            <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
+            <h4 className="text-sm font-semibold text-foreground flex items-center gap-1.5">
               <Layers className="h-4 w-4" aria-hidden="true" />
               <span>{isAr ? 'التصنيفات' : 'Catégories'}</span>
             </h4>
-            <div className="space-y-1 text-xs">
+            <div className="space-y-0.5 text-sm">
               <button
                 type="button"
                 onClick={() => {
@@ -364,7 +358,7 @@ function SearchPageContent() {
                   )}
                 >
                   <span className="truncate">{isAr ? cat.name_ar || cat.name_fr : cat.name_fr}</span>
-                  <span className="shrink-0 text-[10px] font-mono text-muted-foreground">
+                  <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
                     {cat.document_count ?? 0}
                   </span>
                 </button>
@@ -374,11 +368,11 @@ function SearchPageContent() {
 
           {/* Format */}
           <div className="space-y-2 border-t border-border pt-4">
-            <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
+            <h4 className="text-sm font-semibold text-foreground flex items-center gap-1.5">
               <FileText className="h-4 w-4" aria-hidden="true" />
               <span>{isAr ? 'الصيغة' : 'Format'}</span>
             </h4>
-            <div className="space-y-1 text-xs">
+            <div className="space-y-0.5 text-sm">
               {[
                 { id: 'all', fr: 'Tous les formats', ar: 'كل الصيغ' },
                 { id: 'pdf', fr: 'Documents PDF', ar: 'مستندات PDF' },
@@ -418,14 +412,13 @@ function SearchPageContent() {
             </div>
           ) : results.length > 0 ? (
             <>
-              <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+              <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-3">
                 {results.map((doc) => (
                   <DocumentCard
                     key={doc.id}
                     locale={locale}
                     document={{
                       ...doc,
-                      is_favorited: Boolean(doc.is_favorited) || isFavorite(doc.id),
                       category_name: isAr
                         ? doc.category?.name_ar || doc.category?.name_fr
                         : doc.category?.name_fr,

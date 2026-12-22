@@ -9,9 +9,7 @@ export default function RecherchesPage() {
       slug="recherches"
       fallbackTitleFr="Travaux de Recherche"
       fallbackTitleAr="أبحاث وأطروحات"
-      badgeFr="Recherche Scientifique"
-      badgeAr="البحث العلمي"
-      heroGradient="from-sky-950 via-slate-900 to-geo-950"
+      palette="rock"
     />
   )
 }

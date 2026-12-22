@@ -9,9 +9,7 @@ export default function EcoleDeTerrainPage() {
       slug="ecole-terrain"
       fallbackTitleFr="École de Terrain"
       fallbackTitleAr="المدرسة الميدانية"
-      badgeFr="Stages de Terrain FST"
-      badgeAr="الميدان الصحراوي"
-      heroGradient="from-earth-950 via-slate-900 to-mineral-950"
+      palette="earth"
     />
   )
 }

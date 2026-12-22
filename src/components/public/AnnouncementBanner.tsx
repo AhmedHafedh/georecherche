@@ -145,7 +145,7 @@ export function AnnouncementBanner({ locale, className }: AnnouncementBannerProp
               <div className="flex items-start sm:items-center gap-2.5 min-w-0">
                 <Icon className={cn('h-4 w-4 shrink-0 mt-0.5 sm:mt-0', style.iconColor)} aria-hidden="true" />
                 <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 min-w-0">
-                  <span className={cn('rounded-md px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider shrink-0', style.badge)}>
+                  <span className={cn('rounded-md px-2 py-0.5 text-xs font-semibold shrink-0', style.badge)}>
                     {isAr ? style.labelAr : style.labelFr}
                   </span>
                   <span className="font-bold">{title}</span>

@@ -9,9 +9,7 @@ export default function FichiersPptPage() {
       slug="fichiers-ppt"
       fallbackTitleFr="Fichiers PPT"
       fallbackTitleAr="عروض تقديمية PPT"
-      badgeFr="PowerPoint (.pptx)"
-      badgeAr="عروض تقديمية"
-      heroGradient="from-orange-950 via-slate-900 to-geo-950"
+      palette="terracotta"
     />
   )
 }

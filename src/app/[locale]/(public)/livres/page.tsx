@@ -9,9 +9,7 @@ export default function LivresPage() {
       slug="livres"
       fallbackTitleFr="Livres & Manuels"
       fallbackTitleAr="كتب ومراجع علمية"
-      badgeFr="Bibliothèque Numérique"
-      badgeAr="المكتبة الرقمية"
-      heroGradient="from-blue-950 via-slate-900 to-indigo-950"
+      palette="geo"
     />
   )
 }

@@ -41,7 +41,8 @@
     --background: 222.2 84% 4.9%;
     --foreground: 210 40% 98%;
 
-    --card: 222.2 84% 4.9%;
+    /* Un cran plus clair que le fond, pour que les cards s'en détachent */
+    --card: 221 45% 8.5%;
     --card-foreground: 210 40% 98%;
 
     --popover: 222.2 84% 4.9%;

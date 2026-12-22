@@ -3,7 +3,6 @@
 import * as React from 'react'
 import { useParams } from 'next/navigation'
 import { ChevronDown } from 'lucide-react'
-import { Badge } from '@/components/ui/badge'
 import { cn } from '@/lib/utils'
 
 export default function FaqPage() {
@@ -48,14 +47,11 @@ export default function FaqPage() {
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-12 sm:px-6 lg:px-8 space-y-12">
-      <div className="text-center space-y-3 max-w-2xl mx-auto">
-        <Badge variant="geo" className="text-xs font-semibold">
-          {isAr ? 'الأسئلة الشائعة' : 'Foire aux Questions'}
-        </Badge>
-        <h1 className="text-3xl sm:text-5xl font-black tracking-tight text-foreground">
-          {isAr ? 'كل ما تود معرفته عن المنصة' : 'Questions Fréquentes'}
+      <div className="space-y-3 max-w-2xl">
+        <h1 className="text-balance text-3xl font-bold leading-tight tracking-tight text-foreground sm:text-4xl">
+          {isAr ? 'كل ما تود معرفته عن المنصة' : 'Questions fréquentes'}
         </h1>
-        <p className="text-xs sm:text-sm text-muted-foreground">
+        <p className="text-base text-muted-foreground">
           {isAr
             ? 'إجابات واضحة عن كيفية الاستفادة المثلى من المستودع العلمي لجامعة نواكشوط.'
             : 'Retrouvez toutes les réponses concernant l’accès, les téléchargements et l’utilisation académique.'}
@@ -68,13 +64,13 @@ export default function FaqPage() {
           return (
             <div
               key={index}
-              className="rounded-2xl border border-border bg-card overflow-hidden shadow-sm transition-all"
+              className="rounded-2xl border border-border bg-card overflow-hidden transition-all"
             >
               <button
                 type="button"
                 aria-expanded={isOpen}
                 onClick={() => setOpenIndex(isOpen ? null : index)}
-                className="flex w-full items-center justify-between p-5 text-start font-bold text-sm sm:text-base text-foreground transition-colors hover:bg-muted/30"
+                className="flex w-full items-center justify-between p-5 text-start font-semibold text-base text-foreground transition-colors hover:bg-muted/30"
               >
                 <span>{isAr ? item.q_ar : item.q}</span>
                 <ChevronDown
@@ -86,7 +82,7 @@ export default function FaqPage() {
                 />
               </button>
               {isOpen && (
-                <div className="border-t border-border/50 px-5 pb-5 pt-3 text-xs sm:text-sm text-muted-foreground leading-relaxed bg-muted/10 text-start">
+                <div className="border-t border-border/50 px-5 pb-5 pt-3 text-base text-muted-foreground leading-relaxed bg-muted/10 text-start">
                   {isAr ? item.a_ar : item.a}
                 </div>
               )}

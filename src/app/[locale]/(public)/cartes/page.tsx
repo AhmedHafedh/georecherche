@@ -9,9 +9,7 @@ export default function CartesPage() {
       slug="cartes"
       fallbackTitleFr="Cartes Géologiques"
       fallbackTitleAr="خرائط جيولوجية"
-      badgeFr="Cartothèque Numérique"
-      badgeAr="المكتبة الخرائطية"
-      heroGradient="from-mineral-950 via-slate-900 to-geo-950"
+      palette="mineral"
     />
   )
 }

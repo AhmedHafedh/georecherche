@@ -9,10 +9,6 @@ export default function DynamicCategoryPage() {
   const slug = String(params?.slug || '')
 
   return (
-    <CategoryCatalogView
-      slug={slug}
-      badgeFr="Catégorie"
-      badgeAr="تصنيف علمي"
-    />
+    <CategoryCatalogView slug={slug} />
   )
 }

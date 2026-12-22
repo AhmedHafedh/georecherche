@@ -6,9 +6,6 @@ import { usePathname } from 'next/navigation'
 import {
   MapPin,
   Mail,
-  GraduationCap,
-  Layers,
-  Shield,
 } from 'lucide-react'
 import { useCategories } from '@/hooks/useCategories'
 import { FORMATION_CATEGORY_SLUGS, getCategoryPublicHref } from '@/lib/categories'
@@ -39,7 +36,7 @@ export function Footer() {
           {/* Brand & Mission column (4 cols) */}
           <div className="sm:col-span-2 lg:col-span-4 space-y-4">
             <Link href={homeHref} className="flex items-center gap-3">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-geo-600 to-mineral-600 text-white shadow-md">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-geo-600 to-mineral-600 text-white">
                 <svg
                   viewBox="0 0 24 24"
                   fill="none"
@@ -55,7 +52,7 @@ export function Footer() {
                   <path d="M2 12l10 5 10-5" />
                 </svg>
               </div>
-              <span className="text-2xl font-black tracking-tight text-white">
+              <span className="text-2xl font-bold tracking-tight text-white">
                 Geo<span className="text-mineral-400">Recherche</span>
               </span>
             </Link>
@@ -66,7 +63,7 @@ export function Footer() {
                 : 'Plateforme académique nationale mauritanienne dédiée aux étudiants et chercheurs en géosciences, génie minier et environnement de l’Université de Nouakchott.'}
             </p>
 
-            <div className="pt-2 flex flex-col space-y-2 text-xs text-slate-400">
+            <div className="pt-2 flex flex-col space-y-2 text-sm text-slate-400">
               <div className="flex items-center gap-2">
                 <MapPin className="h-4 w-4 text-earth-500 shrink-0" />
                 <span>
@@ -84,8 +81,7 @@ export function Footer() {
 
           {/* Column 2: Formations LMD (3 cols) */}
           <div className="lg:col-span-3">
-            <h3 className="text-sm font-semibold tracking-wider uppercase text-white mb-4 flex items-center gap-2">
-              <GraduationCap className="h-4 w-4 text-mineral-400" />
+            <h3 className="text-base font-semibold text-white mb-4">
               <span>{isAr ? 'المسارات الأكاديمية' : 'Formations LMD'}</span>
             </h3>
             <ul className="space-y-2.5 text-sm text-slate-400">
@@ -104,8 +100,7 @@ export function Footer() {
 
           {/* Column 3: Ressources Thématiques (3 cols) */}
           <div className="lg:col-span-3">
-            <h3 className="text-sm font-semibold tracking-wider uppercase text-white mb-4 flex items-center gap-2">
-              <Layers className="h-4 w-4 text-geo-400" />
+            <h3 className="text-base font-semibold text-white mb-4">
               <span>{isAr ? 'المكتبة والوسائط' : 'Ressources'}</span>
             </h3>
             <ul className="space-y-2.5 text-sm text-slate-400">
@@ -124,8 +119,7 @@ export function Footer() {
 
           {/* Column 4: Liens utiles & Légal (2 cols) */}
           <div className="lg:col-span-2">
-            <h3 className="text-sm font-semibold tracking-wider uppercase text-white mb-4 flex items-center gap-2">
-              <Shield className="h-4 w-4 text-earth-400" />
+            <h3 className="text-base font-semibold text-white mb-4">
               <span>{isAr ? 'معلومات قانونية' : 'Informations'}</span>
             </h3>
             <ul className="space-y-2.5 text-sm text-slate-400">
@@ -136,7 +130,7 @@ export function Footer() {
               </li>
               <li>
                 <Link href={`${prefix}/cgu`} className="hover:text-white transition-colors">
-                  {isAr ? 'شروط الاستخدام الأكاديمي' : 'Conditions Générales'}
+                  {isAr ? 'شروط الاستخدام الأكاديمي' : 'Conditions d’utilisation'}
                 </Link>
               </li>
               <li>
@@ -146,12 +140,12 @@ export function Footer() {
               </li>
               <li>
                 <Link href={`${prefix}/faq`} className="hover:text-white transition-colors">
-                  {isAr ? 'الأسئلة الشائعة (FAQ)' : 'Foire aux Questions'}
+                  {isAr ? 'الأسئلة الشائعة (FAQ)' : 'Questions fréquentes'}
                 </Link>
               </li>
               <li>
                 <Link href={`${prefix}/contact`} className="hover:text-white transition-colors">
-                  {isAr ? 'اتصل بالمشرفين' : 'Contact & Assistance'}
+                  {isAr ? 'اتصل بالمشرفين' : 'Nous contacter'}
                 </Link>
               </li>
             </ul>
@@ -161,11 +155,11 @@ export function Footer() {
 
       {/* Bottom Bar: Copyright & Mauritania pride */}
       <div className="w-full border-t border-slate-900 bg-slate-950/80 py-6">
-        <div className="w-full max-w-7xl mx-auto flex flex-col items-center justify-between gap-4 px-4 sm:flex-row sm:px-6 lg:px-8 xl:px-10 text-xs text-slate-400">
+        <div className="w-full max-w-7xl mx-auto flex flex-col items-center justify-between gap-4 px-4 sm:flex-row sm:px-6 lg:px-8 xl:px-10 text-sm text-slate-400">
           <p className="text-center sm:text-start">
             {isAr
-              ? `© ${currentYear} GeoRecherche — جامعة نواكشوط (موريتانيا). جميع الحقوق محفوظة.`
-              : `© ${currentYear} GeoRecherche — Université de Nouakchott (Mauritanie). Tous droits réservés.`}
+              ? `© ${currentYear} GeoRecherche، جامعة نواكشوط (موريتانيا). جميع الحقوق محفوظة.`
+              : `© ${currentYear} GeoRecherche, Université de Nouakchott. Tous droits réservés.`}
           </p>
 
           <div className="flex items-center gap-2 text-slate-300">
@@ -176,7 +170,6 @@ export function Footer() {
             </span>
             <span className="inline-flex items-center gap-1 font-semibold text-emerald-400">
               <span>{isAr ? 'موريتانيا' : 'Mauritanie'}</span>
-              <span aria-hidden="true">🇲🇷</span>
             </span>
           </div>
         </div>

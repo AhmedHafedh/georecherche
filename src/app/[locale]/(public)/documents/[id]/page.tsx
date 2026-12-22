@@ -13,7 +13,6 @@ import {
   ArrowLeft,
   ArrowRight,
   Tag,
-  ShieldCheck,
   BookOpen,
 } from 'lucide-react'
 import { DocumentViewer } from '@/components/documents/DocumentViewer'
@@ -22,7 +21,8 @@ import { ReportDialog } from '@/components/documents/ReportDialog'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { formatBytes, formatDate } from '@/lib/utils'
-import { isSafeHttpUrl } from '@/lib/security'
+import { getDocumentFormat } from '@/lib/document-format'
+import { downloadDocument } from '@/lib/download-document'
 import { useAuth } from '@/hooks/useAuth'
 import { useFavorites } from '@/hooks/useFavorites'
 import { getCategoryPublicHref } from '@/lib/categories'
@@ -37,10 +37,10 @@ export default function DocumentDetailPage() {
   const prefix = isAr ? '/ar' : ''
 
   const { isAuthenticated } = useAuth()
-  const { isFavorite, toggleFavorite } = useFavorites()
+  const { addFavorite, removeFavorite } = useFavorites()
 
   const [document, setDocument] = React.useState<any | null>(null)
-  const [localFavorited, setLocalFavorited] = React.useState<boolean | null>(null)
+  const [favorited, setFavorited] = React.useState(false)
   const [similarDocs, setSimilarDocs] = React.useState<any[]>([])
   const [isLoading, setIsLoading] = React.useState<boolean>(true)
   const [isDownloading, setIsDownloading] = React.useState<boolean>(false)
@@ -64,7 +64,7 @@ export default function DocumentDetailPage() {
         }
 
         setDocument(data.data)
-        setLocalFavorited(typeof data.data?.is_favorited === 'boolean' ? data.data.is_favorited : null)
+        setFavorited(Boolean(data.data?.is_favorited))
 
         if (data.data?.category_id) {
           const simRes = await fetch(
@@ -98,12 +98,6 @@ export default function DocumentDetailPage() {
     }
   }, [id, isAr])
 
-  const isSafeDownloadTarget = (url: unknown): url is string => {
-    if (typeof url !== 'string' || !url.trim()) return false
-    if (url.startsWith('/') && !url.startsWith('//')) return true
-    return isSafeHttpUrl(url)
-  }
-
   const handleDownload = async () => {
     if (!isAuthenticated) {
       toast.error(isAr ? 'يرجى تسجيل الدخول أولاً' : 'Authentification requise', {
@@ -120,35 +114,12 @@ export default function DocumentDetailPage() {
     }
 
     setIsDownloading(true)
-    try {
-      const res = await fetch(`/api/download/${encodeURIComponent(document.id)}`, {
-        cache: 'no-store',
-      })
-      const data = await res.json().catch(() => ({}))
-
-      if (!res.ok || !data.success) {
-        throw new Error(isAr ? 'تعذر التحميل حالياً' : 'Téléchargement impossible pour le moment')
-      }
-
-      if (!isSafeDownloadTarget(data.downloadUrl)) {
-        throw new Error(isAr ? 'رابط التحميل غير آمن' : 'Lien de téléchargement invalide')
-      }
-
-      toast.success(isAr ? 'جاري التحميل...' : 'Téléchargement en cours...')
-
-      const link = window.document.createElement('a')
-      link.href = data.downloadUrl
-      link.target = '_blank'
-      link.rel = 'noopener noreferrer'
-      link.download = data.fileName || `${document.title}.pdf`
-      window.document.body.appendChild(link)
-      link.click()
-      window.document.body.removeChild(link)
-    } catch (err: any) {
-      const msg = err instanceof Error ? err.message : ''
-      toast.error(msg || (isAr ? 'خطأ أثناء التحميل' : 'Erreur de téléchargement'))
-    } finally {
-      setIsDownloading(false)
+    const result = await downloadDocument(document.id, locale)
+    setIsDownloading(false)
+    if (result.success) {
+      toast.success(isAr ? 'بدأ التحميل' : 'Téléchargement démarré')
+    } else {
+      toast.error(result.error)
     }
   }
 
@@ -170,9 +141,9 @@ export default function DocumentDetailPage() {
       )
       return
     }
-    const wasFav = localFavorited !== null ? localFavorited : isFavorite(document.id)
-    setLocalFavorited(!wasFav)
-    const res = await toggleFavorite(document.id)
+    const wasFav = favorited
+    setFavorited(!wasFav)
+    const res = wasFav ? await removeFavorite(document.id) : await addFavorite(document.id)
     if (res.success) {
       toast.success(
         wasFav
@@ -184,7 +155,7 @@ export default function DocumentDetailPage() {
           : 'Ajouté à vos favoris'
       )
     } else {
-      setLocalFavorited(wasFav)
+      setFavorited(wasFav)
       toast.error(isAr ? 'تعذر تحديث المفضلة حالياً' : 'Impossible de mettre à jour vos favoris')
     }
   }
@@ -223,7 +194,6 @@ export default function DocumentDetailPage() {
     )
   }
 
-  const favorited = localFavorited !== null ? localFavorited : isFavorite(document.id) || Boolean(document.is_favorited)
   const displayTitle = isAr && document.title_ar ? document.title_ar : document.title
   const categorySlug = document.category?.slug || ''
   const categoryHref = categorySlug
@@ -269,7 +239,7 @@ export default function DocumentDetailPage() {
         </nav>
 
         {/* Document Header & Metadata Bar */}
-        <div className="bg-card border border-border rounded-2xl p-6 sm:p-8 shadow-sm">
+        <div className="bg-card border border-border rounded-2xl p-5 sm:p-8">
           <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-6">
             <div className="space-y-4 flex-1">
               <div className="flex flex-wrap items-center gap-2">
@@ -280,11 +250,7 @@ export default function DocumentDetailPage() {
                       : document.category.name_fr}
                   </Badge>
                 )}
-                {document.file_type && (
-                  <Badge variant="outline">
-                    {document.file_type.toUpperCase().replace('APPLICATION/', '')}
-                  </Badge>
-                )}
+                <Badge variant="outline">{getDocumentFormat(document, locale).label}</Badge>
                 {document.language && (
                   <Badge variant="outline">
                     {document.language === 'fr'
@@ -345,7 +311,7 @@ export default function DocumentDetailPage() {
               </div>
             </div>
 
-            <div className="flex flex-wrap sm:flex-nowrap items-center gap-3">
+            <div className="flex flex-wrap items-center gap-2 sm:gap-3 lg:flex-nowrap">
               <ReportDialog
                 documentId={document.id}
                 documentTitle={displayTitle}
@@ -381,7 +347,8 @@ export default function DocumentDetailPage() {
                 type="button"
                 onClick={handleDownload}
                 disabled={isDownloading}
-                className="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold gap-2 shadow-sm px-6"
+                variant="geo"
+                className="order-first w-full gap-2 px-6 font-semibold sm:order-none sm:w-auto"
               >
                 <Download className="w-4 h-4" aria-hidden="true" />
                 <span>
@@ -399,8 +366,8 @@ export default function DocumentDetailPage() {
 
           {(document.description || document.description_ar) && (
             <div className="mt-6 pt-6 border-t border-border space-y-3">
-              <h2 className="text-sm font-semibold text-foreground uppercase tracking-wider">
-                {isAr ? 'الوصف والملخص' : 'Description & Résumé'}
+              <h2 className="text-base font-semibold text-foreground">
+                {isAr ? 'الوصف والملخص' : 'Résumé'}
               </h2>
               {document.description && (
                 <p className="text-muted-foreground leading-relaxed whitespace-pre-line text-sm sm:text-base">
@@ -428,8 +395,8 @@ export default function DocumentDetailPage() {
                   className="inline-flex rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   <Badge
-                    variant="secondary"
-                    className="text-xs hover:bg-geo-100 hover:text-geo-800 dark:hover:bg-geo-950 dark:hover:text-geo-200 transition-colors cursor-pointer"
+                    variant="outline"
+                    className="text-sm font-medium hover:bg-geo-100 hover:text-geo-800 dark:hover:bg-geo-950 dark:hover:text-geo-200 transition-colors cursor-pointer"
                   >
                     #{tag}
                   </Badge>
@@ -446,12 +413,6 @@ export default function DocumentDetailPage() {
               <BookOpen className="w-5 h-5 text-emerald-500" aria-hidden="true" />
               {isAr ? 'معاينة المورد' : 'Aperçu de la ressource'}
             </h2>
-            <div className="flex items-center gap-2 text-xs text-muted-foreground">
-              <ShieldCheck className="w-4 h-4 text-emerald-500" aria-hidden="true" />
-              <span>
-                {isAr ? 'استعراض أكاديمي مؤمن' : 'Consultation académique sécurisée'}
-              </span>
-            </div>
           </div>
 
           <DocumentViewer
@@ -489,7 +450,6 @@ export default function DocumentDetailPage() {
                   isLoggedIn={isAuthenticated}
                   document={{
                     ...simDoc,
-                    is_favorited: Boolean(simDoc.is_favorited) || isFavorite(simDoc.id),
                     category_name: isAr
                       ? simDoc.category?.name_ar || simDoc.category?.name_fr
                       : simDoc.category?.name_fr,

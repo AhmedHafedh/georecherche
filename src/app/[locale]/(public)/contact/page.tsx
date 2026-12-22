@@ -5,7 +5,6 @@ import { useParams } from 'next/navigation'
 import { Mail, MapPin, Send, Building2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { Badge } from '@/components/ui/badge'
 import { toast } from 'sonner'
 
 export default function ContactPage() {
@@ -97,14 +96,11 @@ export default function ContactPage() {
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-12 sm:px-6 lg:px-8 space-y-12">
-      <div className="text-center space-y-3 max-w-2xl mx-auto">
-        <Badge variant="geo" className="text-xs font-semibold">
-          {isAr ? 'تواصل معنا' : 'Contact & Support'}
-        </Badge>
-        <h1 className="text-3xl sm:text-5xl font-black tracking-tight text-foreground">
-          {isAr ? 'فريق الإشراف الأكاديمي' : 'Contactez l’Équipe GeoRecherche'}
+      <div className="space-y-3 max-w-2xl">
+        <h1 className="text-balance text-3xl font-bold leading-tight tracking-tight text-foreground sm:text-4xl">
+          {isAr ? 'فريق الإشراف الأكاديمي' : 'Écrire à l’équipe GeoRecherche'}
         </h1>
-        <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
+        <p className="text-base text-muted-foreground leading-relaxed">
           {isAr
             ? 'هل لديك وثيقة ترغب في مشاركتها ؟ أو سؤال حول أحد المقررات ؟ نحن في الخدمة.'
             : 'Une question sur les ressources, une suggestion d’ajout de mémoire ou une demande technique ? Écrivez-nous.'}
@@ -112,19 +108,19 @@ export default function ContactPage() {
       </div>
 
       <div className="grid grid-cols-1 gap-10 md:grid-cols-2 items-start">
-        <div className="rounded-3xl border border-border bg-card p-8 shadow-sm space-y-8">
+        <div className="rounded-2xl border border-border bg-card p-6 sm:p-8 space-y-8">
           <div className="space-y-3">
             <h2 className="text-xl font-bold text-foreground">
-              {isAr ? 'بيانات التواصل المباشر' : 'Coordonnées Institutionnelles'}
+              {isAr ? 'بيانات التواصل المباشر' : 'Coordonnées'}
             </h2>
-            <p className="text-xs text-muted-foreground leading-relaxed">
+            <p className="text-base text-muted-foreground leading-relaxed">
               {isAr
                 ? 'قسم الجيولوجيا، كلية العلوم والتقنيات (FST)، جامعة نواكشوط، الجمهورية الإسلامية الموريتانية.'
                 : 'Département de Géologie, Faculté des Sciences et Techniques, Université de Nouakchott, Mauritanie.'}
             </p>
           </div>
 
-          <div className="space-y-4 text-xs">
+          <div className="space-y-4 text-sm">
             <div className="flex items-start gap-3">
               <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-geo-50 text-geo-700 dark:bg-geo-950 dark:text-geo-300 shrink-0">
                 <MapPin className="h-4 w-4" aria-hidden="true" />
@@ -169,10 +165,10 @@ export default function ContactPage() {
 
         <form
           onSubmit={handleSubmit}
-          className="rounded-3xl border border-border bg-card p-8 shadow-sm space-y-4"
+          className="rounded-2xl border border-border bg-card p-6 sm:p-8 space-y-4"
         >
           <div className="space-y-1.5">
-            <label htmlFor="contact-name" className="text-xs font-semibold text-foreground">
+            <label htmlFor="contact-name" className="text-sm font-medium text-foreground">
               {isAr ? 'الاسم الكامل' : 'Nom et Prénom'}
             </label>
             <Input
@@ -186,7 +182,7 @@ export default function ContactPage() {
           </div>
 
           <div className="space-y-1.5">
-            <label htmlFor="contact-email" className="text-xs font-semibold text-foreground">
+            <label htmlFor="contact-email" className="text-sm font-medium text-foreground">
               {isAr ? 'البريد الإلكتروني' : 'Adresse e-mail'}
             </label>
             <Input
@@ -201,7 +197,7 @@ export default function ContactPage() {
           </div>
 
           <div className="space-y-1.5">
-            <label htmlFor="contact-subject" className="text-xs font-semibold text-foreground">
+            <label htmlFor="contact-subject" className="text-sm font-medium text-foreground">
               {isAr ? 'الموضوع' : 'Objet'}
             </label>
             <Input
@@ -214,7 +210,7 @@ export default function ContactPage() {
           </div>
 
           <div className="space-y-1.5">
-            <label htmlFor="contact-message" className="text-xs font-semibold text-foreground">
+            <label htmlFor="contact-message" className="text-sm font-medium text-foreground">
               {isAr ? 'نص الرسالة' : 'Votre message'}
             </label>
             <textarea

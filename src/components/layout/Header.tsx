@@ -248,7 +248,7 @@ export function Header({ user: propUser }: HeaderProps) {
             className="flex items-center gap-1.5 sm:gap-3 min-w-0 shrink sm:shrink-0 group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-geo-500 rounded-xl"
           >
             {/* Geology Crest Emblem */}
-            <div className="relative flex h-8 w-8 sm:h-11 sm:w-11 shrink-0 items-center justify-center rounded-lg sm:rounded-xl bg-gradient-to-br from-geo-800 via-geo-700 to-mineral-700 text-white shadow-md shadow-geo-900/10 transition-transform duration-300 group-hover:scale-105">
+            <div className="relative flex h-8 w-8 sm:h-11 sm:w-11 shrink-0 items-center justify-center rounded-lg sm:rounded-xl bg-gradient-to-br from-geo-800 via-geo-700 to-mineral-700 text-white ">
               <svg
                 viewBox="0 0 24 24"
                 fill="none"
@@ -263,12 +263,6 @@ export function Header({ user: propUser }: HeaderProps) {
                 <path d="M2 17l10 5 10-5" />
                 <path d="M2 12l10 5 10-5" />
               </svg>
-              <span
-                aria-hidden="true"
-                className="hidden sm:flex absolute -bottom-1 -end-1 h-4 w-4 items-center justify-center rounded-full bg-earth-500 text-[9px] font-bold text-white ring-2 ring-background"
-              >
-                MR
-              </span>
             </div>
 
             <div className="flex flex-col min-w-0">
@@ -277,8 +271,8 @@ export function Header({ user: propUser }: HeaderProps) {
                   Geo<span className="text-mineral-600 dark:text-mineral-400">Recherche</span>
                 </span>
               </div>
-              <span className="hidden sm:block text-[11px] font-medium text-muted-foreground tracking-wide whitespace-nowrap">
-                {isAr ? 'جامعة نواكشوط • الجيوعلوم' : 'Univ. Nouakchott • Géosciences'}
+              <span className="hidden sm:block text-xs text-muted-foreground whitespace-nowrap">
+                {isAr ? 'جامعة نواكشوط' : 'Université de Nouakchott'}
               </span>
             </div>
           </Link>
@@ -292,9 +286,9 @@ export function Header({ user: propUser }: HeaderProps) {
             <Link
               href={homeHref}
               className={cn(
-                'whitespace-nowrap rounded-xl px-2 2xl:px-3 py-2 text-[13px] 2xl:text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                'whitespace-nowrap rounded-xl px-2 2xl:px-3 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                 isHomeActive
-                  ? 'bg-geo-50 text-geo-800 dark:bg-geo-950/80 dark:text-geo-200 font-semibold shadow-sm'
+                  ? 'bg-geo-50 text-geo-800 dark:bg-geo-950/80 dark:text-geo-200 font-semibold'
                   : 'text-foreground/80 hover:bg-accent/80 hover:text-geo-700 dark:hover:text-geo-300'
               )}
             >
@@ -307,7 +301,7 @@ export function Header({ user: propUser }: HeaderProps) {
                 <button
                   type="button"
                   className={cn(
-                    'flex items-center gap-1 whitespace-nowrap rounded-xl px-2 2xl:px-3 py-2 text-[13px] 2xl:text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                    'flex items-center gap-1 whitespace-nowrap rounded-xl px-2 2xl:px-3 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                     isFormationsActive
                       ? 'bg-geo-50 text-geo-800 dark:bg-geo-950/80 dark:text-geo-200 font-semibold'
                       : 'text-foreground/80 hover:bg-accent/80 hover:text-geo-700 dark:hover:text-geo-300'
@@ -321,9 +315,9 @@ export function Header({ user: propUser }: HeaderProps) {
                 align="start"
                 className="w-80 p-2.5 border-border/80 shadow-2xl rounded-2xl bg-popover/95 backdrop-blur-md"
               >
-                <DropdownMenuLabel className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-muted-foreground px-2 py-1.5">
+                <DropdownMenuLabel className="flex items-center gap-2 text-sm font-semibold text-foreground px-2 py-1.5">
                   <GraduationCap className="h-4 w-4 text-geo-600 dark:text-geo-400" aria-hidden="true" />
-                  <span>{isAr ? 'مسارات التعليم العالي LMD' : 'Cursus Universitaires LMD'}</span>
+                  <span>{isAr ? 'مسارات التعليم العالي LMD' : 'Par année d’études'}</span>
                 </DropdownMenuLabel>
                 <DropdownMenuSeparator />
                 <div className="space-y-1 pt-1">
@@ -362,7 +356,7 @@ export function Header({ user: propUser }: HeaderProps) {
                 <button
                   type="button"
                   className={cn(
-                    'flex items-center gap-1 whitespace-nowrap rounded-xl px-2 2xl:px-3 py-2 text-[13px] 2xl:text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                    'flex items-center gap-1 whitespace-nowrap rounded-xl px-2 2xl:px-3 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                     isResourcesActive
                       ? 'bg-geo-50 text-geo-800 dark:bg-geo-950/80 dark:text-geo-200 font-semibold'
                       : 'text-foreground/80 hover:bg-accent/80 hover:text-geo-700 dark:hover:text-geo-300'
@@ -376,9 +370,9 @@ export function Header({ user: propUser }: HeaderProps) {
                 align="start"
                 className="w-80 p-2.5 border-border/80 shadow-2xl rounded-2xl bg-popover/95 backdrop-blur-md"
               >
-                <DropdownMenuLabel className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-muted-foreground px-2 py-1.5">
+                <DropdownMenuLabel className="flex items-center gap-2 text-sm font-semibold text-foreground px-2 py-1.5">
                   <Layers className="h-4 w-4 text-mineral-600 dark:text-mineral-400" aria-hidden="true" />
-                  <span>{isAr ? 'المستودع العلمي والوثائقي' : 'Fonds Documentaire Universitaire'}</span>
+                  <span>{isAr ? 'المستودع العلمي والوثائقي' : 'Par type de ressource'}</span>
                 </DropdownMenuLabel>
                 <DropdownMenuSeparator />
                 <div className="space-y-1 pt-1">
@@ -423,7 +417,7 @@ export function Header({ user: propUser }: HeaderProps) {
             <Link
               href={`${localePrefix}/ecole-de-terrain`}
               className={cn(
-                'whitespace-nowrap rounded-xl px-2 2xl:px-3 py-2 text-[13px] 2xl:text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                'whitespace-nowrap rounded-xl px-2 2xl:px-3 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                 isTerrainActive
                   ? 'bg-geo-50 text-geo-800 dark:bg-geo-950/80 dark:text-geo-200 font-semibold'
                   : 'text-foreground/80 hover:bg-accent/80 hover:text-geo-700 dark:hover:text-geo-300'
@@ -436,7 +430,7 @@ export function Header({ user: propUser }: HeaderProps) {
             <Link
               href={`${localePrefix}/geoformation`}
               className={cn(
-                'flex items-center gap-1 whitespace-nowrap rounded-xl px-2 2xl:px-3 py-2 text-[13px] 2xl:text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                'flex items-center gap-1 whitespace-nowrap rounded-xl px-2 2xl:px-3 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                 isGeoFormationActive
                   ? 'bg-geo-50 text-geo-800 dark:bg-geo-950/80 dark:text-geo-200 font-semibold'
                   : 'text-foreground/80 hover:bg-accent/80 hover:text-geo-700 dark:hover:text-geo-300'
@@ -452,7 +446,7 @@ export function Header({ user: propUser }: HeaderProps) {
             <Link
               href={`${localePrefix}/a-propos`}
               className={cn(
-                'whitespace-nowrap rounded-xl px-2 2xl:px-3 py-2 text-[13px] 2xl:text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                'whitespace-nowrap rounded-xl px-2 2xl:px-3 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                 isAboutActive
                   ? 'bg-geo-50 text-geo-800 dark:bg-geo-950/80 dark:text-geo-200 font-semibold'
                   : 'text-foreground/80 hover:bg-accent/80 hover:text-geo-700 dark:hover:text-geo-300'
@@ -500,7 +494,7 @@ export function Header({ user: propUser }: HeaderProps) {
                     locale === 'fr' && 'font-bold text-geo-600'
                   )}
                 >
-                  🇫🇷 Français
+                  Français
                 </DropdownMenuItem>
                 <DropdownMenuItem
                   onClick={() => handleLocaleChange('ar')}
@@ -509,7 +503,7 @@ export function Header({ user: propUser }: HeaderProps) {
                     locale === 'ar' && 'font-bold text-geo-600'
                   )}
                 >
-                  🇲🇷 العربية
+                  العربية
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
@@ -635,7 +629,7 @@ export function Header({ user: propUser }: HeaderProps) {
                   variant="outline"
                   size="sm"
                   asChild
-                  className="rounded-xl border-border hover:border-geo-500 font-semibold px-3 h-9 text-xs"
+                  className="rounded-xl border-border hover:border-geo-500 font-semibold px-3 h-9 text-sm"
                 >
                   <Link href={`${localePrefix}/login`}>
                     {isAr ? 'تسجيل الدخول' : 'Connexion'}
@@ -645,7 +639,7 @@ export function Header({ user: propUser }: HeaderProps) {
                   variant="geo"
                   size="sm"
                   asChild
-                  className="rounded-xl font-semibold shadow-sm hover:shadow px-3.5 h-9 text-xs whitespace-nowrap bg-gradient-to-r from-geo-800 via-geo-700 to-mineral-700 hover:from-geo-900 hover:to-mineral-800 text-white"
+                  className="rounded-xl font-semibold px-3.5 h-9 text-sm whitespace-nowrap"
                 >
                   <Link href={`${localePrefix}/register`}>
                     {isAr ? 'إنشاء حساب' : 'Inscription'}
@@ -808,7 +802,7 @@ export function Header({ user: propUser }: HeaderProps) {
                   <Button
                     asChild
                     variant="geo"
-                    className="w-full justify-center rounded-xl bg-gradient-to-r from-geo-800 to-mineral-700 text-white"
+                    className="w-full justify-center rounded-xl"
                   >
                     <Link href={`${localePrefix}/register`} onClick={() => setMobileMenuOpen(false)}>
                       {isAr ? 'إنشاء حساب جديد' : 'Créer un compte'}

@@ -9,9 +9,7 @@ export default function ManaraPage() {
       slug="manara-al-muqawama"
       fallbackTitleFr="منارة المقاومة"
       fallbackTitleAr="منارة المقاومة"
-      badgeFr="Section Spéciale"
-      badgeAr="قسم توثيقي خاص"
-      heroGradient="from-amber-950 via-slate-900 to-geo-950"
+      palette="earth"
     />
   )
 }

@@ -17,9 +17,10 @@ import {
 } from 'lucide-react'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
-import { Badge } from '@/components/ui/badge'
+import { countFr } from '@/lib/utils'
+import { PageHero } from '@/components/public/PageHero'
+import type { StrataPalette } from '@/components/documents/StrataCover'
 import { DocumentCard } from '@/components/documents/DocumentCard'
-import { useFavorites } from '@/hooks/useFavorites'
 import { resolveCanonicalCategorySlug } from '@/lib/categories'
 import type { Category, Document } from '@/types/database'
 
@@ -29,9 +30,7 @@ interface CategoryCatalogViewProps {
   fallbackTitleAr?: string
   fallbackDescFr?: string
   fallbackDescAr?: string
-  badgeFr?: string
-  badgeAr?: string
-  heroGradient?: string
+  palette?: StrataPalette
 }
 
 export function CategoryCatalogView({
@@ -40,16 +39,13 @@ export function CategoryCatalogView({
   fallbackTitleAr,
   fallbackDescFr,
   fallbackDescAr,
-  badgeFr,
-  badgeAr,
-  heroGradient = 'from-geo-950 via-slate-900 to-mineral-950',
+  palette = 'geo',
 }: CategoryCatalogViewProps) {
   const params = useParams()
   const locale = (params?.locale as string) || 'fr'
   const isAr = locale === 'ar'
   const prefix = isAr ? '/ar' : ''
   const canonicalSlug = resolveCanonicalCategorySlug(slug)
-  const { isFavorite } = useFavorites()
 
   const [category, setCategory] = React.useState<Category | null>(null)
   const [categoryNotFound, setCategoryNotFound] = React.useState(false)
@@ -170,7 +166,7 @@ export function CategoryCatalogView({
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8 space-y-8">
       <Link
         href={prefix || '/'}
-        className="inline-flex items-center gap-2 text-xs font-semibold text-muted-foreground hover:text-foreground transition-colors"
+        className="inline-flex items-center gap-2 text-sm font-medium text-muted-foreground hover:text-foreground transition-colors"
       >
         {isAr ? (
           <>
@@ -185,29 +181,13 @@ export function CategoryCatalogView({
         )}
       </Link>
 
-      {/* Hero Header */}
-      <div
-        className={`relative overflow-hidden rounded-3xl bg-gradient-to-br ${heroGradient} border border-border/80 p-8 sm:p-12 text-white shadow-xl`}
-      >
-        <div className="relative z-10 max-w-3xl space-y-3">
-          <div className="flex flex-wrap items-center gap-2">
-            <Badge variant="geo" className="font-mono text-xs uppercase">
-              {isAr ? badgeAr || 'قسم أكاديمي' : badgeFr || 'Catégorie'}
-            </Badge>
-            {!isLoading && !categoryNotFound && (
-              <Badge variant="outline" className="border-white/20 text-white/90 text-xs font-mono">
-                {total} {isAr ? 'مورد متاح' : 'document(s)'}
-              </Badge>
-            )}
-          </div>
-          <h1 className="text-3xl sm:text-5xl font-black tracking-tight leading-tight">
-            {isLoading && !category ? (isAr ? 'جاري التحميل...' : 'Chargement...') : title}
-          </h1>
-          {description && (
-            <p className="text-slate-300 text-sm sm:text-base leading-relaxed">{description}</p>
-          )}
-        </div>
-      </div>
+      <PageHero
+        seed={canonicalSlug}
+        palette={palette}
+        title={isLoading && !category ? (isAr ? 'جاري التحميل...' : 'Chargement...') : title}
+        description={description}
+        meta={!isLoading && !categoryNotFound && (isAr ? `${total} مورد متاح` : countFr(total, 'document'))}
+      />
 
       {error && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-red-500/40 bg-red-500/10 px-4 py-3 text-xs text-red-600 dark:text-red-300">
@@ -241,7 +221,7 @@ export function CategoryCatalogView({
       ) : (
         <>
           {/* Filter / Sort Toolbar */}
-          <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-border bg-card p-4 shadow-sm">
+          <div className="flex flex-wrap items-center justify-between gap-4">
             <div className="relative w-full sm:max-w-md">
               <Input
                 type="text"
@@ -252,7 +232,7 @@ export function CategoryCatalogView({
                 }}
                 aria-label={isAr ? 'بحث في هذا القسم' : 'Rechercher dans cette catégorie'}
                 placeholder={isAr ? 'بحث في هذا القسم...' : 'Filtrer par titre ou mot-clé...'}
-                className="ps-10 h-10 rounded-xl text-start"
+                className="ps-10 h-10 rounded-xl bg-card text-start"
               />
               <Search
                 className="absolute start-3 top-3 h-4 w-4 text-muted-foreground pointer-events-none"
@@ -261,7 +241,7 @@ export function CategoryCatalogView({
             </div>
 
             <div className="flex items-center gap-3">
-              <div className="flex items-center gap-1.5 rounded-xl border border-border px-3 py-1.5 text-xs bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100">
+              <div className="flex items-center gap-1.5 rounded-xl border border-border h-10 px-3 text-sm bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100">
                 <ArrowUpDown className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
                 <select
                   aria-label={isAr ? 'الترتيب' : 'Trier par'}
@@ -284,8 +264,8 @@ export function CategoryCatalogView({
                 </select>
               </div>
 
-              <span className="text-xs text-muted-foreground font-medium whitespace-nowrap">
-                {total} {isAr ? 'مستند' : 'document(s)'}
+              <span className="text-sm text-muted-foreground font-medium whitespace-nowrap">
+                {isAr ? `${total} مستند` : countFr(total, 'document')}
               </span>
             </div>
           </div>
@@ -307,7 +287,6 @@ export function CategoryCatalogView({
                     locale={locale}
                     document={{
                       ...doc,
-                      is_favorited: Boolean(doc.is_favorited) || isFavorite(doc.id),
                       category_name: isAr
                         ? doc.category?.name_ar || doc.category?.name_fr || title
                         : doc.category?.name_fr || title,

@@ -378,7 +378,8 @@ export function DocumentViewer({
             <Button
               size="sm"
               onClick={onDownload}
-              className="bg-emerald-600 hover:bg-emerald-700 text-white ms-1 text-xs font-semibold gap-1.5 h-8 sm:h-9 px-2.5 sm:px-3"
+              variant="geo"
+              className="ms-1 text-xs font-semibold gap-1.5 h-8 sm:h-9 px-2.5 sm:px-3"
             >
               <Download className="w-3.5 h-3.5" aria-hidden="true" />
               <span className="hidden sm:inline">{isAr ? 'تحميل' : 'Télécharger'}</span>
@@ -411,7 +412,7 @@ export function DocumentViewer({
                 ? 'يرجى تسجيل الدخول بحسابك الطلابي لمعاينة هذا المورد الأكاديمي وتحميله.'
                 : 'Connectez-vous à votre compte GeoRecherche pour prévisualiser et télécharger cette ressource académique.'}
             </p>
-            <Button asChild className="bg-emerald-600 hover:bg-emerald-700 text-white">
+            <Button asChild variant="geo">
               <Link href={loginHref}>
                 {isAr ? 'تسجيل الدخول' : 'Se connecter'}
               </Link>
@@ -504,8 +505,8 @@ export function DocumentViewer({
       <div className="px-3 sm:px-4 py-2 bg-muted/50 text-xs text-muted-foreground border-t border-border flex flex-wrap items-center justify-between gap-2">
         <span>
           {isAr
-            ? 'مورد أكاديمي GeoRecherche • جامعة نواكشوط'
-            : 'Ressource académique GeoRecherche • Université de Nouakchott'}
+            ? 'مورد أكاديمي GeoRecherche، جامعة نواكشوط'
+            : 'Ressource académique GeoRecherche, Université de Nouakchott'}
         </span>
         <span>{isAr ? 'معاينة محمية' : 'Aperçu protégé'}</span>
       </div>
