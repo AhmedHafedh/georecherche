@@ -48,13 +48,15 @@ const AGE = {
   ordovician: '#009270',
   cambrian: '#7FA056',
   neoproterozoic: '#FEB342',
-  paleoproterozoic: '#F74370',
-  archean: '#F0047F',
+  // Lighter subdivisions of the chart (Orosirian, Mesoarchean, Neoarchean) keep the shield quiet
+  paleoproterozoic: '#F76898',
+  mesoarchean: '#F768A9',
+  neoarchean: '#F99BC1',
 }
 
 // Beds of the Taoudéni basin rise towards the shield and are cut by erosion
 const TAOUDENI = [
-  { fill: AGE.neoproterozoic, pattern: 'limestone', base: [[230, 480], [540, 352], [760, 262], [960, 172], [1120, 108], [1200, 70]] },
+  { fill: AGE.neoproterozoic, pattern: 'limestone', base: [[-10, 470], [230, 436], [540, 352], [760, 262], [960, 172], [1120, 108], [1200, 70]] },
   { fill: AGE.cambrian, pattern: 'sandstone', base: [[540, 282], [760, 196], [940, 122], [1050, 78], [1100, 50]] },
   { fill: AGE.ordovician, pattern: 'sandstone', base: [[540, 232], [760, 150], [900, 96], [990, 60], [1030, 40]] },
   { fill: AGE.devonian, pattern: null, base: [[540, 190], [740, 112], [850, 72], [900, 50], [940, 30]] },
@@ -81,7 +83,7 @@ const TOWNS = [
   { fr: 'Nouakchott', ar: 'نواكشوط', x: 128, y: 146 },
   { fr: 'Akjoujt', ar: 'أكجوجت', x: 545, y: 116 },
   { fr: 'Atar', ar: 'أطار', x: 712, y: 124 },
-  { fr: 'Zouérate', ar: 'ازويرات', x: 1236, y: 121 },
+  { fr: 'Zouérate', ar: 'ازويرات', x: 1262, y: 119, before: true },
 ]
 
 const DOMAINS = [
@@ -111,7 +113,7 @@ const DOMAINS = [
     ar: 'درع الركيبات',
     ageFr: 'Archéen et Paléoprotérozoïque',
     ageAr: 'الأركي والبروتيروزوي القديم',
-    colors: [AGE.paleoproterozoic, AGE.archean],
+    colors: [AGE.neoarchean, AGE.mesoarchean, AGE.paleoproterozoic],
   },
 ]
 
@@ -152,12 +154,13 @@ export function MauritaniaSection({ isAr, className }: { isAr: boolean; classNam
           <path d="M-10 151H98L50 178L-10 196Z" fill="#8ecbe6" />
 
           <g clipPath={url('ground')}>
-            <rect x="-10" width={WIDTH + 20} height={HEIGHT} fill={AGE.paleoproterozoic} />
-            <path d="M1010 420C1060 300 1120 190 1190 90H1460V420Z" fill={AGE.archean} fillOpacity=".45" />
+            <rect x="-10" width={WIDTH + 20} height={HEIGHT} fill={AGE.neoarchean} />
+            <path d="M1010 420C1060 300 1120 190 1190 90V0H1460V420Z" fill={AGE.mesoarchean} fillOpacity=".45" />
             <rect x="-10" width={WIDTH + 20} height={HEIGHT} fill={url('granite')} />
             {/* Dolerite dykes */}
             <path d="M1105 420L1172 90M1228 420L1246 90M1420 420L1405 90" stroke="#5b1236" strokeWidth="3" />
             {/* Banded iron formation of the Kediet ej Jill */}
+            <path d="M1292 0V90C1300 170 1322 214 1348 216S1396 168 1408 90V0Z" fill={AGE.paleoproterozoic} />
             <g fill="none" stroke="#6b1220" strokeWidth="9">
               <path d="M1292 90C1300 170 1322 214 1348 216S1396 168 1408 90" />
               <path d="M1312 60C1318 144 1332 180 1349 181S1378 142 1388 60" />
@@ -192,7 +195,11 @@ export function MauritaniaSection({ isAr, className }: { isAr: boolean; classNam
         {TOWNS.map((town) => (
           <span
             key={town.fr}
-            className="absolute flex -translate-x-1/2 flex-col items-center text-xs font-medium text-foreground sm:text-sm"
+            className={cn(
+              'absolute flex flex-col text-xs font-medium text-foreground sm:text-sm',
+              // Zouérate sits at the foot of the Kediet: its label stays clear of the summit
+              town.before ? '-translate-x-full items-end' : '-translate-x-1/2 items-center'
+            )}
             style={{ left: `${(town.x / WIDTH) * 100}%`, bottom: `${(1 - town.y / HEIGHT) * 100}%` }}
           >
             {isAr ? town.ar : town.fr}
@@ -209,7 +216,7 @@ export function MauritaniaSection({ isAr, className }: { isAr: boolean; classNam
               dir={isAr ? 'rtl' : 'ltr'}
               className="border-border px-4 py-3 sm:px-6 lg:border-s lg:first:border-s-0"
             >
-              <dt className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-sm font-semibold text-foreground">
+              <dt className="flex flex-col items-start gap-x-2.5 gap-y-1.5 text-sm font-semibold text-foreground sm:flex-row sm:items-center">
                 <span className="flex overflow-hidden rounded-[3px] dark:brightness-[.8]" aria-hidden="true">
                   {domain.colors.map((color) => (
                     <span key={color} className="h-3 w-2" style={{ backgroundColor: color }} />
