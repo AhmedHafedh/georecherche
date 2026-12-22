@@ -20,7 +20,6 @@ export interface AuthContextValue {
     fullName?: string
   ) => Promise<{ success: boolean; data?: any; error?: string }>
   signOut: () => Promise<{ success: boolean; error?: string }>
-  loginWithGoogle: (redirectTo?: string) => Promise<{ success: boolean; data?: any; error?: string }>
   resetPassword: (email: string, redirectTo?: string) => Promise<{ success: boolean; data?: any; error?: string }>
 }
 
@@ -224,27 +223,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   }, [supabaseConfigured, supabase])
 
-  const loginWithGoogle = useCallback(
-    async (redirectTo?: string) => {
-      if (!supabase) {
-        return { success: false, error: 'Google OAuth nécessite Supabase' }
-      }
-      try {
-        const { data, error } = await supabase.auth.signInWithOAuth({
-          provider: 'google',
-          options: {
-            redirectTo: redirectTo || `${window.location.origin}/auth/callback`,
-          },
-        })
-        if (error) throw error
-        return { success: true, data }
-      } catch (error: any) {
-        return { success: false, error: error.message }
-      }
-    },
-    [supabase]
-  )
-
   const resetPassword = useCallback(
     async (email: string, redirectTo?: string) => {
       if (!supabase) {
@@ -275,10 +253,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       signIn,
       signUp,
       signOut,
-      loginWithGoogle,
       resetPassword,
     }),
-    [user, profile, session, isLoading, refreshAuth, signIn, signUp, signOut, loginWithGoogle, resetPassword]
+    [user, profile, session, isLoading, refreshAuth, signIn, signUp, signOut, resetPassword]
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

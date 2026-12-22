@@ -95,7 +95,6 @@
       "rememberMe": "Se souvenir de moi",
       "forgotPassword": "Mot de passe oublié ?",
       "submit": "Se connecter",
-      "withGoogle": "Continuer avec Google",
       "noAccount": "Pas de compte ?",
       "createAccount": "Créer un compte"
     },
@@ -110,7 +109,6 @@
       "fieldOfStudy": "Filière",
       "yearOfStudy": "Année d'études",
       "submit": "S'inscrire",
-      "withGoogle": "S'inscrire avec Google",
       "hasAccount": "Déjà un compte ?",
       "loginLink": "Se connecter",
       "termsText": "En vous inscrivant, vous acceptez nos",

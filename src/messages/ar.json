@@ -95,7 +95,6 @@
       "rememberMe": "تذكرني",
       "forgotPassword": "نسيت كلمة المرور؟",
       "submit": "تسجيل الدخول",
-      "withGoogle": "المتابعة عبر Google",
       "noAccount": "ليس لديك حساب؟",
       "createAccount": "إنشاء حساب جديد"
     },
@@ -110,7 +109,6 @@
       "fieldOfStudy": "التخصص الأكاديمي",
       "yearOfStudy": "السنة الدراسية",
       "submit": "إنشاء الحساب",
-      "withGoogle": "التسجيل عبر Google",
       "hasAccount": "لديك حساب بالفعل؟",
       "loginLink": "تسجيل الدخول",
       "termsText": "بالتسجيل، أنت توافق على",

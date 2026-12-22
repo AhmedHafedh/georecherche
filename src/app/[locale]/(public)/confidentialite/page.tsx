@@ -42,7 +42,7 @@ export default function ConfidentialitePage() {
           </h2>
           <p>
             {isAr
-              ? 'تتم إدارة عمليات المصادقة وتشفير كلمات المرور عبر بروتوكولات أمان Supabase Auth العالمية المشفرة، مع دعم تسجيل الدخول الآمن عبر Google OAuth.'
+              ? 'تتم إدارة عمليات المصادقة وتشفير كلمات المرور عبر بروتوكولات أمان Supabase Auth العالمية المشفرة.'
               : 'Les mots de passe sont hashés avec des algorithmes cryptographiques robustes (Bcrypt via Supabase Auth) et ne sont jamais stockés en clair.'}
           </p>
         </section>
